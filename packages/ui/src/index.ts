@@ -34,6 +34,7 @@ export {
   CollapsibleContent,
 } from "./components/collapsible";
 export {
+  AlertDialog,
   Dialog,
   DialogClose,
   DialogContent,

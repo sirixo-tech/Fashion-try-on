@@ -22,6 +22,7 @@ import {
   PageHeader,
   PageSection,
   SelectMenu,
+  useToast,
   Table,
   TableBody,
   TableCell,
@@ -56,6 +57,7 @@ import {
 } from "./user-store-picker";
 
 export function UsersPage() {
+  const { showToast } = useToast();
   const session = useSession();
   const token = session.status === "authenticated" ? session.accessToken : null;
   const [result, setResult] = useState<Paged<ManagedUser> | null>(null);
@@ -78,6 +80,7 @@ export function UsersPage() {
   const [deleting, setDeleting] = useState<ManagedUser | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const editTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const restoreEditFocus = useRef<string | null>(null);
   const filterCount =
     Number(Boolean(status)) + Number(Boolean(role)) + Number(Boolean(store));
   useEffect(() => {
@@ -132,6 +135,14 @@ export function UsersPage() {
       clearTimeout(timer);
     };
   }, [token, page, pageSize, search, status, role, store?.id, revision]);
+  useEffect(() => {
+    if (loading || !restoreEditFocus.current) return;
+    const target = document.getElementById(
+      `user-edit-${restoreEditFocus.current}`,
+    );
+    (target ?? document.getElementById("user-search"))?.focus();
+    restoreEditFocus.current = null;
+  }, [result, loading]);
   async function edit(id: string) {
     if (!token) return;
     setOpening(true);
@@ -410,6 +421,7 @@ export function UsersPage() {
                               >
                                 {canEdit ? (
                                   <Button
+                                    id={`user-edit-${user.id}`}
                                     size="sm"
                                     variant="outline"
                                     disabled={
@@ -474,13 +486,22 @@ export function UsersPage() {
           returnFocus={editTriggerRef}
           onClose={() => setEditing(null)}
           onSaved={(next) => {
+            restoreEditFocus.current = next.id;
             setEditing(null);
-            setNotice(`Changes saved for ${next.email}.`);
+            showToast({
+              title: "Changes saved",
+              description: `Account updated for ${next.email}.`,
+              variant: "success",
+            });
             setRevision((v) => v + 1);
           }}
           onOwnerAssigned={(next) => {
             setEditing(next);
-            setNotice("First Store Admin assigned successfully.");
+            showToast({
+              title: "Store Admin assigned",
+              description: "First Store Admin assigned successfully.",
+              variant: "success",
+            });
             setRevision((v) => v + 1);
           }}
         />

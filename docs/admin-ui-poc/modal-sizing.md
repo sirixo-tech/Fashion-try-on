@@ -27,3 +27,19 @@ Final verification:
 Machine-readable results remain in `after/results.json` and `../activity-logs/screenshots/results.json`. Reproduce with the existing external Playwright/axe tools and `verify-users-ui.mjs after --no-screenshots` / `verify-activity-ui.mjs --no-screenshots` against a local build.
 
 The previously requested orange/white primary-button palette retains its existing 2.75:1 contrast finding. It is not changed by this sizing refinement. Formal application-wide accessibility certification and live backend mutation testing remain outside this UI check.
+
+## Subsequent modal interaction refinement
+
+The user subsequently approved the proposed interaction polish. Existing files are edited; no runtime file or dependency is added.
+
+- Scoped popups fade and move upward by 6px from 98% scale over 200ms, and close over 140ms. A soft shadow and 3px backdrop blur separate the popup from the page. The existing popup size rules and colors are retained.
+- Users Edit, deletion, history and Activity details wait for Base UI's close-complete event before parent removal. Reduced-motion preferences remove movement and spinner rotation; the existing global accessibility rule caps transitions at 0.01ms.
+- Edit user uses a concise header. Platform access, Store memberships and first-Admin assignment use keyboard-accessible collapsibles, initially closed. Mounted content and parent-owned changes preserve selections when toggled.
+- Dirty edits and staged Store selections prompt a compact AlertDialog for Cancel, close icon, Escape or outside dismissal. Keep editing receives initial focus; Escape keeps the form. Discard closes without submitting.
+- Pending saves/assignments/deletions show busy text and a spinner. Edit/deletion dismissal is blocked while pending. Existing validation, password clearing, request payloads, membership protections and API scope remain unchanged.
+- Successful save/assignment uses the existing five-second SelfX notification provider. After save and list refresh, focus returns to the matching Edit button or Search when that row is absent. This fixes a browser-observed focus loss when refreshing replaced the original trigger.
+- Scrollable panels use thin native scrollbars, local scroll shadows and visible keyboard focus. Footer actions retain the existing palette and press feedback.
+
+The new unit checks reproduced the missing discard confirmation, close-button busy protection and collapsed-section behavior before implementation. Browser coverage now checks both normal and reduced motion, nested confirmation accessibility, pending request dismissal, successful save notification and close lifecycle.
+
+Final follow-up validation passed: 37 focused tests across four files, UI/web type checks, targeted ESLint, diff checks and the isolated 67-page production build. Users browser checks passed in both themes and all six widths, including normal/reduced-motion profiles, all dismissal paths, pending-save protection, retained edits, focus after refresh, notification and measured exit lifecycle. Activity browser checks and all 11 scoped axe scans passed. The nested discard confirmation also passed axe; Users retains only the existing orange/white button contrast finding. No screenshots, live account mutations, environment changes or deployment were performed. Only the temporary preview was stopped after checking; the user's development servers remain running.

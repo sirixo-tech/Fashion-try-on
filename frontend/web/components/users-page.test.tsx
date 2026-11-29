@@ -153,6 +153,120 @@ const editor = () =>
     />,
   );
 
+it("confirms discarding edits and preserves them when continuing", async () => {
+  const onClose = vi.fn();
+  render(
+    <UserEditor
+      token="test-token"
+      user={user}
+      roles={[]}
+      onClose={onClose}
+      onSaved={vi.fn()}
+      onOwnerAssigned={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Full name"), {
+    target: { value: "Unsaved name" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  const confirmation = await screen.findByRole("alertdialog");
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(
+    within(confirmation).getByRole("button", { name: "Keep editing" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect((screen.getByLabelText("Full name") as HTMLInputElement).value).toBe(
+    "Unsaved name",
+  );
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  const next = await screen.findByRole("alertdialog");
+  fireEvent.click(
+    within(next).getByRole("button", { name: "Discard changes" }),
+  );
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  expect(updateUser).not.toHaveBeenCalled();
+});
+
+it("blocks every dismissal while saving and completes only once", async () => {
+  let finish!: (value: ManagedUser) => void;
+  vi.mocked(updateUser).mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const onClose = vi.fn(),
+    onSaved = vi.fn();
+  render(
+    <UserEditor
+      token="test-token"
+      user={user}
+      roles={[]}
+      onClose={onClose}
+      onSaved={onSaved}
+      onOwnerAssigned={vi.fn()}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Full name"), {
+    target: { value: "Saved name" },
+  });
+  fireEvent.submit(screen.getByRole("form", { name: "Edit user" }));
+  const saving = await screen.findByRole("button", { name: "Saving…" });
+  expect(saving.getAttribute("aria-busy")).toBe("true");
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Close",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  finish(user);
+  await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(user));
+});
+
+it("preserves access edits when a section is collapsed and reopened", async () => {
+  render(
+    <UserEditor
+      token="test-token"
+      user={user}
+      roles={[
+        {
+          id: "platform-role",
+          name: "Platform Staff",
+          isActive: true,
+        } as never,
+      ]}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+      onOwnerAssigned={vi.fn()}
+    />,
+  );
+  const trigger = screen.getByRole("button", {
+    name: "Platform access",
+  });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(trigger);
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "Platform Staff" }),
+  );
+  fireEvent.click(trigger);
+  fireEvent.click(trigger);
+  expect(
+    (
+      screen.getByRole("checkbox", {
+        name: "Platform Staff",
+      }) as HTMLInputElement
+    ).getAttribute("aria-checked"),
+  ).toBe("true");
+  fireEvent.submit(screen.getByRole("form", { name: "Edit user" }));
+  await waitFor(() => expect(updateUser).toHaveBeenCalled());
+  expect(vi.mocked(updateUser).mock.calls[0]![2].platformRoleIds).toEqual([
+    "platform-role",
+  ]);
+});
+
 it("keeps Status, Role and Store behind one Filters control", async () => {
   render(<UsersPage />);
   await screen.findByText("Old Store (Archived)");
@@ -355,6 +469,7 @@ it("keeps the modal open on duplicate email and clears a submitted password", as
 });
 it("links another Store and its own roles without resubmitting archived memberships", async () => {
   editor();
+  fireEvent.click(screen.getByRole("button", { name: "Store memberships" }));
   await waitFor(() =>
     expect(
       within(screen.getByLabelText("Link to Store")).getByText(
@@ -375,6 +490,11 @@ it("links another Store and its own roles without resubmitting archived membersh
 });
 it("requires explicit Store name confirmation for first-owner assignment", async () => {
   editor();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Assign first Store Admin settings",
+    }),
+  );
   await waitFor(() =>
     expect(
       within(screen.getByLabelText("Admin Store")).getByText("Avinash stores"),

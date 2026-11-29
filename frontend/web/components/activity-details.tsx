@@ -45,6 +45,7 @@ export function ActivityDetails({
 }) {
   const [event, setEvent] = useState<ActivityDetail | null>(null),
     [error, setError] = useState("");
+  const [open, setOpen] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     setEvent(null);
@@ -79,9 +80,10 @@ export function ActivityDetails({
   );
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClose();
       }}
     >
       <DialogContent
@@ -221,7 +223,11 @@ export function ActivityDetails({
           )}
         </DialogPanel>
         <DialogFooter>
-          <Button variant="ghost" aria-label="Close details" onClick={onClose}>
+          <Button
+            variant="ghost"
+            aria-label="Close details"
+            onClick={() => setOpen(false)}
+          >
             Close
           </Button>
         </DialogFooter>

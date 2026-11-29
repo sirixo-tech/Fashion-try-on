@@ -1,4 +1,4 @@
-/* global document, innerWidth, getComputedStyle */
+/* global document, innerWidth, getComputedStyle, requestAnimationFrame */
 /* Run against a local web server. All API calls use synthetic fixtures. */
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -70,6 +70,16 @@ async function checkModalLayout(page, size) {
   await panel.evaluate((element) => {
     element.scrollTop = 0;
   });
+}
+async function discardEditor(page) {
+  await page.keyboard.press("Escape");
+  const confirmation = page.getByRole("alertdialog");
+  if (await confirmation.isVisible())
+    await confirmation
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(confirmation).toHaveCount(0);
 }
 const date = "2026-10-18T00:00:00.000Z";
 const store = { id: "fixture-store", name: "North Studio", status: "ACTIVE" };
@@ -145,12 +155,17 @@ function contrast(first, second) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-async function createPage(browser, theme, width = 1440) {
+async function createPage(
+  browser,
+  theme,
+  width = 1440,
+  reducedMotion = "reduce",
+) {
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
     locale: "en-GB",
     timezoneId: "UTC",
-    reducedMotion: "reduce",
+    reducedMotion,
     serviceWorkers: "block",
   });
   await context.addInitScript(
@@ -164,6 +179,7 @@ async function createPage(browser, theme, width = 1440) {
     failSave = false,
     paginated = false;
   let historyRows = [];
+  let pendingSave = null;
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await context.route("**/*", async (route) => {
@@ -280,6 +296,7 @@ async function createPage(browser, theme, width = 1440) {
     );
     if (user && request.method() === "GET") return json(user);
     if (user && request.method() === "PATCH") {
+      if (pendingSave) await pendingSave;
       if (failSave)
         return route.fulfill({
           status: 409,
@@ -332,6 +349,16 @@ async function createPage(browser, theme, width = 1440) {
     calls,
     unknown,
     errors,
+    holdSave: () => {
+      let release;
+      pendingSave = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        pendingSave = null;
+        release();
+      };
+    },
     setHistory: (rows) => {
       historyRows = rows;
     },
@@ -533,7 +560,9 @@ async function checkInteractions(fixture) {
   await expect(status).toBeFocused();
   await status.press("Space");
   await expect(status).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("Home");
+  await page
+    .getByRole("option", { name: "Suspended", exact: true })
+    .press("Home");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Jamie Chen", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
@@ -574,6 +603,9 @@ async function checkInteractions(fixture) {
     status: "ACTIVE",
     memberships: [],
   });
+  await expect(
+    page.getByRole("status").filter({ hasText: "Changes saved" }),
+  ).toBeVisible();
 
   fixture.setFailSave(true);
   await edit.click();
@@ -590,6 +622,26 @@ async function checkInteractions(fixture) {
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(dialog.getByLabel("New password (optional)")).toHaveValue("");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  const discard = page.getByRole("alertdialog");
+  await expect(discard).toBeVisible();
+  await expect(
+    discard.getByRole("button", { name: "Keep editing", exact: true }),
+  ).toBeFocused();
+  const discardAxe = await new AxeBuilder({ page })
+    .include('[role="alertdialog"]')
+    .analyze();
+  assert.deepEqual(
+    discardAxe.violations,
+    [],
+    "Discard confirmation accessibility",
+  );
+  await discard
+    .getByRole("button", { name: "Keep editing", exact: true })
+    .click();
+  await expect(dialog.getByLabel("Login email", { exact: true })).toHaveValue(
+    "conflict@example.test",
+  );
+  await discardEditor(page);
   await page
     .getByRole("button", { name: "Delete jamie@example.test", exact: true })
     .click();
@@ -913,7 +965,7 @@ async function checkInteractions(fixture) {
             }
           }
         }
-        await page.keyboard.press("Escape");
+        await discardEditor(page);
         await fs.writeFile(
           path.join(output, "results.json"),
           JSON.stringify(results, null, 2),
@@ -968,6 +1020,121 @@ async function checkInteractions(fixture) {
       await fixture.context.close();
     }
     if (phase === "after") {
+      for (const motion of ["no-preference", "reduce"]) {
+        const fixture = await createPage(browser, "light", 1440, motion);
+        const { page } = fixture;
+        await page.goto(`${baseUrl}/app/users`);
+        const edit = page.getByRole("button", {
+          name: "Edit jamie@example.test",
+          exact: true,
+        });
+        await edit.click();
+        const dialog = page.getByRole("dialog");
+        const motionStyles = await dialog.evaluate((element) => ({
+          duration: getComputedStyle(element).transitionDuration,
+          transform: getComputedStyle(element).transform,
+          blur: getComputedStyle(
+            document.querySelector('[data-slot="dialog-overlay"]'),
+          ).backdropFilter,
+        }));
+        if (motion === "reduce") {
+          // Existing global accessibility rules use 0.01ms rather than zero.
+          assert(
+            motionStyles.duration
+              .split(",")
+              .every((duration) => Number.parseFloat(duration) <= 0.00001),
+          );
+          assert.equal(motionStyles.transform, "none");
+        } else assert.equal(motionStyles.duration, "0.2s, 0.2s");
+        assert.equal(motionStyles.blur, "blur(3px)");
+        await expect(
+          dialog.getByRole("button", { name: "Platform access", exact: true }),
+        ).toHaveAttribute("aria-expanded", "false");
+        const memberships = dialog.getByRole("button", {
+          name: "Store memberships",
+          exact: true,
+        });
+        await memberships.click();
+        await expect(
+          dialog.getByText("North Studio", { exact: true }),
+        ).toBeVisible();
+        await memberships.click();
+        await expect(memberships).toHaveAttribute("aria-expanded", "false");
+        await dialog
+          .getByLabel("Full name", { exact: true })
+          .fill("Unsaved keyboard edit");
+        await page.mouse.click(8, 8);
+        await expect(page.getByRole("alertdialog")).toBeVisible();
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Keep editing", exact: true })
+          .click();
+        await expect(page.getByRole("alertdialog")).toHaveCount(0);
+        await dialog
+          .getByRole("button", { name: "Close", exact: true })
+          .click();
+        await expect(page.getByRole("alertdialog")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("alertdialog")).toHaveCount(0);
+        await expect(
+          dialog.getByLabel("Full name", { exact: true }),
+        ).toHaveValue("Unsaved keyboard edit");
+        const release = fixture.holdSave();
+        await dialog
+          .getByRole("button", { name: "Save changes", exact: true })
+          .click();
+        await expect(
+          dialog.getByRole("button", { name: "Saving…", exact: true }),
+        ).toHaveAttribute("aria-busy", "true");
+        await expect(
+          dialog.getByRole("button", { name: "Close", exact: true }),
+        ).toBeDisabled();
+        const spinnerMotion = await dialog
+          .locator(".selfx-dialog-spinner")
+          .evaluate((element) => getComputedStyle(element).animationName);
+        assert.equal(
+          spinnerMotion,
+          motion === "reduce" ? "none" : "selfx-dialog-spin",
+        );
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeVisible();
+        await expect(page.getByRole("alertdialog")).toHaveCount(0);
+        await page.mouse.click(8, 8);
+        await expect(dialog).toBeVisible();
+        release();
+        await expect(dialog).toHaveCount(0);
+        await expect(edit).toBeFocused();
+        await expect(
+          page.getByRole("status").filter({ hasText: "Changes saved" }),
+        ).toBeVisible();
+        // Closing must retain the popup for its exit transition.
+        await edit.click();
+        await expect(dialog).toBeVisible();
+        await expect
+          .poll(() =>
+            dialog.evaluate((element) => getComputedStyle(element).opacity),
+          )
+          .toBe("1");
+        const exitObserved = await dialog.evaluate(async (element) => {
+          element.querySelector('[data-slot="dialog-close"]').click();
+          await new Promise(requestAnimationFrame);
+          return (
+            element.isConnected && element.hasAttribute("data-ending-style")
+          );
+        });
+        if (motion === "no-preference")
+          assert(exitObserved, "Exit animation was cut off by unmounting");
+        await expect(dialog).toHaveCount(0);
+        assert.deepEqual(fixture.unknown, []);
+        assert.deepEqual(fixture.errors, []);
+        await fixture.context.close();
+        results.push({
+          name: `modal-motion-${motion}`,
+          result: "passed",
+          checks:
+            "disclosure, pending save, discard/keep, keyboard/focus, notification, exit lifecycle",
+        });
+      }
       const fixture = await createPage(browser, "light");
       fixture.setPaginated();
       const { page } = fixture;

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { LoaderCircleIcon } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -30,13 +31,17 @@ export function UserDeleteDialog({
   const [confirmation, setConfirmation] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [open, setOpen] = useState(true);
+  const close = () => {
+    if (!busy) setOpen(false);
+  };
   async function remove() {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
       await onDelete(confirmation);
-      onClose();
+      setOpen(false);
     } catch (caught) {
       setError(messageFor(caught));
     } finally {
@@ -45,12 +50,15 @@ export function UserDeleteDialog({
   }
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClose();
       }}
     >
-      <DialogContent size="compact">
+      <DialogContent size="compact" closeDisabled={busy || !open}>
         <DialogHeader>
           <DialogTitle>Delete {name}?</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -69,16 +77,25 @@ export function UserDeleteDialog({
           </div>
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={onClose}>
+          <Button variant="outline" disabled={busy || !open} onClick={close}>
             Cancel
           </Button>
           <Button
             variant="destructive"
+            aria-busy={busy}
             disabled={
-              busy || confirmation.trim().toLowerCase() !== email.toLowerCase()
+              busy ||
+              !open ||
+              confirmation.trim().toLowerCase() !== email.toLowerCase()
             }
             onClick={() => void remove()}
           >
+            {busy ? (
+              <LoaderCircleIcon
+                aria-hidden="true"
+                className="selfx-dialog-spinner"
+              />
+            ) : null}
             {busy ? "Deleting…" : "Delete user"}
           </Button>
         </DialogFooter>

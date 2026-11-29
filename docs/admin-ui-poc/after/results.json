@@ -155,6 +155,16 @@
     "accessibility": []
   },
   {
+    "name": "modal-motion-no-preference",
+    "result": "passed",
+    "checks": "disclosure, pending save, discard/keep, keyboard/focus, notification, exit lifecycle"
+  },
+  {
+    "name": "modal-motion-reduce",
+    "result": "passed",
+    "checks": "disclosure, pending save, discard/keep, keyboard/focus, notification, exit lifecycle"
+  },
+  {
     "name": "pagination-next-previous-size-reset",
     "result": "passed"
   },

@@ -47,6 +47,7 @@ export function UserDeletionHistory({
     [result, setResult] = useState<Paged<Event> | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(true);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -72,9 +73,10 @@ export function UserDeletionHistory({
   }, [token, page]);
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClose();
       }}
     >
       <DialogContent size="wide">
@@ -174,7 +176,7 @@ export function UserDeletionHistory({
               </Button>
             </div>
           ) : null}
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={() => setOpen(false)}>
             Close
           </Button>
         </DialogFooter>

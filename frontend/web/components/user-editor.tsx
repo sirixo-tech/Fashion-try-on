@@ -1,9 +1,21 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type RefObject } from "react";
 import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
+import {
+  AlertDialog,
   Button,
   Checkbox,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -66,6 +78,12 @@ export function UserEditor({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [fieldError, setFieldError] = useState("");
+  const [open, setOpen] = useState(true);
+  const [assigning, setAssigning] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const savedUser = useRef<ManagedUser | null>(null);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const changedRoles =
     [...roleIds].sort().join() !==
     user.platformRoles
@@ -79,6 +97,12 @@ export function UserEditor({
     !!password ||
     changedRoles ||
     !!links.length;
+  function requestClose() {
+    if (busy || !open) return;
+    if (dirty || newStore || ownerStore || confirmation)
+      setConfirmDiscard(true);
+    else setOpen(false);
+  }
   function changeLink(input: MembershipInput) {
     setLinks((current) => [
       ...current.filter((l) => l.storeId !== input.storeId),
@@ -102,17 +126,16 @@ export function UserEditor({
     }
     setBusy(true);
     try {
-      onSaved(
-        await updateUser(token, user.id, {
-          version: user.version,
-          displayName: name.trim(),
-          email: email.trim(),
-          status,
-          ...(password ? { newPassword: password } : {}),
-          ...(changedRoles ? { platformRoleIds: roleIds } : {}),
-          memberships: links,
-        }),
-      );
+      savedUser.current = await updateUser(token, user.id, {
+        version: user.version,
+        displayName: name.trim(),
+        email: email.trim(),
+        status,
+        ...(password ? { newPassword: password } : {}),
+        ...(changedRoles ? { platformRoleIds: roleIds } : {}),
+        memberships: links,
+      });
+      setOpen(false);
     } catch (caught) {
       setError(messageFor(caught));
       if (
@@ -128,6 +151,7 @@ export function UserEditor({
   async function assignOwner() {
     if (busy || !ownerStore || dirty) return;
     setBusy(true);
+    setAssigning(true);
     setError("");
     try {
       onOwnerAssigned(
@@ -141,21 +165,31 @@ export function UserEditor({
       setError(messageFor(caught));
     } finally {
       setBusy(false);
+      setAssigning(false);
     }
   }
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) requestClose();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) {
+          if (savedUser.current) onSaved(savedUser.current);
+          else onClose();
+        }
       }}
     >
-      <DialogContent finalFocus={returnFocus} size="standard">
+      <DialogContent
+        finalFocus={returnFocus}
+        size="standard"
+        closeDisabled={busy || !open}
+      >
         <DialogHeader>
           <DialogTitle>Edit user</DialogTitle>
           <DialogDescription>
-            Update {user.displayName || user.email}. Changes apply to this login
-            account across its linked Stores.
+            Update account details and access across linked Stores.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -165,7 +199,7 @@ export function UserEditor({
         >
           <DialogPanel className="space-y-4">
             {error ? <UserError message={error} /> : null}
-            <fieldset disabled={busy} className="min-w-0 space-y-5">
+            <fieldset disabled={busy || !open} className="min-w-0 space-y-5">
               <div className="grid gap-5">
                 <div>
                   <Label htmlFor="edit-user-name">Full name</Label>
@@ -233,13 +267,10 @@ export function UserEditor({
                   ]}
                 />
               </div>
-              <section
-                className="space-y-2 border-t pt-4"
-                aria-labelledby="platform-access-heading"
+              <AccessSection
+                title="Platform access"
+                id="platform-access-heading"
               >
-                <h3 id="platform-access-heading" className="font-semibold">
-                  Platform access
-                </h3>
                 {user.staticPlatformRoles.length ? (
                   <p className="text-sm text-muted-foreground">
                     Bootstrap access:{" "}
@@ -272,14 +303,11 @@ export function UserEditor({
                     {role.isActive ? "" : " (inactive)"}
                   </label>
                 ))}
-              </section>
-              <section
-                className="space-y-4 border-t pt-4"
-                aria-labelledby="store-access-heading"
+              </AccessSection>
+              <AccessSection
+                title="Store memberships"
+                id="store-access-heading"
               >
-                <h3 id="store-access-heading" className="font-semibold">
-                  Store memberships
-                </h3>
                 {!user.memberships.length && !addedStores.length ? (
                   <p className="text-sm text-muted-foreground">
                     No Store linked.
@@ -349,14 +377,12 @@ export function UserEditor({
                   roles. Existing scopes stay unchanged. Revoke a membership to
                   remove Store access.
                 </p>
-              </section>
-              <section
-                className="space-y-3 border-t pt-4"
-                aria-labelledby="first-owner-heading"
+              </AccessSection>
+              <AccessSection
+                title="Assign first Store Admin"
+                id="first-owner-heading"
+                triggerLabel="Assign first Store Admin settings"
               >
-                <h3 id="first-owner-heading" className="font-semibold">
-                  Assign first Store Admin
-                </h3>
                 <p className="text-sm text-muted-foreground">
                   For an active Store with no active Store Admin. Grants Store
                   Admin permissions from the shared Store Admin role.
@@ -400,29 +426,110 @@ export function UserEditor({
                     !ownerStore ||
                     confirmation !== ownerStore.name
                   }
+                  aria-busy={assigning}
                   onClick={() => void assignOwner()}
                 >
-                  Assign first Store Admin
+                  {assigning ? (
+                    <LoaderCircleIcon
+                      aria-hidden="true"
+                      className="selfx-dialog-spinner"
+                    />
+                  ) : null}
+                  {assigning ? "Assigning…" : "Assign first Store Admin"}
                 </Button>
-              </section>
+              </AccessSection>
             </fieldset>
           </DialogPanel>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
-              onClick={onClose}
+              ref={cancelRef}
+              disabled={busy || !open}
+              onClick={requestClose}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || !dirty}>
-              {busy ? "Saving…" : "Save changes"}
+            <Button
+              type="submit"
+              disabled={busy || !dirty || !open}
+              aria-busy={busy && !assigning}
+            >
+              {busy && !assigning ? (
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="selfx-dialog-spinner"
+                />
+              ) : null}
+              {busy && !assigning ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
+      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <DialogContent
+          size="compact"
+          showCloseButton={false}
+          initialFocus={keepEditingRef}
+          finalFocus={cancelRef}
+        >
+          <DialogHeader>
+            <DialogTitle>Discard changes?</DialogTitle>
+            <DialogDescription>
+              Your unsaved edits will be lost.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              ref={keepEditingRef}
+              variant="outline"
+              onClick={() => setConfirmDiscard(false)}
+            >
+              Keep editing
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmDiscard(false);
+                setOpen(false);
+              }}
+            >
+              Discard changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </AlertDialog>
     </Dialog>
+  );
+}
+
+function AccessSection({
+  title,
+  id,
+  triggerLabel = title,
+  children,
+}: {
+  title: string;
+  id: string;
+  triggerLabel?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Collapsible className="selfx-dialog-disclosure border-t pt-2">
+      <h3 id={id}>
+        <CollapsibleTrigger
+          type="button"
+          aria-label={triggerLabel}
+          className="font-semibold"
+        >
+          {title}
+          <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
+        </CollapsibleTrigger>
+      </h3>
+      <CollapsibleContent keepMounted className="selfx-dialog-disclosure-panel">
+        <div className="space-y-3 pt-3">{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
