@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { UsersPage } from "./users-page";
 import { UserEditor } from "./user-editor";
+import { UserDeletionHistory } from "./user-deletion-history";
 import {
   getCurrentPlatformAccess,
   listPlatformRoles,
@@ -24,7 +25,12 @@ import {
   type ManagedUser,
 } from "@/lib/users";
 import { listStoreRoles } from "@/lib/stores";
-import { SafeApiError } from "@/lib/api";
+import { SafeApiError, selfxApi } from "@/lib/api";
+
+vi.mock("@/lib/api", async (original) => ({
+  ...(await original<typeof import("@/lib/api")>()),
+  selfxApi: vi.fn(),
+}));
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ status: "authenticated", accessToken: "test-token" }),
@@ -105,6 +111,7 @@ const pagination = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(selfxApi).mockReset().mockResolvedValue({ data: [], pagination });
   // jsdom lacks PointerEvent; Base UI dispatches pointer clicks to its input.
   vi.stubGlobal("PointerEvent", MouseEvent);
   vi.mocked(getCurrentPlatformAccess).mockResolvedValue({
@@ -114,10 +121,12 @@ beforeEach(() => {
   vi.mocked(listPlatformRoles).mockResolvedValue({ data: [] });
   vi.mocked(listUsers).mockResolvedValue({ data: [user], pagination });
   vi.mocked(getUser).mockResolvedValue(user);
-  vi.mocked(listUserStores).mockResolvedValue({
-    data: [{ id: "new-store", name: "Avinash stores", status: "ACTIVE" }],
-    pagination,
-  });
+  vi.mocked(listUserStores)
+    .mockReset()
+    .mockResolvedValue({
+      data: [{ id: "new-store", name: "Avinash stores", status: "ACTIVE" }],
+      pagination,
+    });
   vi.mocked(listStoreRoles).mockResolvedValue({
     data: [{ id: "admin-role", name: "Store Admin", isActive: true } as never],
     pagination,
@@ -143,6 +152,132 @@ const editor = () =>
       onOwnerAssigned={vi.fn()}
     />,
   );
+
+it("keeps Status, Role and Store behind one Filters control", async () => {
+  render(<UsersPage />);
+  await screen.findByText("Old Store (Archived)");
+  expect(screen.getAllByRole("heading", { name: "Users" })).toHaveLength(1);
+  expect(screen.getByLabelText("Search users")).toBeTruthy();
+  expect(screen.queryByLabelText("Filter account status")).toBeNull();
+  expect(screen.queryByLabelText("Filter access")).toBeNull();
+  expect(screen.queryByLabelText("Deleted users filter")).toBeNull();
+  expect(screen.queryByLabelText("Filter role")).toBeNull();
+  expect(screen.queryByLabelText("Filter Store")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  fireEvent.change(screen.getByLabelText("Filter account status"), {
+    target: { value: "ACTIVE" },
+  });
+  fireEvent.change(screen.getByLabelText("Filter role"), {
+    target: { value: "staff" },
+  });
+  fireEvent.click(screen.getByLabelText("Filter Store"));
+  fireEvent.click(
+    await screen.findByRole("option", { name: "Avinash stores" }),
+  );
+  expect(screen.queryByRole("button", { name: "Previous Stores" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Next Stores" })).toBeNull();
+  await waitFor(() =>
+    expect(listUsers).toHaveBeenLastCalledWith(
+      "test-token",
+      expect.objectContaining({
+        role: "staff",
+        status: "ACTIVE",
+        storeId: "new-store",
+        deleted: "active",
+        page: 1,
+      }),
+    ),
+  );
+  expect(vi.mocked(listUsers).mock.calls.at(-1)![1]).not.toHaveProperty(
+    "access",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Filters (3)" }));
+  expect(screen.queryByLabelText("Filter role")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Filters (3)" }));
+  expect(
+    (screen.getByLabelText("Filter role") as HTMLSelectElement).value,
+  ).toBe("staff");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await waitFor(() =>
+    expect(listUsers).toHaveBeenLastCalledWith(
+      "test-token",
+      expect.objectContaining({
+        status: "",
+        role: "",
+        storeId: undefined,
+        page: 1,
+      }),
+    ),
+  );
+});
+
+it("loads later Store choices inside the dropdown and resets Store search to page one", async () => {
+  vi.mocked(listUserStores).mockImplementation(async (_token, query) => ({
+    data: query.search
+      ? []
+      : [
+          {
+            id: query.page === 2 ? "second-store" : "first-store",
+            name: query.page === 2 ? "Second Store" : "First Store",
+            status: "ACTIVE",
+          },
+        ],
+    pagination: {
+      ...pagination,
+      page: query.page ?? 1,
+      totalPages: query.search ? 1 : 2,
+    },
+  }));
+  render(<UsersPage />);
+  await screen.findByText("Old Store (Archived)");
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  fireEvent.click(screen.getByLabelText("Filter Store"));
+  await screen.findByRole("option", { name: "First Store" });
+  fireEvent.click(screen.getByRole("button", { name: "Load more Stores" }));
+  await screen.findByRole("option", { name: "Second Store" });
+  expect(screen.getByRole("option", { name: "First Store" })).toBeTruthy();
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Search Filter Store" }),
+    { target: { value: "missing" } },
+  );
+  await screen.findByText("No Stores found.");
+  expect(listUserStores).toHaveBeenLastCalledWith("test-token", {
+    page: 1,
+    search: "missing",
+  });
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Search Filter Store" }),
+    { target: { value: "" } },
+  );
+  await screen.findByRole("option", { name: "First Store" });
+  fireEvent.click(screen.getByRole("button", { name: "Load more Stores" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Second Store" }));
+  await waitFor(() =>
+    expect(listUsers).toHaveBeenLastCalledWith(
+      "test-token",
+      expect.objectContaining({ storeId: "second-store", page: 1 }),
+    ),
+  );
+});
+
+it("keeps a failed Store search inside the popup and allows retry", async () => {
+  vi.mocked(listUserStores).mockRejectedValueOnce(new Error("unavailable"));
+  render(<UsersPage />);
+  await screen.findByText("Old Store (Archived)");
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  fireEvent.click(screen.getByLabelText("Filter Store"));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  fireEvent.click(
+    await screen.findByRole("option", { name: "Avinash stores" }),
+  );
+  await waitFor(() =>
+    expect(listUsers).toHaveBeenLastCalledWith(
+      "test-token",
+      expect.objectContaining({ storeId: "new-store" }),
+    ),
+  );
+});
 
 it("shows clear account and archived Store details, and opens one Edit modal", async () => {
   render(<UsersPage />);
@@ -261,6 +396,7 @@ it("uses server-side search and resets the page when filters change", async () =
   fireEvent.change(screen.getByLabelText("Search users"), {
     target: { value: "Avinash" },
   });
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   fireEvent.change(screen.getByLabelText("Filter account status"), {
     target: { value: "ACTIVE" },
   });
@@ -282,7 +418,7 @@ it("keeps protected Superadmin accounts uneditable", async () => {
     pagination,
   });
   render(<UsersPage />);
-  expect(await screen.findByText("Protected Superadmin")).toBeTruthy();
+  expect(await screen.findByText("Super Admin")).toBeTruthy();
   expect(
     (
       (await screen.findByRole("button", {
@@ -317,24 +453,142 @@ it("requires email confirmation and keeps a failed deletion open", async () => {
   expect(deleteUser).toHaveBeenCalledWith("test-token", user, user.email);
 });
 
-it("shows deleted names and emails without edit or delete actions", async () => {
+it("requests only non-deleted accounts while retaining disabled accounts", async () => {
+  vi.mocked(listUsers).mockResolvedValue({
+    data: [{ ...user, status: "DISABLED", deletedAt: null }],
+    pagination,
+  });
+  render(<UsersPage />);
+  await screen.findByText(user.email, { selector: "div" });
+  expect(listUsers).toHaveBeenLastCalledWith(
+    "test-token",
+    expect.objectContaining({ deleted: "active", status: "" }),
+  );
+  expect(screen.queryByText(/\(Deleted user\)/)).toBeNull();
+});
+
+it("pairs Platform and each Store with its roles without duplicating user actions", async () => {
   vi.mocked(listUsers).mockResolvedValue({
     data: [
-      { ...user, status: "DISABLED", deletedAt: "2026-10-18T01:00:00.000Z" },
+      {
+        ...user,
+        staticPlatformRoles: ["SELFX_STAFF_ADMIN"],
+        memberships: [
+          ...user.memberships,
+          {
+            ...user.memberships[0]!,
+            membershipId: "second-member",
+            storeId: "second-store",
+            storeName: "Second Store",
+            storeStatus: "ACTIVE",
+            roles: [{ id: "staff", name: "Store Staff", isActive: true }],
+          },
+        ],
+      },
     ],
     pagination,
   });
   render(<UsersPage />);
-  expect(await screen.findByText("Avinash (Deleted user)")).toBeTruthy();
-  expect(screen.getAllByText(user.email).length).toBeGreaterThan(0);
+  await screen.findByText("Old Store (Archived)");
+  const table = within(screen.getByRole("table", { name: "User accounts" }));
   expect(
-    screen.queryByRole("button", { name: "Delete owner@example.com" }),
-  ).toBeNull();
+    table.getAllByRole("columnheader").map((cell) => cell.textContent),
+  ).toEqual(["User details", "Store", "Role", "Joined", "Actions"]);
   expect(
-    (
-      screen.getByRole("button", {
-        name: "Edit owner@example.com",
-      }) as HTMLButtonElement
-    ).disabled,
+    within(table.getByRole("row", { name: /Platform Admin/ })).getByText(
+      "Platform",
+    ),
+  ).toBeTruthy();
+  expect(
+    within(table.getByRole("row", { name: /Old Store/ })).getByText(
+      "Store Admin",
+    ),
+  ).toBeTruthy();
+  expect(
+    within(table.getByRole("row", { name: /Second Store/ })).getByText(
+      "Store Staff",
+    ),
+  ).toBeTruthy();
+  expect(table.getAllByText(user.email, { selector: "div" })).toHaveLength(1);
+  expect(
+    table.getAllByRole("button", { name: "Edit owner@example.com" }),
+  ).toHaveLength(1);
+  expect(
+    table.getAllByRole("button", { name: "Delete owner@example.com" }),
+  ).toHaveLength(1);
+});
+
+const deletionEvent = {
+  id: "deleted-event",
+  action: "USER_DELETED",
+  createdAt: user.createdAt,
+  metadata: {
+    deleted_user: {
+      id: "deleted-user",
+      displayName: "Deleted account",
+      email: "deleted@example.test",
+    },
+  },
+};
+
+it("shows a compact empty history without table headings or pagination", async () => {
+  render(<UserDeletionHistory token="test-token" onClose={vi.fn()} />);
+  await screen.findByText("No deletion history yet.");
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+});
+
+it("shows deleted identity snapshots only in history and omits single-page navigation", async () => {
+  vi.mocked(selfxApi).mockResolvedValue({ data: [deletionEvent], pagination });
+  render(<UserDeletionHistory token="test-token" onClose={vi.fn()} />);
+  await screen.findByText("deleted@example.test");
+  expect(screen.getByText("Deleted account (Deleted user)")).toBeTruthy();
+  expect(
+    screen.getByRole("table", { name: "Deletion history records" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Edit|Delete) / })).toBeNull();
+});
+
+it("preserves history Next/Previous navigation for multiple pages", async () => {
+  vi.mocked(selfxApi).mockImplementation(async (path) => {
+    const page = new URL(String(path), "http://localhost").searchParams.get(
+      "page",
+    );
+    return {
+      data: [
+        {
+          ...deletionEvent,
+          metadata: { deleted_user: { email: `page-${page}@example.test` } },
+        },
+      ],
+      pagination: { ...pagination, page: Number(page), totalPages: 2 },
+    };
+  });
+  render(<UserDeletionHistory token="test-token" onClose={vi.fn()} />);
+  await screen.findByText("page-1@example.test");
+  expect(
+    (screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement)
+      .disabled,
   ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await screen.findByText("page-2@example.test");
+  expect(selfxApi).toHaveBeenLastCalledWith(
+    "/api/v1/admin/users/deletion-history?page=2&pageSize=25",
+    { accessToken: "test-token" },
+  );
+  expect(
+    (screen.getByRole("button", { name: "Next" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+  await screen.findByText("page-1@example.test");
+});
+
+it("does not mistake a failed history request for an empty history", async () => {
+  vi.mocked(selfxApi).mockRejectedValue(new Error("unavailable"));
+  render(<UserDeletionHistory token="test-token" onClose={vi.fn()} />);
+  await screen.findByRole("alert");
+  expect(screen.queryByText("No deletion history yet.")).toBeNull();
 });

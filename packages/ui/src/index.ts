@@ -15,6 +15,8 @@ export {
   BreadcrumbSeparator,
 } from "./components/breadcrumb";
 export { Button, buttonVariants } from "./components/button";
+export { SearchSelect } from "./components/search-select";
+export type { SearchSelectOption } from "./components/search-select";
 export { Checkbox } from "./components/checkbox";
 export {
   Card,
@@ -150,6 +152,7 @@ export type {
 } from "./selfx/capitalio/types";
 export { ConfirmDialog } from "./selfx/confirm-dialog";
 export { FilterBar } from "./selfx/filter-bar";
+export { AdminUiScope } from "./theme/admin-ui-scope";
 export {
   ActionCard,
   MetricDisplay,

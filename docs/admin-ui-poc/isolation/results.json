@@ -1,0 +1,34 @@
+[
+  {
+    "page": "/login",
+    "adminScopeCount": 0,
+    "initialAdminRuleCount": 0,
+    "removedRuleCount": 63,
+    "identicalPng": true,
+    "state": "unauthenticated / missing capability fixture"
+  },
+  {
+    "page": "/kiosk",
+    "adminScopeCount": 0,
+    "initialAdminRuleCount": 0,
+    "removedRuleCount": 63,
+    "identicalPng": true,
+    "state": "unauthenticated / missing capability fixture"
+  },
+  {
+    "page": "/try-on/commerce",
+    "adminScopeCount": 0,
+    "initialAdminRuleCount": 0,
+    "removedRuleCount": 63,
+    "identicalPng": true,
+    "state": "unauthenticated / missing capability fixture"
+  },
+  {
+    "page": "/upload/invalid-visual-fixture",
+    "adminScopeCount": 0,
+    "initialAdminRuleCount": 0,
+    "removedRuleCount": 63,
+    "identicalPng": true,
+    "state": "unauthenticated / missing capability fixture"
+  }
+]

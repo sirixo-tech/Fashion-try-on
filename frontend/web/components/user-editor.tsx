@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type RefObject } from "react";
 import {
   Button,
   Checkbox,
@@ -39,6 +39,7 @@ export function UserEditor({
   token,
   user,
   roles,
+  returnFocus,
   onClose,
   onSaved,
   onOwnerAssigned,
@@ -46,6 +47,7 @@ export function UserEditor({
   token: string;
   user: ManagedUser;
   roles: PlatformRole[];
+  returnFocus?: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onSaved: (user: ManagedUser) => void;
   onOwnerAssigned: (user: ManagedUser) => void;
@@ -147,7 +149,10 @@ export function UserEditor({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl">
+      <DialogContent
+        finalFocus={returnFocus}
+        className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl"
+      >
         <DialogHeader>
           <DialogTitle>Edit user</DialogTitle>
           <DialogDescription>

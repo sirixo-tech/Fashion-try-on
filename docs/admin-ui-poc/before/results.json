@@ -1,0 +1,29 @@
+[
+  {
+    "name": "desktop-light",
+    "dimensions": {
+      "viewport": 1440,
+      "scroll": 1580
+    },
+    "unknown": [],
+    "errors": []
+  },
+  {
+    "name": "desktop-dark",
+    "dimensions": {
+      "viewport": 1440,
+      "scroll": 1580
+    },
+    "unknown": [],
+    "errors": []
+  },
+  {
+    "name": "mobile-light",
+    "dimensions": {
+      "viewport": 390,
+      "scroll": 634
+    },
+    "unknown": [],
+    "errors": []
+  }
+]

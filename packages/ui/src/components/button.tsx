@@ -70,6 +70,8 @@ function Button({
     <ControlTooltip content={description}>
       <ButtonPrimitive
         data-slot="button"
+        data-variant={variant}
+        data-size={size}
         className={cn(
           buttonVariants({ variant, size, className }),
           explainDisabled && "disabled:pointer-events-auto",

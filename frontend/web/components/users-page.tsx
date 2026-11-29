@@ -1,12 +1,20 @@
 "use client";
 import { RegionalDateTime } from "@/lib/regional-settings";
 
-import { useEffect, useState } from "react";
-import { PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import {
+  PencilIcon,
+  RefreshCwIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+} from "lucide-react";
 import {
   Alert,
   AlertDescription,
   Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   FilterBar,
   Input,
   Label,
@@ -14,7 +22,6 @@ import {
   PageHeader,
   PageSection,
   SelectMenu,
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -40,8 +47,8 @@ import {
 import { UserEditor } from "./user-editor";
 import { UserDeleteDialog } from "./user-delete-dialog";
 import { UserDeletionHistory } from "./user-deletion-history";
+import { UserStoreFilter } from "./user-store-filter";
 import {
-  StorePicker,
   UserError,
   messageFor,
   title,
@@ -55,8 +62,8 @@ export function UsersPage() {
   const [roles, setRoles] = useState<PlatformRole[]>([]),
     [canEdit, setCanEdit] = useState(false);
   const [search, setSearch] = useState(""),
-    [status, setStatus] = useState(""),
-    [access, setAccess] = useState("");
+    [status, setStatus] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [role, setRole] = useState("");
   const [store, setStore] = useState<StoreOption | null>(null);
   const [page, setPage] = useState(1),
@@ -69,8 +76,10 @@ export function UsersPage() {
   const [accessError, setAccessError] = useState("");
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [deleting, setDeleting] = useState<ManagedUser | null>(null);
-  const [deleted, setDeleted] = useState("active");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const editTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const filterCount =
+    Number(Boolean(status)) + Number(Boolean(role)) + Number(Boolean(store));
   useEffect(() => {
     if (!token) return;
     let active = true;
@@ -98,10 +107,9 @@ export function UsersPage() {
         pageSize: Number(pageSize),
         search,
         status,
-        access,
         role,
         storeId: store?.id,
-        deleted,
+        deleted: "active",
       })
         .then((next) => {
           if (active) {
@@ -123,18 +131,7 @@ export function UsersPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [
-    token,
-    page,
-    pageSize,
-    search,
-    status,
-    access,
-    role,
-    store?.id,
-    revision,
-    deleted,
-  ]);
+  }, [token, page, pageSize, search, status, role, store?.id, revision]);
   async function edit(id: string) {
     if (!token) return;
     setOpening(true);
@@ -173,26 +170,45 @@ export function UsersPage() {
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       ) : null}
-      <FilterBar
-        search={
-          <div className="min-w-64 flex-1">
-            <Label htmlFor="user-search">Search users</Label>
-            <Input
-              id="user-search"
-              placeholder="Search name or login email"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-        }
-        filters={
-          <>
+      <Collapsible
+        role="region"
+        aria-label="User filters"
+        className="selfx-users-filters"
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+      >
+        <FilterBar
+          search={
+            <div className="selfx-users-search">
+              <Label htmlFor="user-search">Search users</Label>
+              <Input
+                id="user-search"
+                placeholder="Search name or login email"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          }
+          actions={
+            <CollapsibleTrigger
+              render={<Button variant="outline" />}
+              className="w-auto gap-2 px-3"
+              aria-controls="user-additional-filters"
+            >
+              <SlidersHorizontalIcon aria-hidden="true" />
+              {filterCount ? `Filters (${filterCount})` : "Filters"}
+            </CollapsibleTrigger>
+          }
+        />
+        <CollapsibleContent id="user-additional-filters">
+          <div className="selfx-users-additional-filters">
             <div>
-              <Label>Status</Label>
+              <Label htmlFor="user-status">Status</Label>
               <SelectMenu
+                id="user-status"
                 ariaLabel="Filter account status"
                 value={status}
                 onChange={(v) => {
@@ -209,8 +225,9 @@ export function UsersPage() {
               />
             </div>
             <div>
-              <Label>Role</Label>
+              <Label htmlFor="user-role">Role</Label>
               <SelectMenu
+                id="user-role"
                 ariaLabel="Filter role"
                 value={role}
                 onChange={(v) => {
@@ -225,44 +242,9 @@ export function UsersPage() {
                 ]}
               />
             </div>
-            <div>
-              <Label>Access</Label>
-              <SelectMenu
-                ariaLabel="Filter access"
-                value={access}
-                onChange={(v) => {
-                  setAccess(v);
-                  setPage(1);
-                }}
-                options={[
-                  { value: "", label: "All access" },
-                  { value: "platform", label: "Platform roles" },
-                  { value: "superadmin", label: "Protected Superadmin" },
-                  { value: "store", label: "Store memberships" },
-                  { value: "unlinked", label: "No access assigned" },
-                ]}
-              />
-            </div>
-            <div>
-              <Label>Deletion</Label>
-              <SelectMenu
-                ariaLabel="Deleted users filter"
-                value={deleted}
-                onChange={(value) => {
-                  setDeleted(value);
-                  setPage(1);
-                }}
-                options={[
-                  { value: "active", label: "Current users" },
-                  { value: "only", label: "Deleted users" },
-                  { value: "all", label: "All users" },
-                ]}
-              />
-            </div>
             {token ? (
-              <StorePicker
+              <UserStoreFilter
                 token={token}
-                label="Filter Store"
                 value={store}
                 onChange={(next) => {
                   setStore(next);
@@ -270,189 +252,218 @@ export function UsersPage() {
                 }}
               />
             ) : null}
-          </>
-        }
-      />
+            {filterCount ? (
+              <Button
+                variant="ghost"
+                aria-label="Clear filters"
+                onClick={() => {
+                  setStatus("");
+                  setRole("");
+                  setStore(null);
+                  setPage(1);
+                }}
+              >
+                Clear
+              </Button>
+            ) : null}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
       <PageSection>
-        <TableContainer
-          title="Users"
-          description="The login email belongs to the user account. Store contact emails are managed separately."
-          footer={
-            <div className="flex w-full flex-wrap items-center justify-between gap-3 text-sm">
-              <span>
-                {result?.pagination.total ?? 0} users · Page {page} of{" "}
-                {result?.pagination.totalPages ?? 1}
-              </span>
-              <div className="flex items-center gap-2">
-                <SelectMenu
-                  ariaLabel="Rows per page"
-                  value={pageSize}
-                  onChange={(value) => {
-                    setPageSize(value);
-                    setPage(1);
-                  }}
-                  options={["25", "50", "100"].map((value) => ({
-                    value,
-                    label: `${value} rows`,
-                  }))}
-                />
-                <Button
-                  variant="outline"
-                  disabled={loading || page <= 1}
-                  onClick={() => setPage((v) => v - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={
-                    loading || !result || page >= result.pagination.totalPages
-                  }
-                  onClick={() => setPage((v) => v + 1)}
-                >
-                  Next
-                </Button>
+        <div className="selfx-users-directory">
+          <TableContainer
+            footer={
+              <div className="selfx-users-pagination flex w-full flex-wrap items-center justify-between gap-3 text-sm">
+                <span>
+                  {result?.pagination.total ?? 0} users · Page {page} of{" "}
+                  {result?.pagination.totalPages ?? 1}
+                </span>
+                <div className="flex items-center gap-2">
+                  <SelectMenu
+                    ariaLabel="Rows per page"
+                    value={pageSize}
+                    onChange={(value) => {
+                      setPageSize(value);
+                      setPage(1);
+                    }}
+                    options={["25", "50", "100"].map((value) => ({
+                      value,
+                      label: `${value} rows`,
+                    }))}
+                  />
+                  <Button
+                    variant="outline"
+                    disabled={loading || page <= 1}
+                    onClick={() => setPage((v) => v - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={
+                      loading || !result || page >= result.pagination.totalPages
+                    }
+                    onClick={() => setPage((v) => v + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
-            </div>
-          }
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User / login email</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Platform access</TableHead>
-                <TableHead>Store access</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+            }
+          >
+            <Table aria-label="User accounts" aria-busy={loading}>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={6}>Loading users…</TableCell>
+                  <TableHead>User details</TableHead>
+                  <TableHead>Store</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Joined</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ) : !result?.data.length ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    No users match these filters.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.data.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell>
-                      <div className="font-medium">
-                        {user.displayName || "Unnamed user"}
-                        {user.deletedAt ? " (Deleted user)" : ""}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {user.email}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={user.status}
-                        label={
-                          user.deletedAt ? "Deleted user" : title(user.status)
-                        }
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {user.isProtectedSuperadmin ? (
-                        <span className="font-medium">
-                          Protected Superadmin
-                        </span>
-                      ) : (
-                        <>
-                          {user.staticPlatformRoles.map((role) => (
-                            <div key={role}>
-                              {platformRoleName(role)}{" "}
-                              <span className="text-xs text-muted-foreground">
-                                (bootstrap)
-                              </span>
-                            </div>
-                          ))}
-                          {user.platformRoles.map((role) => (
-                            <div key={role.id}>
-                              {role.name}
-                              {role.isActive ? "" : " (inactive)"}
-                            </div>
-                          ))}
-                          {!user.staticPlatformRoles.length &&
-                          !user.platformRoles.length
-                            ? "None"
-                            : null}
-                        </>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {user.memberships.length
-                        ? user.memberships.map((link) => (
-                            <div
-                              key={link.membershipId}
-                              className="mb-2 last:mb-0"
-                            >
-                              <div className="font-medium">
-                                {link.storeName}
-                                {link.storeStatus !== "ACTIVE"
-                                  ? ` (${title(link.storeStatus)})`
-                                  : ""}
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                {link.roles
-                                  .map((role) => role.name)
-                                  .join(", ") || "No operational roles"}{" "}
-                                · {title(link.status)}
-                                {link.deletedAt ? " (Deleted user)" : ""}
-                              </div>
-                            </div>
-                          ))
-                        : "No Store linked"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {<RegionalDateTime value={user.createdAt} kind="date" />}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {canEdit ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            opening ||
-                            user.isProtectedSuperadmin ||
-                            Boolean(user.deletedAt)
-                          }
-                          onClick={() => void edit(user.id)}
-                        >
-                          <PencilIcon aria-hidden="true" />
-                          Edit<span className="sr-only"> {user.email}</span>
-                        </Button>
-                      ) : (
-                        "View only"
-                      )}
-                      {canEdit && !user.deletedAt ? (
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          className="ml-2"
-                          disabled={
-                            user.isProtectedSuperadmin ||
-                            user.id === session.user?.id
-                          }
-                          onClick={() => setDeleting(user)}
-                        >
-                          <Trash2Icon aria-hidden="true" />
-                          Delete<span className="sr-only"> {user.email}</span>
-                        </Button>
-                      ) : null}
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={5}>Loading users…</TableCell>
+                  </TableRow>
+                ) : !result?.data.length ? (
+                  <TableRow>
+                    <TableCell colSpan={5}>
+                      No users match these filters.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                ) : (
+                  result.data.map((user) => {
+                    const platformRoles = user.isProtectedSuperadmin
+                      ? ["Super Admin"]
+                      : [
+                          ...user.staticPlatformRoles.map(
+                            (role) => `${platformRoleName(role)} (bootstrap)`,
+                          ),
+                          ...user.platformRoles.map(
+                            (role) =>
+                              `${role.name}${role.isActive ? "" : " (inactive)"}`,
+                          ),
+                        ];
+                    const access = [
+                      ...(platformRoles.length
+                        ? [
+                            {
+                              id: "platform",
+                              store: "Platform",
+                              roles: platformRoles.join(", "),
+                            },
+                          ]
+                        : []),
+                      ...user.memberships.map((link) => ({
+                        id: link.membershipId,
+                        store: `${link.storeName}${link.storeStatus === "ACTIVE" ? "" : ` (${title(link.storeStatus)})`}`,
+                        roles:
+                          link.roles
+                            .map(
+                              (role) =>
+                                `${role.name}${role.isActive ? "" : " (inactive)"}`,
+                            )
+                            .join(", ") || "No operational roles",
+                      })),
+                    ];
+                    if (!access.length)
+                      access.push({
+                        id: "unlinked",
+                        store: "No Store linked",
+                        roles: "No role assigned",
+                      });
+                    return (
+                      <Fragment key={user.id}>
+                        {access.map((entry, index) => (
+                          <TableRow key={entry.id}>
+                            {index === 0 ? (
+                              <TableCell rowSpan={access.length}>
+                                <div className="font-medium">
+                                  {user.displayName || "Unnamed user"}
+                                  {user.deletedAt ? " (Deleted user)" : ""}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {user.email}
+                                </div>
+                              </TableCell>
+                            ) : null}
+                            <TableCell>{entry.store}</TableCell>
+                            <TableCell>{entry.roles}</TableCell>
+                            {index === 0 ? (
+                              <TableCell
+                                rowSpan={access.length}
+                                className="whitespace-nowrap"
+                              >
+                                {
+                                  <RegionalDateTime
+                                    value={user.createdAt}
+                                    kind="date"
+                                  />
+                                }
+                              </TableCell>
+                            ) : null}
+                            {index === 0 ? (
+                              <TableCell
+                                rowSpan={access.length}
+                                className="text-right"
+                              >
+                                {canEdit ? (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={
+                                      opening ||
+                                      user.isProtectedSuperadmin ||
+                                      Boolean(user.deletedAt)
+                                    }
+                                    onClick={(event) => {
+                                      editTriggerRef.current =
+                                        event.currentTarget;
+                                      void edit(user.id);
+                                    }}
+                                  >
+                                    <PencilIcon aria-hidden="true" />
+                                    Edit
+                                    <span className="sr-only">
+                                      {" "}
+                                      {user.email}
+                                    </span>
+                                  </Button>
+                                ) : (
+                                  "View only"
+                                )}
+                                {canEdit && !user.deletedAt ? (
+                                  <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    className="ml-2"
+                                    disabled={
+                                      user.isProtectedSuperadmin ||
+                                      user.id === session.user?.id
+                                    }
+                                    onClick={() => setDeleting(user)}
+                                  >
+                                    <Trash2Icon aria-hidden="true" />
+                                    Delete
+                                    <span className="sr-only">
+                                      {" "}
+                                      {user.email}
+                                    </span>
+                                  </Button>
+                                ) : null}
+                              </TableCell>
+                            ) : null}
+                          </TableRow>
+                        ))}
+                      </Fragment>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </div>
       </PageSection>
       {editing && token ? (
         <UserEditor
@@ -460,6 +471,7 @@ export function UsersPage() {
           token={token}
           user={editing}
           roles={roles}
+          returnFocus={editTriggerRef}
           onClose={() => setEditing(null)}
           onSaved={(next) => {
             setEditing(null);

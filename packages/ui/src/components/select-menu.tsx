@@ -6,6 +6,7 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 
 import { buttonVariants } from "./button";
 import { cn } from "@selfx/ui/lib/utils";
+import { useAdminUiScope } from "../theme/admin-ui-scope";
 
 export type SelectMenuOption<T extends string> = {
   value: T;
@@ -39,6 +40,7 @@ export function SelectMenu<T extends string>({
   onChange: (value: T) => void;
 }) {
   const selected = options.find((option) => option.value === value);
+  const adminScope = useAdminUiScope();
 
   return (
     <SelectPrimitive.Root
@@ -53,6 +55,7 @@ export function SelectMenu<T extends string>({
       }}
     >
       <SelectPrimitive.Trigger
+        data-slot="select-trigger"
         id={id}
         aria-label={ariaLabel}
         className={cn(
@@ -77,6 +80,8 @@ export function SelectMenu<T extends string>({
           className="isolate z-50 outline-none"
         >
           <SelectPrimitive.Popup
+            data-slot="select-popup"
+            data-selfx-admin-ui={adminScope}
             className={cn(
               "z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95",
               contentClassName,
@@ -85,6 +90,7 @@ export function SelectMenu<T extends string>({
             <SelectPrimitive.List>
               {options.map((option) => (
                 <SelectPrimitive.Item
+                  data-slot="select-item"
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}

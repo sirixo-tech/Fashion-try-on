@@ -27,7 +27,11 @@ export function StatusBadge({
   label?: string;
 }) {
   return (
-    <Badge variant="outline" className={cn("capitalize", statusTone[status] ?? statusTone.DRAFT)}>
+    <Badge
+      data-status={status}
+      variant="outline"
+      className={cn("capitalize", statusTone[status] ?? statusTone.DRAFT)}
+    >
       {label ?? status.replaceAll("_", " ").toLowerCase()}
     </Badge>
   );

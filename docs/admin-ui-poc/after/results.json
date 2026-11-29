@@ -1,0 +1,162 @@
+[
+  {
+    "name": "desktop-light",
+    "dimensions": {
+      "viewport": 1440,
+      "scroll": 1440
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 6.0367128204019656,
+      "controlBoundary": 3.202736051555361
+    },
+    "accessibility": [],
+    "primaryButton": {
+      "background": "rgb(255, 113, 25)",
+      "text": "rgb(255, 255, 255)",
+      "contrast": 2.7529833219105044
+    },
+    "dialogAccessibility": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": [
+          {
+            "target": [
+              ".border-primary"
+            ],
+            "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.75 (foreground color: #ffffff, background color: #ff7119, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      }
+    ],
+    "interactions": "passed"
+  },
+  {
+    "name": "desktop-dark",
+    "dimensions": {
+      "viewport": 1440,
+      "scroll": 1440
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 7.815279140246218,
+      "controlBoundary": 3.4726902866483034
+    },
+    "accessibility": [],
+    "primaryButton": {
+      "background": "rgb(255, 113, 25)",
+      "text": "rgb(255, 255, 255)",
+      "contrast": 2.7529833219105044
+    },
+    "dialogAccessibility": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": [
+          {
+            "target": [
+              ".border-primary"
+            ],
+            "summary": "Fix any of the following:\n  Element has insufficient color contrast of 2.75 (foreground color: #ffffff, background color: #ff7119, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "wide-desktop-light",
+    "dimensions": {
+      "viewport": 1920,
+      "scroll": 1920
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 6.0367128204019656,
+      "controlBoundary": 3.202736051555361
+    },
+    "accessibility": []
+  },
+  {
+    "name": "mobile-light",
+    "dimensions": {
+      "viewport": 390,
+      "scroll": 390
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 6.0367128204019656,
+      "controlBoundary": 3.202736051555361
+    },
+    "accessibility": [],
+    "mobileDialog": "contained with visible footer"
+  },
+  {
+    "name": "mobile-dark",
+    "dimensions": {
+      "viewport": 390,
+      "scroll": 390
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 7.815279140246218,
+      "controlBoundary": 3.4726902866483034
+    },
+    "accessibility": []
+  },
+  {
+    "name": "small-mobile-light",
+    "dimensions": {
+      "viewport": 375,
+      "scroll": 375
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 6.0367128204019656,
+      "controlBoundary": 3.202736051555361
+    },
+    "accessibility": []
+  },
+  {
+    "name": "tablet-light",
+    "dimensions": {
+      "viewport": 768,
+      "scroll": 768
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 6.0367128204019656,
+      "controlBoundary": 3.202736051555361
+    },
+    "accessibility": []
+  },
+  {
+    "name": "small-desktop-light",
+    "dimensions": {
+      "viewport": 1024,
+      "scroll": 1024
+    },
+    "unknown": [],
+    "errors": [],
+    "contrast": {
+      "secondaryText": 6.0367128204019656,
+      "controlBoundary": 3.202736051555361
+    },
+    "accessibility": []
+  },
+  {
+    "name": "pagination-next-previous-size-reset",
+    "result": "passed"
+  },
+  {
+    "name": "read-only",
+    "result": "passed"
+  }
+]

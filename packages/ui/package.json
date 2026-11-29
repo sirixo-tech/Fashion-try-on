@@ -9,6 +9,7 @@
       "import": "./src/index.ts"
     },
     "./globals.css": "./src/styles/globals.css",
+    "./admin.css": "./src/styles/admin-ui.css",
     "./components/*": {
       "types": "./src/components/*.tsx",
       "import": "./src/components/*.tsx"

@@ -79,30 +79,36 @@ export function UserDeletionHistory({
         <DialogHeader>
           <DialogTitle>Deletion history</DialogTitle>
           <DialogDescription>
-            Retained name and email snapshots remain identifiable after
-            permanent account deletion.
+            Names and emails are retained in this history after permanent
+            account deletion.
           </DialogDescription>
         </DialogHeader>
         {error ? <UserError message={error} /> : null}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>User details</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
+        {loading ? (
+          <p role="status" className="py-6 text-sm text-muted-foreground">
+            Loading history…
+          </p>
+        ) : error ? null : !result?.data.length ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No deletion history yet.
+          </p>
+        ) : (
+          <Table aria-label="Deletion history records">
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={3}>Loading history…</TableCell>
+                <TableHead className="normal-case tracking-normal">
+                  User details
+                </TableHead>
+                <TableHead className="normal-case tracking-normal">
+                  Action
+                </TableHead>
+                <TableHead className="normal-case tracking-normal">
+                  Date
+                </TableHead>
               </TableRow>
-            ) : !result?.data.length ? (
-              <TableRow>
-                <TableCell colSpan={3}>No deletion history.</TableCell>
-              </TableRow>
-            ) : (
-              result.data.map((event) => (
+            </TableHeader>
+            <TableBody>
+              {result.data.map((event) => (
                 <TableRow key={event.id}>
                   <TableCell>
                     {[
@@ -132,31 +138,33 @@ export function UserDeletionHistory({
                     {<RegionalDateTime value={event.createdAt} />}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            disabled={loading || page <= 1}
-            onClick={() => setPage((v) => v - 1)}
-          >
-            Previous
-          </Button>
-          <span className="text-sm">
-            {page} / {result?.pagination.totalPages ?? 1}
-          </span>
-          <Button
-            variant="outline"
-            disabled={
-              loading || !result || page >= result.pagination.totalPages
-            }
-            onClick={() => setPage((v) => v + 1)}
-          >
-            Next
-          </Button>
-        </div>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {result && result.pagination.totalPages > 1 ? (
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={loading || page <= 1}
+              onClick={() => setPage((v) => v - 1)}
+            >
+              Previous
+            </Button>
+            <span className="text-sm">
+              {page} / {result?.pagination.totalPages ?? 1}
+            </span>
+            <Button
+              variant="outline"
+              disabled={
+                loading || !result || page >= result.pagination.totalPages
+              }
+              onClick={() => setPage((v) => v + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
