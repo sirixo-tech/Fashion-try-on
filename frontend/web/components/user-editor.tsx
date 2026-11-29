@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   Input,
   SecretInput,
@@ -149,10 +150,7 @@ export function UserEditor({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent
-        finalFocus={returnFocus}
-        className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-3xl"
-      >
+      <DialogContent finalFocus={returnFocus} size="standard">
         <DialogHeader>
           <DialogTitle>Edit user</DialogTitle>
           <DialogDescription>
@@ -163,254 +161,253 @@ export function UserEditor({
         <form
           onSubmit={(event) => void save(event)}
           aria-label="Edit user"
-          className="flex min-h-0 flex-col gap-4"
+          className="contents"
         >
-          {error ? <UserError message={error} /> : null}
-          <fieldset
-            disabled={busy}
-            className="min-h-0 space-y-5 overflow-y-auto pr-1"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="edit-user-name">Full name</Label>
-                <Input
-                  id="edit-user-name"
-                  required
-                  maxLength={160}
-                  value={name}
-                  aria-invalid={fieldError === "name"}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="edit-user-email">Login email</Label>
-                <Input
-                  id="edit-user-email"
-                  type="email"
-                  required
-                  maxLength={320}
-                  value={email}
-                  aria-invalid={fieldError === "email"}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Used for sign-in and password recovery. Store contact email
-                  stays separate.
-                </p>
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="edit-user-password">
-                New password (optional)
-              </Label>
-              <SecretInput
-                id="edit-user-password"
-                saved
-                revealable
-                aria-describedby="edit-user-password-hint"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={256}
-                value={password}
-                aria-invalid={fieldError === "password"}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <p
-                id="edit-user-password-hint"
-                className="mt-1 text-xs text-muted-foreground"
-              >
-                Password saved. Enter a new password to replace it. Changing
-                login email or password signs the user out and invalidates
-                existing reset links.
-              </p>
-            </div>
-            <div>
-              <Label>Account status</Label>
-              <SelectMenu
-                ariaLabel="Account status"
-                value={status}
-                onChange={setStatus}
-                options={[
-                  { value: "ACTIVE", label: "Active" },
-                  { value: "SUSPENDED", label: "Suspended" },
-                  { value: "DISABLED", label: "Disabled" },
-                ]}
-              />
-            </div>
-            <section
-              className="space-y-2 border-t pt-4"
-              aria-labelledby="platform-access-heading"
-            >
-              <h3 id="platform-access-heading" className="font-semibold">
-                Platform access
-              </h3>
-              {user.staticPlatformRoles.length ? (
-                <p className="text-sm text-muted-foreground">
-                  Bootstrap access:{" "}
-                  {user.staticPlatformRoles.map(platformRoleName).join(", ")}.
-                  Changing bootstrap authority requires controlled account
-                  maintenance.
-                </p>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
-                Platform roles grant access across SelfX. Store roles below
-                apply only to their selected Store.
-              </p>
-              {roles.map((role) => (
-                <label
-                  key={role.id}
-                  className="flex items-center gap-2 text-sm"
-                >
-                  <Checkbox
-                    checked={roleIds.includes(role.id)}
-                    disabled={!role.isActive && !roleIds.includes(role.id)}
-                    onCheckedChange={() =>
-                      setRoleIds((current) =>
-                        current.includes(role.id)
-                          ? current.filter((id) => id !== role.id)
-                          : [...current, role.id],
-                      )
-                    }
+          <DialogPanel className="space-y-4">
+            {error ? <UserError message={error} /> : null}
+            <fieldset disabled={busy} className="min-w-0 space-y-5">
+              <div className="grid gap-5">
+                <div>
+                  <Label htmlFor="edit-user-name">Full name</Label>
+                  <Input
+                    id="edit-user-name"
+                    required
+                    maxLength={160}
+                    value={name}
+                    aria-invalid={fieldError === "name"}
+                    onChange={(e) => setName(e.target.value)}
                   />
-                  {role.name}
-                  {role.isActive ? "" : " (inactive)"}
-                </label>
-              ))}
-            </section>
-            <section
-              className="space-y-4 border-t pt-4"
-              aria-labelledby="store-access-heading"
-            >
-              <h3 id="store-access-heading" className="font-semibold">
-                Store memberships
-              </h3>
-              {!user.memberships.length && !addedStores.length ? (
-                <p className="text-sm text-muted-foreground">
-                  No Store linked.
+                </div>
+                <div>
+                  <Label htmlFor="edit-user-email">Login email</Label>
+                  <Input
+                    id="edit-user-email"
+                    type="email"
+                    required
+                    maxLength={320}
+                    value={email}
+                    aria-invalid={fieldError === "email"}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Used for sign-in and password recovery. Store contact email
+                    stays separate.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="edit-user-password">
+                  New password (optional)
+                </Label>
+                <SecretInput
+                  id="edit-user-password"
+                  saved
+                  revealable
+                  aria-describedby="edit-user-password-hint"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={256}
+                  value={password}
+                  aria-invalid={fieldError === "password"}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <p
+                  id="edit-user-password-hint"
+                  className="mt-1 text-xs text-muted-foreground"
+                >
+                  Password saved. Enter a new password to replace it. Changing
+                  login email or password signs the user out and invalidates
+                  existing reset links.
                 </p>
-              ) : null}
-              {user.memberships.map((link) => (
-                <MembershipEditor
-                  key={link.storeId}
-                  token={token}
-                  membership={link}
-                  pending={links.find((l) => l.storeId === link.storeId)}
-                  onChange={changeLink}
+              </div>
+              <div>
+                <Label>Account status</Label>
+                <SelectMenu
+                  ariaLabel="Account status"
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: "ACTIVE", label: "Active" },
+                    { value: "SUSPENDED", label: "Suspended" },
+                    { value: "DISABLED", label: "Disabled" },
+                  ]}
                 />
-              ))}
-              {addedStores.map((store) => (
-                <MembershipEditor
-                  key={store.id}
-                  token={token}
-                  store={store}
-                  pending={links.find((l) => l.storeId === store.id)}
-                  onChange={changeLink}
-                  onRemove={() => {
-                    setAddedStores((current) =>
-                      current.filter((s) => s.id !== store.id),
-                    );
-                    setLinks((current) =>
-                      current.filter((l) => l.storeId !== store.id),
-                    );
-                  }}
-                />
-              ))}
-              <div className="flex flex-wrap items-end gap-3">
+              </div>
+              <section
+                className="space-y-2 border-t pt-4"
+                aria-labelledby="platform-access-heading"
+              >
+                <h3 id="platform-access-heading" className="font-semibold">
+                  Platform access
+                </h3>
+                {user.staticPlatformRoles.length ? (
+                  <p className="text-sm text-muted-foreground">
+                    Bootstrap access:{" "}
+                    {user.staticPlatformRoles.map(platformRoleName).join(", ")}.
+                    Changing bootstrap authority requires controlled account
+                    maintenance.
+                  </p>
+                ) : null}
+                <p className="text-xs text-muted-foreground">
+                  Platform roles grant access across SelfX. Store roles below
+                  apply only to their selected Store.
+                </p>
+                {roles.map((role) => (
+                  <label
+                    key={role.id}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <Checkbox
+                      checked={roleIds.includes(role.id)}
+                      disabled={!role.isActive && !roleIds.includes(role.id)}
+                      onCheckedChange={() =>
+                        setRoleIds((current) =>
+                          current.includes(role.id)
+                            ? current.filter((id) => id !== role.id)
+                            : [...current, role.id],
+                        )
+                      }
+                    />
+                    {role.name}
+                    {role.isActive ? "" : " (inactive)"}
+                  </label>
+                ))}
+              </section>
+              <section
+                className="space-y-4 border-t pt-4"
+                aria-labelledby="store-access-heading"
+              >
+                <h3 id="store-access-heading" className="font-semibold">
+                  Store memberships
+                </h3>
+                {!user.memberships.length && !addedStores.length ? (
+                  <p className="text-sm text-muted-foreground">
+                    No Store linked.
+                  </p>
+                ) : null}
+                {user.memberships.map((link) => (
+                  <MembershipEditor
+                    key={link.storeId}
+                    token={token}
+                    membership={link}
+                    pending={links.find((l) => l.storeId === link.storeId)}
+                    onChange={changeLink}
+                  />
+                ))}
+                {addedStores.map((store) => (
+                  <MembershipEditor
+                    key={store.id}
+                    token={token}
+                    store={store}
+                    pending={links.find((l) => l.storeId === store.id)}
+                    onChange={changeLink}
+                    onRemove={() => {
+                      setAddedStores((current) =>
+                        current.filter((s) => s.id !== store.id),
+                      );
+                      setLinks((current) =>
+                        current.filter((l) => l.storeId !== store.id),
+                      );
+                    }}
+                  />
+                ))}
+                <div className="flex flex-wrap items-end gap-3">
+                  <StorePicker
+                    token={token}
+                    label="Link to Store"
+                    value={newStore}
+                    activeOnly
+                    onChange={setNewStore}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={
+                      !newStore ||
+                      [
+                        ...user.memberships.map((m) => m.storeId),
+                        ...addedStores.map((s) => s.id),
+                      ].includes(newStore.id)
+                    }
+                    onClick={() => {
+                      if (newStore) {
+                        setAddedStores((current) => [...current, newStore]);
+                        changeLink({
+                          storeId: newStore.id,
+                          status: "ACTIVE",
+                          roleIds: [],
+                        });
+                        setNewStore(null);
+                      }
+                    }}
+                  >
+                    Add Store membership
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  New links grant Store-wide scope using the selected shared
+                  roles. Existing scopes stay unchanged. Revoke a membership to
+                  remove Store access.
+                </p>
+              </section>
+              <section
+                className="space-y-3 border-t pt-4"
+                aria-labelledby="first-owner-heading"
+              >
+                <h3 id="first-owner-heading" className="font-semibold">
+                  Assign first Store Admin
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  For an active Store with no active Store Admin. Grants Store
+                  Admin permissions from the shared Store Admin role.
+                </p>
                 <StorePicker
                   token={token}
-                  label="Link to Store"
-                  value={newStore}
+                  label="Admin Store"
+                  value={ownerStore}
                   activeOnly
-                  onChange={setNewStore}
+                  onChange={(value) => {
+                    setOwnerStore(value);
+                    setConfirmation("");
+                  }}
                 />
+                {ownerStore ? (
+                  <div>
+                    <Label htmlFor="owner-confirmation">
+                      Type “{ownerStore.name}” to confirm
+                    </Label>
+                    <Input
+                      id="owner-confirmation"
+                      autoComplete="off"
+                      value={confirmation}
+                      onChange={(e) => setConfirmation(e.target.value)}
+                    />
+                  </div>
+                ) : null}
+                {dirty ? (
+                  <p className="text-sm text-muted-foreground">
+                    Save your other changes and reopen Edit before assigning
+                    Store Admin access.
+                  </p>
+                ) : null}
                 <Button
                   type="button"
                   variant="outline"
                   disabled={
-                    !newStore ||
-                    [
-                      ...user.memberships.map((m) => m.storeId),
-                      ...addedStores.map((s) => s.id),
-                    ].includes(newStore.id)
+                    busy ||
+                    dirty ||
+                    user.status !== "ACTIVE" ||
+                    !ownerStore ||
+                    confirmation !== ownerStore.name
                   }
-                  onClick={() => {
-                    if (newStore) {
-                      setAddedStores((current) => [...current, newStore]);
-                      changeLink({
-                        storeId: newStore.id,
-                        status: "ACTIVE",
-                        roleIds: [],
-                      });
-                      setNewStore(null);
-                    }
-                  }}
+                  onClick={() => void assignOwner()}
                 >
-                  Add Store membership
+                  Assign first Store Admin
                 </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                New links grant Store-wide scope using the selected shared
-                roles. Existing scopes stay unchanged. Revoke a membership to
-                remove Store access.
-              </p>
-            </section>
-            <section
-              className="space-y-3 border-t pt-4"
-              aria-labelledby="first-owner-heading"
-            >
-              <h3 id="first-owner-heading" className="font-semibold">
-                Assign first Store Admin
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                For an active Store with no active Store Admin. Grants Store
-                Admin permissions from the shared Store Admin role.
-              </p>
-              <StorePicker
-                token={token}
-                label="Admin Store"
-                value={ownerStore}
-                activeOnly
-                onChange={(value) => {
-                  setOwnerStore(value);
-                  setConfirmation("");
-                }}
-              />
-              {ownerStore ? (
-                <div>
-                  <Label htmlFor="owner-confirmation">
-                    Type “{ownerStore.name}” to confirm
-                  </Label>
-                  <Input
-                    id="owner-confirmation"
-                    autoComplete="off"
-                    value={confirmation}
-                    onChange={(e) => setConfirmation(e.target.value)}
-                  />
-                </div>
-              ) : null}
-              {dirty ? (
-                <p className="text-sm text-muted-foreground">
-                  Save your other changes and reopen Edit before assigning Store
-                  Admin access.
-                </p>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                disabled={
-                  busy ||
-                  dirty ||
-                  user.status !== "ACTIVE" ||
-                  !ownerStore ||
-                  confirmation !== ownerStore.name
-                }
-                onClick={() => void assignOwner()}
-              >
-                Assign first Store Admin
-              </Button>
-            </section>
-          </fieldset>
-          <DialogFooter className="shrink-0 border-t bg-background pt-4">
+              </section>
+            </fieldset>
+          </DialogPanel>
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

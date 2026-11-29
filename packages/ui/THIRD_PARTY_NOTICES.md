@@ -8,6 +8,10 @@ Pinned source revision: `106c20b698cad8f7a3f549fd55747a641c8cfd40`
 
 Reference files: `apps/ui/registry/default/ui/table.tsx`, `apps/ui/registry/default/ui/button.tsx`, and `apps/ui/registry/default/particles/p-table-7.tsx`.
 
+Opt-in sized admin dialogs also adapt the header/panel/footer composition in `apps/ui/registry/default/ui/dialog.tsx` and `apps/ui/registry/default/particles/p-dialog-5.tsx` at the pinned revision. SelfX retains its existing Base UI focus/close contracts and uses native body scrolling.
+
+The Activity range calendar also selectively adapts `apps/ui/registry/default/ui/calendar.tsx`, `apps/ui/registry/default/ui/popover.tsx`, `apps/ui/registry/default/particles/p-calendar-3.tsx` and `p-calendar-5.tsx` at the same pinned revision. SelfX imports, portal scoping, compatible composition and calendar styling are adapted locally. Month/year navigation reuses SelfX SelectMenu with the coss event adapter. Calendar interaction uses the separately MIT-licensed `@daypicker/react@10.0.2` dependency; its package license is retained with the installed package.
+
 MIT License
 
 Copyright (c) 2025 coss.com and Origin UI

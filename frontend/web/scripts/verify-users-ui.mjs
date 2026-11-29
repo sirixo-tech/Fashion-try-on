@@ -26,6 +26,51 @@ async function captureScreenshot(page, options) {
   if (!process.argv.includes("--no-screenshots"))
     await page.screenshot(options);
 }
+async function checkModalLayout(page, size) {
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAttribute("data-dialog-size", size);
+  const viewport = page.viewportSize();
+  const bounds = await dialog.boundingBox();
+  const desktopWidth = { compact: 384, standard: 512, wide: 768 }[size];
+  const expectedWidth =
+    viewport.width < 640 ? viewport.width - 32 : desktopWidth;
+  assert(Math.abs(bounds.width - expectedWidth) < 2, `${size} dialog width`);
+  assert(
+    bounds.y >= 15 && bounds.y + bounds.height <= viewport.height - 15,
+    `${size} dialog exceeds viewport height`,
+  );
+  const panel = dialog.locator('[data-slot="dialog-panel"]');
+  const footer = dialog.locator('[data-slot="dialog-footer"]');
+  const header = dialog.locator('[data-slot="dialog-header"]');
+  const before = {
+    header: await header.boundingBox(),
+    footer: await footer.boundingBox(),
+  };
+  await panel.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  assert.deepEqual(
+    await header.boundingBox(),
+    before.header,
+    "Header moved with body scroll",
+  );
+  assert.deepEqual(
+    await footer.boundingBox(),
+    before.footer,
+    "Footer moved with body scroll",
+  );
+  assert(
+    before.footer.y + before.footer.height <= viewport.height - 15,
+    "Footer outside viewport",
+  );
+  const overflow = await panel.evaluate(
+    (element) => element.scrollWidth - element.clientWidth,
+  );
+  assert(overflow <= 1, `${size} modal body overflows horizontally`);
+  await panel.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+}
 const date = "2026-10-18T00:00:00.000Z";
 const store = { id: "fixture-store", name: "North Studio", status: "ACTIVE" };
 const membership = {
@@ -118,6 +163,7 @@ async function createPage(browser, theme, width = 1440) {
   let readOnly = false,
     failSave = false,
     paginated = false;
+  let historyRows = [];
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await context.route("**/*", async (route) => {
@@ -257,7 +303,16 @@ async function createPage(browser, theme, width = 1440) {
         },
       });
     if (pathname === "/api/v1/admin/users/deletion-history")
-      return json({ data: [], pagination: pagination(0) });
+      return json({
+        data: historyRows.slice(
+          (Number(url.searchParams.get("page")) - 1) * 25,
+          Number(url.searchParams.get("page")) * 25,
+        ),
+        pagination: pagination(
+          historyRows.length,
+          Number(url.searchParams.get("page")),
+        ),
+      });
     if (pathname === `/api/v1/admin/stores/${store.id}/roles`)
       return json({ data: membership.roles, pagination: pagination(1) });
     unknown.push(`${request.method()} ${pathname}`);
@@ -277,6 +332,9 @@ async function createPage(browser, theme, width = 1440) {
     calls,
     unknown,
     errors,
+    setHistory: (rows) => {
+      historyRows = rows;
+    },
     setReadOnly: () => {
       readOnly = true;
     },
@@ -493,6 +551,7 @@ async function checkInteractions(fixture) {
   });
   await edit.click();
   let dialog = page.getByRole("dialog");
+  await checkModalLayout(page, "standard");
   await expect(dialog).toHaveAttribute("data-selfx-admin-ui", "");
   await expect(dialog.getByLabel("New password (optional)")).toHaveValue("");
   await page.keyboard.press("Escape");
@@ -535,6 +594,7 @@ async function checkInteractions(fixture) {
     .getByRole("button", { name: "Delete jamie@example.test", exact: true })
     .click();
   dialog = page.getByRole("dialog");
+  await checkModalLayout(page, "compact");
   await expect(
     dialog.getByRole("button", { name: "Delete user", exact: true }),
   ).toBeDisabled();
@@ -550,6 +610,7 @@ async function checkInteractions(fixture) {
     .getByRole("button", { name: "Deletion history", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  await checkModalLayout(page, "wide");
   await expect(
     page.getByText("No deletion history yet.", { exact: true }),
   ).toBeVisible();
@@ -558,6 +619,44 @@ async function checkInteractions(fixture) {
     page.getByRole("dialog").getByRole("button", { name: /^(Previous|Next)$/ }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
+  fixture.setHistory(
+    Array.from({ length: 30 }, (_, index) => ({
+      id: `history-${index}`,
+      action: "USER_DELETED",
+      createdAt: date,
+      metadata: {
+        deleted_user: {
+          id: `deleted-${index}`,
+          displayName: `Former user ${index + 1}`,
+          email: `former-${index + 1}@example.test`,
+        },
+      },
+    })),
+  );
+  await page
+    .getByRole("button", { name: "Deletion history", exact: true })
+    .click();
+  await expect(
+    page.getByRole("table", { name: "Deletion history records" }),
+  ).toBeVisible();
+  await checkModalLayout(page, "wide");
+  const history = page.getByRole("dialog");
+  const historyPanel = history.getByRole("region", {
+    name: "Deletion history content",
+  });
+  await historyPanel.focus();
+  await page.keyboard.press("PageDown");
+  await expect
+    .poll(() => historyPanel.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await history.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(
+    history.getByText("Former user 26 (Deleted user)", { exact: true }),
+  ).toBeVisible();
+  await history
+    .locator('[data-slot="dialog-footer"]')
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
 }
 
 (async () => {
@@ -727,6 +826,22 @@ async function checkInteractions(fixture) {
           .click();
         await page.getByRole("dialog").waitFor();
         await expect(page.getByText("Loading Stores…")).toHaveCount(0);
+        await checkModalLayout(page, "standard");
+        const nameBounds = await page
+          .getByLabel("Full name", { exact: true })
+          .boundingBox();
+        const emailBounds = await page
+          .getByLabel("Login email", { exact: true })
+          .boundingBox();
+        assert(
+          emailBounds.y > nameBounds.y + nameBounds.height,
+          "Identity fields must be stacked",
+        );
+        assert.equal(
+          emailBounds.width,
+          nameBounds.width,
+          "Identity fields must share the form width",
+        );
         if (phase === "after") {
           // Unsaved synthetic edit makes the primary action visible for review.
           await page
@@ -808,11 +923,13 @@ async function checkInteractions(fixture) {
           result.interactions = "passed";
         }
       }
-      if (phase === "after" && name === "mobile-light") {
+      if (phase === "after" && width < 1024) {
+        if (width < 640) await page.setViewportSize({ width, height: 700 });
         await page
           .getByRole("button", { name: "Edit jamie@example.test", exact: true })
           .click();
         const dialog = page.getByRole("dialog");
+        await checkModalLayout(page, "standard");
         await expect(
           dialog.getByRole("button", { name: "Save changes", exact: true }),
         ).toBeVisible();
@@ -826,6 +943,25 @@ async function checkInteractions(fixture) {
           fullPage: false,
         });
         result.mobileDialog = "contained with visible footer";
+        await page.keyboard.press("Escape");
+        if (name === "mobile-light" || name === "mobile-dark") {
+          await page
+            .getByRole("button", {
+              name: "Delete jamie@example.test",
+              exact: true,
+            })
+            .click();
+          await checkModalLayout(page, "compact");
+          await page.keyboard.press("Escape");
+          await page
+            .getByRole("button", { name: "Deletion history", exact: true })
+            .click();
+          await expect(
+            page.getByText("No deletion history yet.", { exact: true }),
+          ).toBeVisible();
+          await checkModalLayout(page, "wide");
+          await page.keyboard.press("Escape");
+        }
       }
       assert.deepEqual(fixture.unknown, [], "Unconfigured network requests");
       assert.deepEqual(fixture.errors, [], "Browser errors");

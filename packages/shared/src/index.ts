@@ -991,3 +991,14 @@ export interface JewelleryTryOnLabRunResponse {
   errorMessage?: string;
   telemetry: JewelleryTryOnLabTelemetry;
 }
+export type {
+  ActivityStatus,
+  ActivityOption,
+  ActivityIdentity,
+  ActivityEvent,
+  ActivityDetail,
+  ActivityAccess,
+  ActivityQuery,
+  ActivityResult,
+  ActivityStoreResult,
+} from "./activity.js";

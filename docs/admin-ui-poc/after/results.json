@@ -107,7 +107,8 @@
       "secondaryText": 7.815279140246218,
       "controlBoundary": 3.4726902866483034
     },
-    "accessibility": []
+    "accessibility": [],
+    "mobileDialog": "contained with visible footer"
   },
   {
     "name": "small-mobile-light",
@@ -121,7 +122,8 @@
       "secondaryText": 6.0367128204019656,
       "controlBoundary": 3.202736051555361
     },
-    "accessibility": []
+    "accessibility": [],
+    "mobileDialog": "contained with visible footer"
   },
   {
     "name": "tablet-light",
@@ -135,7 +137,8 @@
       "secondaryText": 6.0367128204019656,
       "controlBoundary": 3.202736051555361
     },
-    "accessibility": []
+    "accessibility": [],
+    "mobileDialog": "contained with visible footer"
   },
   {
     "name": "small-desktop-light",

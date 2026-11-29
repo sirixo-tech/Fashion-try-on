@@ -134,6 +134,8 @@ For the current no-screenshot workflow, run `node frontend/web/scripts/verify-us
 
 ## Roadmap after visual approval
 
+The subsequent approved Users/Activity modal sizing refinement is documented in [modal sizing](modal-sizing.md). Its verification supersedes the earlier dialog layout results above; the remaining shell/page migration roadmap is unchanged.
+
 1. Confirm Users density, surfaces, action color and responsive table treatment. Keep this approval checkpoint before expanding scope.
 2. Apply the approved scope to the authenticated shell and reconcile Capitalio/default dashboard surfaces. Extend portal support to the other overlay families before activating their new appearance.
 3. Migrate remaining reusable forms, validation/feedback, controls and overlays through public `@selfx/ui` contracts; retain provider/business-specific behavior.

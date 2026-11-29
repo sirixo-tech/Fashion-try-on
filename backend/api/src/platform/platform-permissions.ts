@@ -14,6 +14,8 @@ export const RETIRED_PLATFORM_PERMISSION_CODES = [
 ];
 
 export const PLATFORM_PERMISSIONS = {
+  auditLogsView: "AUDIT_LOGS_VIEW",
+  auditLogsExport: "AUDIT_LOGS_EXPORT",
   organizationApplicationReview: "ORGANIZATION_APPLICATION_REVIEW",
   organizationApplicationApprove: "ORGANIZATION_APPLICATION_APPROVE",
   organizationApplicationReject: "ORGANIZATION_APPLICATION_REJECT",
@@ -59,6 +61,23 @@ export type PlatformPermissionDefinition = {
 
 export const PLATFORM_PERMISSION_REGISTRY: readonly PlatformPermissionDefinition[] =
   [
+    {
+      code: PLATFORM_PERMISSIONS.auditLogsView,
+      module: "platform.audit",
+      action: "view",
+      label: "View Activity Logs",
+      description:
+        "View sanitized audit records across the Platform and Stores.",
+      applicability: "PLATFORM_ONLY",
+    },
+    {
+      code: PLATFORM_PERMISSIONS.auditLogsExport,
+      module: "platform.audit",
+      action: "export",
+      label: "Export Activity Logs",
+      description: "Export authorized, sanitized audit records as CSV.",
+      applicability: "PLATFORM_ONLY",
+    },
     {
       code: PLATFORM_PERMISSIONS.contentReportsView,
       module: "platform.content_reports",
@@ -325,6 +344,8 @@ const STAFF_ADMIN_PERMISSIONS: readonly PlatformPermission[] =
   SUPER_ADMIN_PERMISSIONS.filter(
     (permission) =>
       permission !== PLATFORM_PERMISSIONS.permissionsManage &&
+      permission !== PLATFORM_PERMISSIONS.auditLogsView &&
+      permission !== PLATFORM_PERMISSIONS.auditLogsExport &&
       permission !== PLATFORM_PERMISSIONS.organizationSuspend &&
       permission !== PLATFORM_PERMISSIONS.pricingView &&
       permission !== PLATFORM_PERMISSIONS.pricingManage &&

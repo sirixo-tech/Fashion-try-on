@@ -1,5 +1,7 @@
 export const RETIRED_STORE_PERMISSION_CODES: string[] = [];
 export const STORE_PERMISSION_CODES = {
+  auditView: "audit.view",
+  auditExport: "audit.export",
   storesView: "stores.view",
   storesUpdate: "stores.update",
   productsManage: "products.manage",
@@ -39,6 +41,23 @@ export type StorePermissionDefinition = {
 };
 
 export const STORE_PERMISSION_REGISTRY: readonly StorePermissionDefinition[] = [
+  {
+    code: STORE_PERMISSION_CODES.auditView,
+    module: "audit",
+    action: "view",
+    label: "View Store Activity Logs",
+    description:
+      "View sanitized audit records belonging to the authorized Store.",
+    applicability: "STORE",
+  },
+  {
+    code: STORE_PERMISSION_CODES.auditExport,
+    module: "audit",
+    action: "export",
+    label: "Export Store Activity Logs",
+    description: "Export the authorized Store's sanitized audit records.",
+    applicability: "STORE",
+  },
   {
     code: STORE_PERMISSION_CODES.productsManage,
     module: "products",

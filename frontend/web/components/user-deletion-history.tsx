@@ -6,7 +6,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   Table,
   TableBody,
@@ -75,7 +77,7 @@ export function UserDeletionHistory({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>Deletion history</DialogTitle>
           <DialogDescription>
@@ -83,88 +85,99 @@ export function UserDeletionHistory({
             account deletion.
           </DialogDescription>
         </DialogHeader>
-        {error ? <UserError message={error} /> : null}
-        {loading ? (
-          <p role="status" className="py-6 text-sm text-muted-foreground">
-            Loading history…
-          </p>
-        ) : error ? null : !result?.data.length ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            No deletion history yet.
-          </p>
-        ) : (
-          <Table aria-label="Deletion history records">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="normal-case tracking-normal">
-                  User details
-                </TableHead>
-                <TableHead className="normal-case tracking-normal">
-                  Action
-                </TableHead>
-                <TableHead className="normal-case tracking-normal">
-                  Date
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.data.map((event) => (
-                <TableRow key={event.id}>
-                  <TableCell>
-                    {[
-                      ...(event.metadata?.deleted_user
-                        ? [event.metadata.deleted_user]
-                        : []),
-                      ...(event.metadata?.associated_users ?? []),
-                    ].map((user, i) => (
-                      <div key={`${user.id}-${i}`} className="mb-2">
-                        <div>
-                          {user.label ||
-                            `${user.displayName || user.email || "User"} (Deleted user)`}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {user.email}
-                        </div>
-                      </div>
-                    ))}
-                    {event.metadata?.deleted_store ? (
-                      <div className="text-xs">
-                        Store: {event.metadata.deleted_store.name}
-                      </div>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>{title(event.action)}</TableCell>
-                  <TableCell>
-                    {<RegionalDateTime value={event.createdAt} />}
-                  </TableCell>
+        <DialogPanel
+          tabIndex={0}
+          role="region"
+          aria-label="Deletion history content"
+        >
+          {error ? <UserError message={error} /> : null}
+          {loading ? (
+            <p role="status" className="py-6 text-sm text-muted-foreground">
+              Loading history…
+            </p>
+          ) : error ? null : !result?.data.length ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No deletion history yet.
+            </p>
+          ) : (
+            <Table aria-label="Deletion history records">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="normal-case tracking-normal">
+                    User details
+                  </TableHead>
+                  <TableHead className="normal-case tracking-normal">
+                    Action
+                  </TableHead>
+                  <TableHead className="normal-case tracking-normal">
+                    Date
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-        {result && result.pagination.totalPages > 1 ? (
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={loading || page <= 1}
-              onClick={() => setPage((v) => v - 1)}
-            >
-              Previous
-            </Button>
-            <span className="text-sm">
-              {page} / {result?.pagination.totalPages ?? 1}
-            </span>
-            <Button
-              variant="outline"
-              disabled={
-                loading || !result || page >= result.pagination.totalPages
-              }
-              onClick={() => setPage((v) => v + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        ) : null}
+              </TableHeader>
+              <TableBody>
+                {result.data.map((event) => (
+                  <TableRow key={event.id}>
+                    <TableCell>
+                      {[
+                        ...(event.metadata?.deleted_user
+                          ? [event.metadata.deleted_user]
+                          : []),
+                        ...(event.metadata?.associated_users ?? []),
+                      ].map((user, i) => (
+                        <div key={`${user.id}-${i}`} className="mb-2">
+                          <div>
+                            {user.label ||
+                              `${user.displayName || user.email || "User"} (Deleted user)`}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {user.email}
+                          </div>
+                        </div>
+                      ))}
+                      {event.metadata?.deleted_store ? (
+                        <div className="text-xs">
+                          Store: {event.metadata.deleted_store.name}
+                        </div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>{title(event.action)}</TableCell>
+                    <TableCell>
+                      {<RegionalDateTime value={event.createdAt} />}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </DialogPanel>
+        <DialogFooter>
+          {result && result.pagination.totalPages > 1 ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                variant="outline"
+                disabled={loading || page <= 1}
+                onClick={() => setPage((v) => v - 1)}
+              >
+                Previous
+              </Button>
+              <span className="text-sm">
+                {page} / {result?.pagination.totalPages ?? 1}
+              </span>
+              <Button
+                variant="outline"
+                disabled={
+                  loading || !result || page >= result.pagination.totalPages
+                }
+                onClick={() => setPage((v) => v + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          ) : null}
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

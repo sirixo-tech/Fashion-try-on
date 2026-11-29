@@ -238,8 +238,30 @@ it("restricts platform gateway navigation to platform integration viewers", () =
 });
 
 describe("permission-aware navigation", () => {
+  it("requires audit permission for Activity instead of an unrelated Store bypass", () => {
+    expect(
+      canSeeHref("/app/activity", {
+        ...baseAccess,
+        hasActiveStore: true,
+        storePlatformBypass: true,
+      }),
+    ).toBe(false);
+    expect(
+      canSeeHref("/app/activity", {
+        ...baseAccess,
+        hasActiveStore: true,
+        storePermissions: ["audit.view"],
+      }),
+    ).toBe(true);
+    expect(
+      canSeeHref("/app/activity", {
+        ...baseAccess,
+        platformPermissions: ["AUDIT_LOGS_VIEW"],
+      }),
+    ).toBe(true);
+  });
   it("keeps only shell basics without platform or Store access", () => {
-    expect(labelsFor(baseAccess)).toEqual(["Dashboard", "Activity"]);
+    expect(labelsFor(baseAccess)).toEqual(["Dashboard"]);
   });
 
   it("shows Store-scoped modules from the selected Store permissions", () => {
@@ -276,7 +298,6 @@ describe("permission-aware navigation", () => {
       "Shopify",
       "WooCommerce",
       "Developer / API",
-      "Activity",
     ]);
   });
 
@@ -301,7 +322,6 @@ describe("permission-aware navigation", () => {
       "Plans",
       "Mobile Plans",
       "Developer / API",
-      "Activity",
       "Platform",
       "Plan features",
     ]);
@@ -313,13 +333,7 @@ describe("permission-aware navigation", () => {
         ...baseAccess,
         hasPlatformAccess: true,
       }),
-    ).toEqual([
-      "Dashboard",
-      "Try-On Lab",
-      "Garment Lab",
-      "Jewellery Lab",
-      "Activity",
-    ]);
+    ).toEqual(["Dashboard", "Try-On Lab", "Garment Lab", "Jewellery Lab"]);
   });
 
   it("shows Try-On Lab to any resolved Store role", () => {
@@ -335,7 +349,6 @@ describe("permission-aware navigation", () => {
       "Try-On Lab",
       "Garment Lab",
       "Jewellery Lab",
-      "Activity",
     ]);
   });
 
@@ -358,7 +371,6 @@ describe("permission-aware navigation", () => {
       "Jewellery Lab",
       "Integrations",
       "Shopify",
-      "Activity",
     ]);
   });
 
@@ -376,7 +388,6 @@ describe("permission-aware navigation", () => {
       "Try-On Lab",
       "Garment Lab",
       "Jewellery Lab",
-      "Activity",
     ]);
   });
 
@@ -405,7 +416,6 @@ describe("permission-aware navigation", () => {
       "Integrations",
       "Shopify",
       "WooCommerce",
-      "Activity",
     ]);
   });
 

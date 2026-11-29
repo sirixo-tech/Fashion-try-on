@@ -36,4 +36,5 @@ it("leaves an unscoped public dialog outside the admin theme", () => {
     false,
   );
   expect(document.querySelector("[data-selfx-admin-ui]")).toBeNull();
+  expect(screen.getByRole("dialog").hasAttribute("data-dialog-size")).toBe(false);
 });

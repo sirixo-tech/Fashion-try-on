@@ -10,6 +10,14 @@
     },
     "./globals.css": "./src/styles/globals.css",
     "./admin.css": "./src/styles/admin-ui.css",
+    "./calendar": {
+      "types": "./src/components/calendar.tsx",
+      "import": "./src/components/calendar.tsx"
+    },
+    "./popover": {
+      "types": "./src/components/popover.tsx",
+      "import": "./src/components/popover.tsx"
+    },
     "./components/*": {
       "types": "./src/components/*.tsx",
       "import": "./src/components/*.tsx"
@@ -26,6 +34,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0-beta.3",
+    "@daypicker/react": "10.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.539.0",

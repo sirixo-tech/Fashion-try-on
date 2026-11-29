@@ -45,18 +45,26 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  size?: "compact" | "standard" | "wide";
 }) {
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-dialog-size={size}
         data-selfx-admin-ui={useAdminUiScope()}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          size &&
+            "flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-0 overflow-hidden p-0",
+          size === "compact" && "sm:max-w-sm",
+          size === "standard" && "sm:max-w-lg",
+          size === "wide" && "sm:max-w-3xl",
           className,
         )}
         {...props}
@@ -79,6 +87,19 @@ function DialogContent({
         )}
       </DialogPrimitive.Popup>
     </DialogPortal>
+  );
+}
+
+function DialogPanel({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-panel"
+      className={cn(
+        "min-h-0 min-w-0 overflow-y-auto overscroll-contain p-4",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
@@ -153,6 +174,7 @@ export {
   DialogFooter,
   DialogHeader,
   DialogOverlay,
+  DialogPanel,
   DialogPortal,
   DialogTitle,
   DialogTrigger,

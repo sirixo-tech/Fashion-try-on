@@ -2791,6 +2791,9 @@ model AuditLog {
   @@index([actorUserId, createdAt])
   @@index([resourceType, resourceId])
   @@index([requestId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "audit_logs_created_at_id_idx")
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)], map: "audit_logs_org_created_at_id_idx")
+  @@index([action, createdAt(sort: Desc), id(sort: Desc)], map: "audit_logs_action_created_at_id_idx")
   @@map("audit_logs")
 }
 

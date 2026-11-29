@@ -1,0 +1,13 @@
+# Activity toolbar, table and range calendar refinement
+
+Approved by the user's "do these" after the table-field and calendar/toolbar proposals. Work inline; no agents, branches, commits, pushes or deployments.
+
+1. Add failing checks for the seven agreed table fields, recorded IP/effective identity, effective-user filtering/cursor binding and calendar draft/apply/clear/presets behavior. Verify the failures before implementation.
+2. Selectively adapt the official coss Calendar/Popover at existing pinned revision `106c20b698cad8f7a3f549fd55747a641c8cfd40` within public `@selfx/ui`; pin the required calendar dependency. Preserve notices, scope, keyboard support and other consumers.
+3. Provide a full-width search, one date-range trigger and Filters with removable chips. Use Category, Actor, Effective user and authorized Store as primary advanced filters; preserve additional filtering inside a secondary disclosure. Keep Refresh/Export in the header and access to all existing event details through the Action cell. Render Time, Action, Category, Actor, Effective user, Store and IP only.
+4. Extend only the approved Activity read contract/query for recorded IP/effective identity and effective-user filtering. Reuse existing scope/redaction/export logic; no schema, permissions, historical backfill, writer, retention or environment changes. Do not infer "same as actor" from absent context. Keep chronological server sorting; do not add unsupported totals or other column sorting.
+5. Verify frontend/API tests, UTC boundaries, keyboard cancellation/focus, light/dark and responsive calendars, typechecks/lint/build and live local route availability. Use isolated synthetic browser fixtures. Restart only the local compiled API after its build when necessary. Report new versus edited files and material limitations.
+
+Completed: 98 frontend tests, 36 Activity tests (including rolled-back local SQL), final HTTP/OpenAPI smoke, typechecks, focused lint and production build passed. A further 39 affected tests passed after calendar import isolation. Eleven scoped axe scans passed across desktop/mobile light/dark views. Calendar month/year, leap-day, arrow-key range selection, Apply/Clear/cancellation and layout containment were verified. New public calendar/popover subpath exports prevent unrelated routes from eagerly loading the calendar dependency. The local API was restarted and readiness/new query acceptance verified. No new migrations, env changes, commits or deployment.
+
+Final mobile refinement: the popup body scrolls independently so Clear/Apply remain visible. Production build and all browser checks passed again, including explicit action visibility at 390×700. The temporary preview server was stopped after verification.

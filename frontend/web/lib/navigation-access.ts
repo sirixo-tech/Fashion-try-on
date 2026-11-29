@@ -45,6 +45,7 @@ export function navigationAccess({
 }
 
 const platformPermissionsByHref: Record<string, string[]> = {
+  "/app/activity": ["AUDIT_LOGS_VIEW", "AUDIT_LOGS_EXPORT"],
   "/app/platform/content-reports": [
     "CONTENT_REPORTS_VIEW",
     "CONTENT_REPORTS_MANAGE",
@@ -96,6 +97,7 @@ const platformPermissionsByHref: Record<string, string[]> = {
 };
 
 const storePermissionsByHref: Record<string, string[]> = {
+  "/app/activity": ["audit.view", "audit.export"],
   "/app/roles": ["roles.view"],
   "/app/products": ["stores.view"],
   "/app/locations": ["stores.view"],
@@ -127,7 +129,6 @@ const platformOrStoreAccessHrefs = new Set([
 
 const alwaysVisibleHrefs = new Set([
   "/app/dashboard",
-  "/app/activity",
   "/app/account",
   "/app/apps-downloads",
 ]);
@@ -276,7 +277,8 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
       access.hasActiveStore &&
       hasStoreEntitlement &&
       hasStorePlanEntitlement &&
-      ((route !== "/app/roles" && access.storePlatformBypass) ||
+      ((!["/app/roles", "/app/activity"].includes(route) &&
+        access.storePlatformBypass) ||
         hasAny(access.storePermissions, storePermissions)))
   );
 }

@@ -288,6 +288,16 @@ it("shows clear account and archived Store details, and opens one Edit modal", a
   );
   const dialog = await screen.findByRole("dialog");
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(dialog.getAttribute("data-dialog-size")).toBe("standard");
+  const panel = dialog.querySelector('[data-slot="dialog-panel"]');
+  expect(panel?.contains(within(dialog).getByLabelText("Login email"))).toBe(
+    true,
+  );
+  expect(
+    panel?.contains(
+      within(dialog).getByRole("button", { name: "Save changes" }),
+    ),
+  ).toBe(false);
   expect(
     (within(dialog).getByLabelText("Login email") as HTMLInputElement).value,
   ).toBe("owner@example.com");

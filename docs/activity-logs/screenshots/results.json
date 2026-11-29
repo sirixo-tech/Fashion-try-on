@@ -1,0 +1,80 @@
+[
+  {
+    "name": "desktop-light",
+    "axeViolations": []
+  },
+  {
+    "name": "calendar-light",
+    "axeViolations": []
+  },
+  {
+    "name": "filters-light",
+    "axeViolations": []
+  },
+  {
+    "name": "details-light",
+    "axeViolations": []
+  },
+  {
+    "name": "interactions-light",
+    "result": "passed",
+    "checks": "cursor back/next, search/empty, UTC dates, category, keyboard dialog/focus, safe changes, export/denial, sort, scope invalidation, service/permission/unavailable states"
+  },
+  {
+    "name": "desktop-dark",
+    "axeViolations": []
+  },
+  {
+    "name": "calendar-dark",
+    "axeViolations": []
+  },
+  {
+    "name": "filters-dark",
+    "axeViolations": []
+  },
+  {
+    "name": "details-dark",
+    "axeViolations": []
+  },
+  {
+    "name": "interactions-dark",
+    "result": "passed",
+    "checks": "cursor back/next, search/empty, UTC dates, category, keyboard dialog/focus, safe changes, export/denial, sort, scope invalidation, service/permission/unavailable states"
+  },
+  {
+    "name": "mobile-filters",
+    "axeViolations": []
+  },
+  {
+    "name": "viewport-375",
+    "result": "passed"
+  },
+  {
+    "name": "calendar-mobile",
+    "axeViolations": []
+  },
+  {
+    "name": "mobile-details",
+    "axeViolations": []
+  },
+  {
+    "name": "viewport-390",
+    "result": "passed"
+  },
+  {
+    "name": "viewport-768",
+    "result": "passed"
+  },
+  {
+    "name": "viewport-1024",
+    "result": "passed"
+  },
+  {
+    "name": "viewport-1920",
+    "result": "passed"
+  },
+  {
+    "name": "calendar-short-viewport-390x700-footer",
+    "result": "passed"
+  }
+]

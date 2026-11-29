@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ActivityModule } from "./activity/activity.module.js";
 import { APP_FILTER } from "@nestjs/core";
 import { TryOnErrorFilter } from "./common/try-on-error.filter.js";
 
@@ -20,6 +21,7 @@ import { CustomerModule } from "./customers/customer.module.js";
 
 @Module({
   imports: [
+    ActivityModule,
     DatabaseModule,
     AuthModule,
     CustomerModule,

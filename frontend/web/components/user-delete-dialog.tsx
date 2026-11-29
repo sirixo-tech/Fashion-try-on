@@ -8,6 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogPanel,
   Input,
   Label,
 } from "@selfx/ui";
@@ -49,22 +50,24 @@ export function UserDeleteDialog({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent size="compact">
         <DialogHeader>
           <DialogTitle>Delete {name}?</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {error ? <UserError message={error} /> : null}
-        <div className="space-y-2">
-          <Label htmlFor="delete-user-confirm">Type {email} to confirm</Label>
-          <Input
-            id="delete-user-confirm"
-            value={confirmation}
-            disabled={busy}
-            autoComplete="off"
-            onChange={(event) => setConfirmation(event.target.value)}
-          />
-        </div>
+        <DialogPanel className="space-y-4">
+          {error ? <UserError message={error} /> : null}
+          <div className="space-y-2">
+            <Label htmlFor="delete-user-confirm">Type {email} to confirm</Label>
+            <Input
+              id="delete-user-confirm"
+              value={confirmation}
+              disabled={busy}
+              autoComplete="off"
+              onChange={(event) => setConfirmation(event.target.value)}
+            />
+          </div>
+        </DialogPanel>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Cancel
