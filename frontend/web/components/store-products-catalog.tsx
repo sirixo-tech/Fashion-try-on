@@ -7,6 +7,7 @@ import {
   CheckCircleIcon,
   CircleOffIcon,
   CloudDownloadIcon,
+  BarcodeIcon,
   Edit3Icon,
   ImageIcon,
   PackageIcon,
@@ -63,12 +64,14 @@ import { SafeApiError } from "@/lib/api";
 import { clearApiReadCache } from "@/lib/api-read-cache";
 import { ProductStockDialog } from "@/components/product-stock-dialog";
 import { ProductImagePreview } from "@/components/product-image-preview";
+import { ProductBarcodeLabelDialog } from "@/components/product-barcode-label";
 import { useSession } from "@/lib/session";
 import { hasStoreResourcePermission } from "@/lib/current-store";
 import {
   deleteStoreProduct,
   getEffectiveStorePermissions,
   getStore,
+  getStoreProductLabelSettings,
   listStoreProducts,
   requestStoreCatalogSync,
   setImportedProductsVtoEnabled,
@@ -79,6 +82,7 @@ import {
   type ProductVertical,
   type StoreProduct,
   type StoreProductInput,
+  type StoreProductLabelSettings,
 } from "@/lib/stores";
 
 const productStatuses = [
@@ -103,6 +107,8 @@ export function StoreProductsCatalog({
     session.status === "authenticated" ? session.accessToken : null;
   const [store, setStore] = useState<AdminStoreDetail | null>(null);
   const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [labelSettings, setLabelSettings] =
+    useState<StoreProductLabelSettings | null>(null);
   const [search, setSearch] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   const [accessVersion, setAccessVersion] = useState(0);
@@ -127,6 +133,7 @@ export function StoreProductsCatalog({
   const [bulkVtoAction, setBulkVtoAction] = useState<boolean | null>(null);
   const [bulkVtoBusy, setBulkVtoBusy] = useState(false);
   const [stockProduct, setStockProduct] = useState<StoreProduct | null>(null);
+  const [labelProduct, setLabelProduct] = useState<StoreProduct | null>(null);
   const [deleting, setDeleting] = useState<StoreProduct | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [updatingProductId, setUpdatingProductId] = useState<string | null>(
@@ -145,6 +152,7 @@ export function StoreProductsCatalog({
       requestVersion.current++;
       metadataVersion.current++;
       setProducts([]);
+      setLabelSettings(null);
       setStore(null);
       setCanUpdateProducts(false);
       setAccessVersion((value) => value + 1);
@@ -165,10 +173,12 @@ export function StoreProductsCatalog({
     void Promise.all([
       getStore(accessToken, storeId),
       getEffectiveStorePermissions(accessToken, storeId),
+      getStoreProductLabelSettings(accessToken, storeId),
     ])
-      .then(([nextStore, nextPermissions]) => {
+      .then(([nextStore, nextPermissions, nextLabelSettings]) => {
         if (!active || version !== metadataVersion.current) return;
         setStore(nextStore);
+        setLabelSettings(nextLabelSettings);
         setCanUpdateProducts(
           hasStoreResourcePermission(nextPermissions, "products.manage"),
         );
@@ -232,6 +242,7 @@ export function StoreProductsCatalog({
     if (!canUpdateProducts) {
       setDeleting(null);
       setBulkVtoAction(null);
+      setLabelProduct(null);
     }
   }, [canUpdateProducts]);
 
@@ -599,18 +610,17 @@ export function StoreProductsCatalog({
                   </TableHead>
                   <TableHead>Price</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Try-On</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6}>Loading products...</TableCell>
+                    <TableCell colSpan={5}>Loading products...</TableCell>
                   </TableRow>
                 ) : products.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6}>
+                    <TableCell colSpan={5}>
                       <div className="flex items-center gap-3 py-10 text-muted-foreground">
                         <PackageIcon size={20} aria-hidden="true" />
                         No {verticalItemLabel} match this view.
@@ -722,12 +732,6 @@ export function StoreProductsCatalog({
                           />
                         )}
                       </TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          status={product.vtoEnabled ? "ACTIVE" : "INACTIVE"}
-                          label={product.vtoEnabled ? "Enabled" : "Disabled"}
-                        />
-                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           {isImported(product) ? (
@@ -785,6 +789,16 @@ export function StoreProductsCatalog({
                               </Button>
                               {canUpdateProducts && (
                                 <>
+                                  {product.barcode && store ? (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setLabelProduct(product)}
+                                    >
+                                      <BarcodeIcon aria-hidden="true" />
+                                      Label
+                                    </Button>
+                                  ) : null}
                                   <Button
                                     variant="outline"
                                     size="sm"
@@ -834,6 +848,12 @@ export function StoreProductsCatalog({
             onClose={() => setStockProduct(null)}
           />
         )}
+        <ProductBarcodeLabelDialog
+          product={canUpdateProducts ? labelProduct : null}
+          storeName={store?.name ?? "Store"}
+          settings={labelSettings}
+          onClose={() => setLabelProduct(null)}
+        />
         <DeleteProductDialog
           error={error}
           product={canUpdateProducts ? deleting : null}
@@ -1013,7 +1033,7 @@ function productInputFromProduct(
     priceCurrency: product.priceCurrency,
     productUrl: product.productUrl,
     active: overrides.active ?? product.active,
-    vtoEnabled: overrides.vtoEnabled ?? product.vtoEnabled,
+    vtoEnabled: overrides.active ?? product.active,
   };
 
   if (product.productVertical === "JEWELLERY") {

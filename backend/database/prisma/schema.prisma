@@ -788,6 +788,8 @@ model Organization {
   catalogCurrency                String?                             @map("catalog_currency") @db.VarChar(3)
   regionalDateFormat             String                              @default("AUTO") @map("regional_date_format") @db.VarChar(4)
   regionalTimeFormat             String                              @default("AUTO") @map("regional_time_format") @db.VarChar(4)
+  barcodePrefix                  String?                             @unique(map: "organizations_barcode_prefix_key") @default(dbgenerated("LPAD(nextval('selfx_store_barcode_prefix_sequence'::regclass)::TEXT, 6, '0')")) @map("barcode_prefix") @db.VarChar(6)
+  barcodeProductSequence         Int                                 @default(0) @map("barcode_product_sequence")
   settings                       Json?
   createdAt                      DateTime                            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                      DateTime                            @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1096,6 +1098,7 @@ model Product {
   imageContentType               String?                         @map("image_content_type") @db.VarChar(80)
   imageWidth                     Int?                            @map("image_width")
   imageHeight                    Int?                            @map("image_height")
+  barcode                        String?                         @unique(map: "products_barcode_key") @db.VarChar(13)
   priceAmountCents               Int?                            @map("price_amount_cents")
   priceCurrency                  String?                         @map("price_currency") @db.VarChar(3)
   productUrl                     String?                         @map("product_url") @db.Text

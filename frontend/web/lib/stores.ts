@@ -188,8 +188,32 @@ export type StoreVirtualTryOnSettings = {
   jewelleryTryOnEnabled: boolean;
 };
 
+export type ProductLabelBlockId =
+  | "STORE_NAME"
+  | "PRODUCT_NAME"
+  | "PRICE"
+  | "BARCODE"
+  | "BARCODE_NUMBER"
+  | "CUSTOM_TEXT";
+
+export type StoreProductLabelBlock = {
+  id: ProductLabelBlockId;
+  visible: boolean;
+  align: "LEFT" | "CENTER" | "RIGHT";
+  emphasis: "NORMAL" | "BOLD" | "LARGE";
+};
+
+export type StoreProductLabelSettings = {
+  labelSize: "40X30" | "50X60";
+  showDivider: boolean;
+  customText: string | null;
+  blocks: StoreProductLabelBlock[];
+  barcodePrefix: string | null;
+};
+
 export type StoreProduct = {
   catalogSource?: "SELFX" | "SHOPIFY" | "WOOCOMMERCE";
+  barcode: string | null;
   id: string;
   name: string;
   slug: string;
@@ -487,6 +511,31 @@ export function updateStoreVirtualTryOnSettings(
 ): Promise<StoreVirtualTryOnSettings> {
   return selfxApi<StoreVirtualTryOnSettings>(
     `/api/v1/admin/stores/${storeId}/virtual-try-on-settings`,
+    {
+      method: "PUT",
+      accessToken,
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function getStoreProductLabelSettings(
+  accessToken: string,
+  storeId: string,
+): Promise<StoreProductLabelSettings> {
+  return selfxApi<StoreProductLabelSettings>(
+    `/api/v1/admin/stores/${storeId}/product-label-settings`,
+    { accessToken },
+  );
+}
+
+export function updateStoreProductLabelSettings(
+  accessToken: string,
+  storeId: string,
+  input: Omit<StoreProductLabelSettings, "barcodePrefix">,
+): Promise<StoreProductLabelSettings> {
+  return selfxApi<StoreProductLabelSettings>(
+    `/api/v1/admin/stores/${storeId}/product-label-settings`,
     {
       method: "PUT",
       accessToken,

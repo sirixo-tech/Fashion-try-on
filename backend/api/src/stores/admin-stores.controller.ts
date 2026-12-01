@@ -65,12 +65,14 @@ import {
   StoreKioskPairResponseDto,
   StoreProductDto,
   StoreProductImageUploadIntentDto,
+  StoreProductLabelSettingsDto,
   StoreProductListQueryDto,
   StoreProductListResponseDto,
   StoreRegionalSettingsDto,
   StoreSubscriptionSummaryDto,
   StoreVirtualTryOnSettingsResponseDto,
   UpdateStoreProductDto,
+  UpdateStoreProductLabelSettingsDto,
   UpdateStoreVirtualTryOnSettingsDto,
   UpdateAdminStoreDto,
 } from "./dto/admin-store.dto.js";
@@ -162,6 +164,39 @@ export class AdminStoresController {
       STORE_PERMISSION_CODES.storesUpdate,
     );
     return this.stores.updateRegionalSettings(storeId, settings);
+  }
+
+  @Get(":storeId/product-label-settings")
+  @ApiOperation({ summary: "Read Store product label settings" })
+  @ApiOkResponse({ type: StoreProductLabelSettingsDto })
+  async getProductLabelSettings(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+  ): Promise<StoreProductLabelSettingsDto> {
+    await this.requirePlatformOrStorePermission(
+      request,
+      storeId,
+      PLATFORM_PERMISSIONS.storesView,
+      STORE_PERMISSION_CODES.storesView,
+    );
+    return this.stores.getProductLabelSettings(storeId);
+  }
+
+  @Put(":storeId/product-label-settings")
+  @ApiOperation({ summary: "Update Store product label settings" })
+  @ApiOkResponse({ type: StoreProductLabelSettingsDto })
+  async updateProductLabelSettings(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+    @Body() dto: UpdateStoreProductLabelSettingsDto,
+  ): Promise<StoreProductLabelSettingsDto> {
+    await this.requirePlatformOrStorePermission(
+      request,
+      storeId,
+      PLATFORM_PERMISSIONS.storesUpdate,
+      STORE_PERMISSION_CODES.storesUpdate,
+    );
+    return this.stores.updateProductLabelSettings(storeId, dto);
   }
 
   @Get(":storeId")
@@ -371,6 +406,24 @@ export class AdminStoresController {
       STORE_PERMISSION_CODES.storesView,
     );
     return this.stores.listStoreProducts(storeId, query);
+  }
+
+  @Get(":storeId/products/by-barcode/:barcode")
+  @ApiOperation({ summary: "Resolve a Store product by SelfX barcode" })
+  @ApiOkResponse({ type: StoreProductDto })
+  @ApiResponse({ status: 400, type: ApiErrorResponseDto })
+  @ApiResponse({ status: 404, type: ApiErrorResponseDto })
+  async getProductByBarcode(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+    @Param("barcode") barcode: string,
+  ): Promise<StoreProductDto> {
+    await this.requireStoreResourcePermission(
+      request,
+      storeId,
+      STORE_PERMISSION_CODES.storesView,
+    );
+    return this.stores.getStoreProductByBarcode(storeId, barcode);
   }
 
   @Get(":storeId/products/:productId")

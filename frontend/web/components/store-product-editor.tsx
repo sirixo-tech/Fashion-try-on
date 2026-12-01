@@ -537,10 +537,7 @@ export function StoreProductEditor({
                       </div>
                       <div>
                         <dt>Status</dt>
-                        <dd>
-                          {form.active ? "Active" : "Inactive"} · Try-On{" "}
-                          {form.vtoEnabled ? "enabled" : "disabled"}
-                        </dd>
+                        <dd>{form.active ? "Active" : "Inactive"}</dd>
                       </div>
                     </dl>
                   ) : (
@@ -629,28 +626,16 @@ export function StoreProductEditor({
                           />
                         </label>
                       )}
-                      <div className="flex gap-5">
-                        <label className="flex items-center gap-2">
-                          <ProductToggleCheckbox
-                            checked={form.active}
-                            onChange={(value) => {
-                              setForm({ ...form, active: value });
-                              change();
-                            }}
-                          />
-                          Active
-                        </label>
-                        <label className="flex items-center gap-2">
-                          <ProductToggleCheckbox
-                            checked={form.vtoEnabled}
-                            onChange={(value) => {
-                              setForm({ ...form, vtoEnabled: value });
-                              change();
-                            }}
-                          />
-                          Try-On enabled
-                        </label>
-                      </div>
+                      <label className="flex items-center gap-2">
+                        <ProductToggleCheckbox
+                          checked={form.active}
+                          onChange={(value) => {
+                            setForm({ ...form, active: value });
+                            change();
+                          }}
+                        />
+                        Active
+                      </label>
                     </fieldset>
                   )}
                 </FormSection>

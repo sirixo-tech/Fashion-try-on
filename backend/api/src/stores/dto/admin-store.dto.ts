@@ -3,6 +3,7 @@ import { KioskAssignmentScope } from "@prisma/client";
 import { Type } from "class-transformer";
 import {
   ArrayMinSize,
+  ArrayMaxSize,
   ArrayUnique,
   IsEmail,
   IsEnum,
@@ -21,6 +22,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from "class-validator";
 
 import {
@@ -486,6 +488,72 @@ export class StoreRegionalSettingsDto {
   timeFormat!: string;
 }
 
+export const PRODUCT_LABEL_BLOCK_IDS = [
+  "STORE_NAME",
+  "PRODUCT_NAME",
+  "PRICE",
+  "BARCODE",
+  "BARCODE_NUMBER",
+  "CUSTOM_TEXT",
+] as const;
+
+export class StoreProductLabelBlockDto {
+  @IsIn(PRODUCT_LABEL_BLOCK_IDS)
+  id!: (typeof PRODUCT_LABEL_BLOCK_IDS)[number];
+
+  @IsBoolean()
+  visible!: boolean;
+
+  @IsIn(["LEFT", "CENTER", "RIGHT"])
+  align!: "LEFT" | "CENTER" | "RIGHT";
+
+  @IsIn(["NORMAL", "BOLD", "LARGE"])
+  emphasis!: "NORMAL" | "BOLD" | "LARGE";
+}
+
+export class StoreProductLabelSettingsDto {
+  @IsIn(["40X30", "50X60"])
+  labelSize!: "40X30" | "50X60";
+
+  @IsBoolean()
+  showDivider!: boolean;
+
+  @ApiPropertyOptional({ nullable: true })
+  customText!: string | null;
+
+  @IsArray()
+  @ArrayMinSize(PRODUCT_LABEL_BLOCK_IDS.length)
+  @ArrayMaxSize(PRODUCT_LABEL_BLOCK_IDS.length)
+  @ArrayUnique((block: StoreProductLabelBlockDto) => block.id)
+  @ValidateNested({ each: true })
+  @Type(() => StoreProductLabelBlockDto)
+  blocks!: StoreProductLabelBlockDto[];
+
+  @ApiPropertyOptional({ nullable: true })
+  barcodePrefix!: string | null;
+}
+
+export class UpdateStoreProductLabelSettingsDto {
+  @IsIn(["40X30", "50X60"])
+  labelSize!: "40X30" | "50X60";
+
+  @IsBoolean()
+  showDivider!: boolean;
+
+  @ValidateIf((_object, value) => value !== null)
+  @IsString()
+  @MaxLength(160)
+  customText!: string | null;
+
+  @IsArray()
+  @ArrayMinSize(PRODUCT_LABEL_BLOCK_IDS.length)
+  @ArrayMaxSize(PRODUCT_LABEL_BLOCK_IDS.length)
+  @ArrayUnique((block: StoreProductLabelBlockDto) => block.id)
+  @ValidateNested({ each: true })
+  @Type(() => StoreProductLabelBlockDto)
+  blocks!: StoreProductLabelBlockDto[];
+}
+
 export class CreateStoreProductImageUploadDto {
   @IsString()
   @MaxLength(80)
@@ -662,6 +730,10 @@ export class StoreProductImageDto {
 export class StoreProductDto {
   @ApiProperty({ enum: ["SELFX", "SHOPIFY", "WOOCOMMERCE"] })
   catalogSource!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  barcode!: string | null;
+
   @ApiProperty()
   id!: string;
 

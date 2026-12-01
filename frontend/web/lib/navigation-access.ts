@@ -101,6 +101,7 @@ const storePermissionsByHref: Record<string, string[]> = {
   "/app/roles": ["roles.view"],
   "/app/products": ["stores.view"],
   "/app/store-settings": ["stores.update"],
+  "/app/labels-printing": ["stores.update"],
   "/app/locations": ["stores.view"],
   "/app/kiosks": ["kiosks.view", "kiosks.pair", "kiosks.configure"],
   "/app/staff": ["users.view"],
@@ -193,6 +194,7 @@ export function isMerchantOnlyRoute(href: string): boolean {
     "/app/analytics",
     "/app/products",
     "/app/store-settings",
+    "/app/labels-printing",
     "/app/kiosks",
     "/app/integrations/store-qr",
     "/app/payments",
@@ -216,7 +218,8 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
     route === "/app/kiosks" ||
     route.startsWith("/app/kiosks/") ||
     route === "/app/products" ||
-    route === "/app/store-settings"
+    route === "/app/store-settings" ||
+    route === "/app/labels-printing"
   ) {
     if (
       access.hasPlatformAccess ||
@@ -228,7 +231,8 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
       access.storeResourcePermissions ??
       (access.storePlatformBypass ? [] : access.storePermissions);
     if (route === "/app/products") return codes.includes("stores.view");
-    if (route === "/app/store-settings") return codes.includes("stores.update");
+    if (route === "/app/store-settings" || route === "/app/labels-printing")
+      return codes.includes("stores.update");
     return (
       codes.some((code) =>
         ["kiosks.view", "kiosks.pair", "kiosks.configure"].includes(code),

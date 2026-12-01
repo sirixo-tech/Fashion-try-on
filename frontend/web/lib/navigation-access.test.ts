@@ -65,6 +65,28 @@ const baseAccess: NavigationAccess = {
   storeFeatureKeys: [],
   hasActiveStore: false,
 };
+
+it("shows Labels & Printing only to Store settings managers", () => {
+  const merchant = {
+    ...baseAccess,
+    hasActiveStore: true,
+    storeResourcePermissions: ["stores.update"],
+  };
+  expect(canSeeHref("/app/labels-printing", merchant)).toBe(true);
+  expect(
+    canSeeHref("/app/labels-printing", {
+      ...merchant,
+      storeResourcePermissions: ["stores.view"],
+    }),
+  ).toBe(false);
+  expect(
+    canSeeHref("/app/labels-printing", {
+      ...merchant,
+      hasPlatformAccess: true,
+    }),
+  ).toBe(false);
+});
+
 it.each([
   "/app/products/garments/new",
   "/app/products/garments/product-1/edit",

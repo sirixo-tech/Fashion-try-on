@@ -18,6 +18,7 @@ import {
   MonitorIcon,
   MailIcon,
   PackageIcon,
+  PrinterIcon,
   QrCodeIcon,
   SettingsIcon,
   ShieldIcon,
@@ -159,6 +160,11 @@ const navItems: SelfxNavItem[] = [
         href: "/app/store-settings",
         label: "General Settings",
         icon: SettingsIcon,
+      },
+      {
+        href: "/app/labels-printing",
+        label: "Labels & Printing",
+        icon: PrinterIcon,
       },
       {
         href: "/app/payments",

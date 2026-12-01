@@ -50,7 +50,6 @@ const product = {
   priceAmountCents: 10000,
   priceCurrency: "INR",
   active: true,
-  vtoEnabled: true,
   image: { url: null, storageKey: null },
 };
 const stock = {
@@ -139,6 +138,24 @@ it("edits product and option prices with one optional image per colour", async (
     ),
   );
   expect(navigation.push).toHaveBeenCalledWith("/app/stores/store/products");
+});
+
+it("uses one Active control for catalog and Try-On availability", async () => {
+  render(<StoreProductEditor storeId="store" productId="test" />);
+  await screen.findByRole("heading", { name: "Edit Shirt" });
+
+  expect(screen.queryByLabelText("Try-On enabled")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Active"));
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+  await waitFor(() =>
+    expect(updateStoreProduct).toHaveBeenCalledWith(
+      "identity",
+      "store",
+      "test",
+      expect.objectContaining({ active: false, vtoEnabled: false }),
+    ),
+  );
 });
 
 it("shows a larger main image without changing the product draft", async () => {

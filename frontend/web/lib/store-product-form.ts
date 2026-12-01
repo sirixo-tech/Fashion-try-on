@@ -25,7 +25,6 @@ export type ProductForm = {
   productUrl: string;
   imageUrl: string;
   active: boolean;
-  vtoEnabled: boolean;
 };
 
 export function formFromProduct(
@@ -55,7 +54,6 @@ export function formFromProduct(
     productUrl: product?.productUrl ?? "",
     imageUrl: product?.image.storageKey ? "" : (product?.image.url ?? ""),
     active: product?.active ?? true,
-    vtoEnabled: product?.vtoEnabled ?? true,
   };
 }
 
@@ -78,7 +76,7 @@ export function productInputFromForm(
     priceCurrency: form.price.trim() ? defaultCurrency : null,
     productUrl: form.productUrl.trim() || null,
     active: form.active,
-    vtoEnabled: form.vtoEnabled,
+    vtoEnabled: form.active,
     ...(image !== undefined ? { image } : {}),
   };
 

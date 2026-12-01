@@ -62,13 +62,17 @@ import {
   type StoreProductDto,
   type StoreProductListQueryDto,
   type StoreProductListResponseDto,
+  type StoreProductLabelSettingsDto,
   type StoreRegionalSettingsDto,
   type StoreSubscriptionSummaryDto,
   type StoreProductImageUploadIntentDto,
   type UpdateStoreProductDto,
+  type UpdateStoreProductLabelSettingsDto,
   type UpdateAdminStoreDto,
   pairStoreKioskToPairKioskDto,
+  PRODUCT_LABEL_BLOCK_IDS,
 } from "./dto/admin-store.dto.js";
+import { createEan13, isValidEan13 } from "./ean13.js";
 
 export const STORE_ERROR_CODES = {
   storeNotFound: "STORE_NOT_FOUND",
@@ -81,6 +85,7 @@ export const STORE_ERROR_CODES = {
   kioskStoreMismatch: "KIOSK_STORE_MISMATCH",
   productNotFound: "PRODUCT_NOT_FOUND",
   productInvalid: "PRODUCT_INVALID",
+  productBarcodeInvalid: "PRODUCT_BARCODE_INVALID",
   productSlugConflict: "PRODUCT_SLUG_CONFLICT",
 } as const;
 
@@ -110,6 +115,7 @@ type StoreStats = {
 
 type StoreProductRow = {
   catalog_source?: string;
+  barcode: string | null;
   id: string;
   name: string;
   slug: string;
@@ -149,6 +155,9 @@ const productUploadContentTypeSet = new Set<string>(productUploadContentTypes);
 const maxProductImageBytes = 12 * 1024 * 1024;
 const productUploadIntentTtlSeconds = 300;
 const catalogReadUrlTtlSeconds = 900;
+const nativeProductBarcodeBodyLength = 12;
+const nativeProductBarcodeItemLength = 5;
+const selfxBarcodeMarker = "2";
 
 @Injectable()
 export class AdminStoresService {
@@ -805,6 +814,7 @@ export class AdminStoresService {
       input.audience,
     );
     const productId = createSelfxId();
+    const barcode = await this.nextNativeProductBarcode(storeId);
     const slug = normalizeProductSlug(input.slug ?? slugFromName(input.name));
     const productKind = resolveCreateProductKind(input, throwProductInvalid);
     const image = normalizeProductImage(storeId, input.image);
@@ -828,6 +838,7 @@ export class AdminStoresService {
             ),
             garmentPhotoType: input.garmentPhotoType?.trim() || "AUTO",
           };
+    const active = input.active ?? input.vtoEnabled ?? true;
     try {
       const rows = await this.prisma.$queryRaw<StoreProductRow[]>`
         INSERT INTO products (
@@ -850,6 +861,7 @@ export class AdminStoresService {
           garment_intent,
           garment_category,
           garment_photo_type,
+          barcode,
           image_url,
           image_storage_key,
           image_content_type,
@@ -866,8 +878,8 @@ export class AdminStoresService {
           ${slug},
           ${nullableTrim(input.description ?? undefined)},
           ${input.audience?.trim() || "all"},
-          ${input.active ?? true},
-          ${input.vtoEnabled ?? true},
+          ${active},
+          ${active},
           ${price.amountCents},
           ${price.currency},
           ${nullableTrim(input.productUrl ?? undefined)},
@@ -876,6 +888,7 @@ export class AdminStoresService {
           ${generationFields.garmentIntent},
           ${generationFields.garmentCategory},
           ${generationFields.garmentPhotoType},
+          ${barcode},
           ${image.url},
           ${image.storageKey},
           ${image.contentType},
@@ -899,6 +912,7 @@ export class AdminStoresService {
           garment_intent,
           garment_category,
           garment_photo_type,
+          barcode,
           image_url,
           image_storage_key,
           image_content_type,
@@ -1114,11 +1128,16 @@ export class AdminStoresService {
         }
       }
     }
-    if (input.active !== undefined) {
-      assignments.push(Prisma.sql`active = ${input.active}`);
-    }
-    if (input.vtoEnabled !== undefined) {
-      assignments.push(Prisma.sql`vto_enabled = ${input.vtoEnabled}`);
+    if (existing.catalog_source && existing.catalog_source !== "SELFX") {
+      if (input.vtoEnabled !== undefined) {
+        assignments.push(Prisma.sql`vto_enabled = ${input.vtoEnabled}`);
+      }
+    } else {
+      const active = input.active ?? input.vtoEnabled;
+      if (active !== undefined) {
+        assignments.push(Prisma.sql`active = ${active}`);
+        assignments.push(Prisma.sql`vto_enabled = ${active}`);
+      }
     }
     if (input.image !== undefined) {
       const image = normalizeProductImage(storeId, input.image);
@@ -1363,6 +1382,45 @@ export class AdminStoresService {
     return this.mapStoreProduct(rows[0]);
   }
 
+  async getStoreProductByBarcode(
+    storeId: string,
+    barcode: string,
+  ): Promise<StoreProductDto> {
+    const normalizedBarcode = normalizeNativeProductBarcode(barcode);
+    const rows = await this.prisma.$queryRaw<StoreProductRow[]>`
+      ${storeProductSelect()}
+      WHERE p.barcode = ${normalizedBarcode}
+        AND p.scope::text = 'STORE'
+        AND p.organization_id = ${storeId}::uuid
+      LIMIT 1
+    `;
+    if (!rows[0]) {
+      throwStoreProductNotFound();
+    }
+    return this.mapStoreProduct(rows[0]);
+  }
+
+  async getProductLabelSettings(
+    storeId: string,
+  ): Promise<StoreProductLabelSettingsDto> {
+    const store = await this.findStoreOrThrow(storeId);
+    return productLabelSettingsFromValue(store.settings, store.barcodePrefix);
+  }
+
+  async updateProductLabelSettings(
+    storeId: string,
+    input: UpdateStoreProductLabelSettingsDto,
+  ): Promise<StoreProductLabelSettingsDto> {
+    const store = await this.findStoreOrThrow(storeId);
+    await this.prisma.organization.update({
+      where: { id: storeId },
+      data: {
+        settings: productLabelSettingsToValue(store.settings, input),
+      },
+    });
+    return this.getProductLabelSettings(storeId);
+  }
+
   private async requireStoreProductRow(
     storeId: string,
     productId: string,
@@ -1417,6 +1475,7 @@ export class AdminStoresService {
   private mapStoreProduct(row: StoreProductRow): StoreProductDto {
     return {
       catalogSource: row.catalog_source ?? "SELFX",
+      barcode: row.barcode,
       id: row.id,
       name: row.name,
       slug: row.slug,
@@ -1455,6 +1514,39 @@ export class AdminStoresService {
       key: storageKey,
       expiresInSeconds: catalogReadUrlTtlSeconds,
     });
+  }
+
+  private async nextNativeProductBarcode(storeId: string): Promise<string> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ barcode_prefix: string; barcode_product_sequence: number }>
+    >`
+      UPDATE organizations
+      SET
+        barcode_prefix = COALESCE(
+          barcode_prefix,
+          LPAD(nextval('selfx_store_barcode_prefix_sequence')::TEXT, 6, '0')
+        ),
+        barcode_product_sequence = barcode_product_sequence + 1
+      WHERE id = ${storeId}::uuid
+        AND barcode_product_sequence < 99999
+      RETURNING barcode_prefix, barcode_product_sequence
+    `;
+    const barcodePrefix = rows[0]?.barcode_prefix;
+    const productSequence = rows[0]?.barcode_product_sequence;
+    try {
+      if (!barcodePrefix || !productSequence) {
+        throw new Error("A product barcode was not allocated.");
+      }
+      const barcodeBody = `${selfxBarcodeMarker}${barcodePrefix}${String(
+        productSequence,
+      ).padStart(nativeProductBarcodeItemLength, "0")}`;
+      if (barcodeBody.length !== nativeProductBarcodeBodyLength) {
+        throw new Error("A product barcode body was not allocated.");
+      }
+      return createEan13(barcodeBody);
+    } catch {
+      throwProductInvalid("A product barcode could not be allocated.");
+    }
   }
 
   private async deleteProductImageIfStored(
@@ -1610,6 +1702,7 @@ function storeProductSelect(): Prisma.Sql {
     SELECT
       COALESCE((SELECT i.type::text FROM external_product_mappings m JOIN integrations i ON i.id = m.integration_id WHERE m.product_id = p.id AND m.organization_id = p.organization_id AND m.external_variant_id IS NULL ORDER BY m.created_at LIMIT 1), 'SELFX') AS catalog_source,
       p.id,
+      p.barcode,
       p.name,
       p.slug,
       p.description,
@@ -1736,6 +1829,106 @@ function storeSettingsFromInput(
   return mergeStoreProfile(null, storeProfileInput(input));
 }
 
+function defaultProductLabelBlocks(): StoreProductLabelSettingsDto["blocks"] {
+  return [
+    { id: "STORE_NAME", visible: true, align: "LEFT", emphasis: "BOLD" },
+    { id: "PRODUCT_NAME", visible: true, align: "LEFT", emphasis: "BOLD" },
+    { id: "PRICE", visible: true, align: "LEFT", emphasis: "LARGE" },
+    { id: "BARCODE", visible: true, align: "CENTER", emphasis: "NORMAL" },
+    {
+      id: "BARCODE_NUMBER",
+      visible: true,
+      align: "CENTER",
+      emphasis: "NORMAL",
+    },
+    { id: "CUSTOM_TEXT", visible: false, align: "LEFT", emphasis: "NORMAL" },
+  ];
+}
+
+function productLabelSettingsFromValue(
+  settings: Prisma.JsonValue | null | undefined,
+  barcodePrefix: string | null,
+): StoreProductLabelSettingsDto {
+  const configured =
+    isRecord(settings) && isRecord(settings.productLabels)
+      ? settings.productLabels
+      : null;
+  const blocks = configured
+    ? productLabelBlocksFromValue(configured.blocks)
+    : null;
+  return {
+    labelSize:
+      configured?.labelSize === "40X30" || configured?.labelSize === "50X60"
+        ? configured.labelSize
+        : "50X60",
+    showDivider: configured?.showDivider === true,
+    customText: stringOrNull(configured?.customText),
+    blocks: blocks ?? defaultProductLabelBlocks(),
+    barcodePrefix,
+  };
+}
+
+function productLabelBlocksFromValue(
+  value: unknown,
+): StoreProductLabelSettingsDto["blocks"] | null {
+  if (
+    !Array.isArray(value) ||
+    value.length !== PRODUCT_LABEL_BLOCK_IDS.length
+  ) {
+    return null;
+  }
+  const ids = new Set<string>();
+  const blocks: StoreProductLabelSettingsDto["blocks"] = [];
+  for (const valueBlock of value) {
+    if (!isRecord(valueBlock)) return null;
+    const id = valueBlock.id;
+    const align = valueBlock.align;
+    const emphasis = valueBlock.emphasis;
+    if (
+      typeof id !== "string" ||
+      !PRODUCT_LABEL_BLOCK_IDS.includes(
+        id as (typeof PRODUCT_LABEL_BLOCK_IDS)[number],
+      ) ||
+      ids.has(id) ||
+      typeof valueBlock.visible !== "boolean" ||
+      (align !== "LEFT" && align !== "CENTER" && align !== "RIGHT") ||
+      (emphasis !== "NORMAL" && emphasis !== "BOLD" && emphasis !== "LARGE")
+    ) {
+      return null;
+    }
+    ids.add(id);
+    blocks.push({
+      id: id as (typeof PRODUCT_LABEL_BLOCK_IDS)[number],
+      visible: valueBlock.visible,
+      align,
+      emphasis,
+    });
+  }
+  return ids.size === PRODUCT_LABEL_BLOCK_IDS.length ? blocks : null;
+}
+
+function productLabelSettingsToValue(
+  settings: Prisma.JsonValue | null | undefined,
+  input: UpdateStoreProductLabelSettingsDto,
+): Prisma.InputJsonValue {
+  const base = (isRecord(settings) ? settings : {}) as Prisma.InputJsonObject;
+  const value: Prisma.InputJsonObject = {
+    ...base,
+    productLabels: {
+      labelSize: input.labelSize,
+      showDivider: input.showDivider,
+      customText: nullableTrim(input.customText),
+      blocks: input.blocks.map((block) => ({
+        id: block.id,
+        visible: block.visible,
+        align: block.align,
+        emphasis: block.emphasis,
+      })),
+    },
+  };
+  return value;
+}
+
 function storeProfileInput(
   input: CreateAdminStoreDto | UpdateAdminStoreDto,
 ): StoreProfile {
@@ -1846,6 +2039,17 @@ function normalizeProductSlug(value: string): string {
   return slug.slice(0, 160);
 }
 
+function normalizeNativeProductBarcode(value: string): string {
+  if (isValidEan13(value)) {
+    return value;
+  }
+  throw new ApiErrorException(
+    HttpStatus.BAD_REQUEST,
+    STORE_ERROR_CODES.productBarcodeInvalid,
+    "Barcode must be a valid 13-digit SelfX EAN-13 code.",
+  );
+}
+
 function storeProductCatalogKey(storeId: string, slug: string): string {
   return `store:${storeId}:product:${slug}`;
 }
@@ -1943,7 +2147,7 @@ function positiveIntOrNull(value: number | null | undefined): number | null {
   return Number.isInteger(value) && value && value > 0 ? value : null;
 }
 
-function nullableTrim(value: string | undefined): string | null {
+function nullableTrim(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
 }

@@ -111,6 +111,198 @@ describe("STORE-1 admin Stores", () => {
     );
   });
 
+  it("assigns a unique internal barcode when creating a native Store product", async () => {
+    const prisma = createPrismaMock();
+    const settings = {
+      platformDefaultCurrency: vi.fn().mockResolvedValue("INR"),
+    };
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      settings as never,
+    );
+    prisma.organization.findUnique.mockResolvedValue(organizationRecord());
+    prisma.productCategory.findUnique.mockResolvedValue({
+      id: "category-1",
+      name: "Tops",
+      slug: "tops",
+    });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([
+        { barcode_prefix: "100123", barcode_product_sequence: 1 },
+      ])
+      .mockResolvedValueOnce([storeProductRow({ barcode: "2100123000012" })]);
+
+    const product = await service.createStoreProduct("store-1", {
+      name: "Demo Product",
+      categoryName: "Tops",
+      image: { url: "https://example.com/demo-product.webp" },
+    });
+
+    expect(product.barcode).toBe("2100123000012");
+  });
+
+  it("keeps product label layouts scoped to their Store settings", async () => {
+    const prisma = createPrismaMock();
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      createGarmentPreviewSettingsMock() as never,
+    );
+    prisma.organization.findUnique.mockResolvedValue(
+      organizationRecord({ barcodePrefix: "100123" }),
+    );
+
+    const settings = await service.getProductLabelSettings("store-1");
+
+    expect(settings).toMatchObject({
+      barcodePrefix: "100123",
+      labelSize: "50X60",
+    });
+    expect(settings.blocks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "STORE_NAME", visible: true }),
+        expect.objectContaining({ id: "BARCODE", visible: true }),
+      ]),
+    );
+  });
+
+  it("updates product label settings without removing other Store settings", async () => {
+    const prisma = createPrismaMock();
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      createGarmentPreviewSettingsMock() as never,
+    );
+    const blocks = [
+      { id: "PRODUCT_NAME", visible: true, align: "CENTER", emphasis: "BOLD" },
+      { id: "STORE_NAME", visible: false, align: "LEFT", emphasis: "NORMAL" },
+      { id: "PRICE", visible: true, align: "RIGHT", emphasis: "LARGE" },
+      { id: "BARCODE", visible: true, align: "CENTER", emphasis: "NORMAL" },
+      {
+        id: "BARCODE_NUMBER",
+        visible: true,
+        align: "CENTER",
+        emphasis: "NORMAL",
+      },
+      { id: "CUSTOM_TEXT", visible: true, align: "CENTER", emphasis: "NORMAL" },
+    ] as const;
+    const input = {
+      labelSize: "40X30" as const,
+      showDivider: true,
+      customText: "Thank you",
+      blocks: blocks.map((block) => ({ ...block })),
+    };
+    prisma.organization.findUnique
+      .mockResolvedValueOnce(
+        organizationRecord({ settings: { storeProfile: { city: "Mysuru" } } }),
+      )
+      .mockResolvedValueOnce(
+        organizationRecord({
+          settings: {
+            storeProfile: { city: "Mysuru" },
+            productLabels: input,
+          },
+        }),
+      );
+
+    const result = await service.updateProductLabelSettings("store-1", input);
+
+    expect(prisma.organization.update).toHaveBeenCalledWith({
+      where: { id: "store-1" },
+      data: {
+        settings: expect.objectContaining({
+          storeProfile: { city: "Mysuru" },
+          productLabels: input,
+        }),
+      },
+    });
+    expect(result).toMatchObject({
+      barcodePrefix: "100123",
+      labelSize: "40X30",
+      showDivider: true,
+      customText: "Thank you",
+    });
+    expect(result.blocks[0]?.id).toBe("PRODUCT_NAME");
+  });
+
+  it("keeps native product availability and Try-On eligibility together", async () => {
+    const prisma = createPrismaMock();
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      createGarmentPreviewSettingsMock() as never,
+    );
+    prisma.organization.findUnique.mockResolvedValue(organizationRecord());
+    prisma.$queryRaw
+      .mockResolvedValueOnce([storeProductRow()])
+      .mockResolvedValueOnce([
+        storeProductRow({ active: false, vto_enabled: false }),
+      ]);
+
+    await expect(
+      service.updateStoreProduct("store-1", "product-1", {
+        active: false,
+      }),
+    ).resolves.toMatchObject({ active: false, vtoEnabled: false });
+  });
+
+  it("resolves a native barcode only from the requested Store catalog", async () => {
+    const prisma = createPrismaMock();
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      createGarmentPreviewSettingsMock() as never,
+    );
+    prisma.$queryRaw.mockResolvedValueOnce([
+      storeProductRow({ barcode: "0000000000017" }),
+    ]);
+
+    await expect(
+      service.getStoreProductByBarcode("store-1", "0000000000017"),
+    ).resolves.toMatchObject({
+      id: "product-1",
+      barcode: "0000000000017",
+    });
+  });
+
+  it("does not reveal a barcode that is absent from the requested Store catalog", async () => {
+    const prisma = createPrismaMock();
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      createGarmentPreviewSettingsMock() as never,
+    );
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+
+    await expectApiCode(
+      service.getStoreProductByBarcode("other-store", "0000000000017"),
+      STORE_ERROR_CODES.productNotFound,
+    );
+  });
+
+  it("rejects malformed barcode input before it queries a Store catalog", async () => {
+    const prisma = createPrismaMock();
+    const service = new AdminStoresService(
+      prisma as never,
+      createKioskMock() as never,
+      createRbacMock() as never,
+      createGarmentPreviewSettingsMock() as never,
+    );
+
+    await expectApiCode(
+      service.getStoreProductByBarcode("store-1", "not-a-barcode"),
+      STORE_ERROR_CODES.productBarcodeInvalid,
+    );
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it("pairs from a Store route through the existing kiosk service using Store-as-tenant assignment", async () => {
     const prisma = createPrismaMock();
     const kiosks = createKioskMock();
@@ -773,6 +965,42 @@ describe("STORE-1 admin Stores", () => {
     );
   });
 
+  it("requires Store viewing permission before resolving a product barcode", async () => {
+    const stores = {
+      getStoreProductByBarcode: vi
+        .fn()
+        .mockResolvedValue({ id: "product-1", barcode: "0000000000017" }),
+    };
+    const rbac = createRbacMock();
+    const controller = new AdminStoresController(
+      {
+        requireAccessUser: vi.fn().mockResolvedValue({ id: "store-user" }),
+      } as never,
+      { hasPermission: vi.fn().mockResolvedValue(false) } as never,
+      stores as never,
+      {} as never,
+      rbac as never,
+      createImpersonationMock() as never,
+    );
+
+    await expect(
+      controller.getProductByBarcode(
+        { headers: { authorization: "Bearer store" } } as never,
+        "store-1",
+        "0000000000017",
+      ),
+    ).resolves.toMatchObject({ id: "product-1" });
+    expect(rbac.requireStoreResourcePermission).toHaveBeenCalledWith(
+      "store-user",
+      "store-1",
+      "stores.view",
+    );
+    expect(stores.getStoreProductByBarcode).toHaveBeenCalledWith(
+      "store-1",
+      "0000000000017",
+    );
+  });
+
   it("does not refresh kiosks when a bulk action changes no products", async () => {
     const configurations = { requestStoreCatalogSync: vi.fn() };
     const controller = new AdminStoresController(
@@ -874,6 +1102,9 @@ function createPrismaMock() {
       count: vi.fn(),
       updateMany: vi.fn(),
     },
+    productCategory: {
+      findUnique: vi.fn(),
+    },
     auditLog: {
       create: vi.fn(),
     },
@@ -902,6 +1133,9 @@ function createPrismaMock() {
     product: {
       count: vi.fn(),
       updateMany: vi.fn(),
+    },
+    productCategory: {
+      findUnique: vi.fn(),
     },
     auditLog: {
       create: vi.fn(),
@@ -979,6 +1213,8 @@ function organizationRecordBase() {
     status: OrganizationStatus.ACTIVE as OrganizationStatus,
     timezone: "UTC",
     settings: {},
+    barcodePrefix: "100123",
+    barcodeProductSequence: 0,
     createdAt: now,
     updatedAt: now,
   };
@@ -1052,6 +1288,7 @@ function storeProductRow(
 function storeProductRowBase() {
   const now = new Date("2026-01-01T00:00:00.000Z");
   return {
+    barcode: "0000000000017",
     id: "product-1",
     name: "Demo Product",
     slug: "demo-product",
@@ -1065,6 +1302,8 @@ function storeProductRowBase() {
     price_amount_cents: 1000,
     price_currency: "INR",
     product_url: null,
+    product_vertical: "GARMENT",
+    jewellery_type: null,
     garment_intent: "TOP",
     garment_category: "tops",
     garment_photo_type: "AUTO",

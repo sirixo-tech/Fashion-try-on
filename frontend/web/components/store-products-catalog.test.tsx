@@ -13,6 +13,7 @@ import { getCurrentMerchantStoreAccess } from "@/lib/current-store";
 import {
   getStore,
   getEffectiveStorePermissions,
+  getStoreProductLabelSettings,
   requestStoreCatalogSync,
   listStoreProducts,
   updateStoreProduct,
@@ -39,6 +40,7 @@ vi.mock("@/lib/stores", async (original) => ({
   ...(await original<typeof import("@/lib/stores")>()),
   getStore: vi.fn(),
   getEffectiveStorePermissions: vi.fn(),
+  getStoreProductLabelSettings: vi.fn(),
   listStoreProducts: vi.fn(),
   requestStoreCatalogSync: vi.fn(),
   updateStoreProduct: vi.fn(),
@@ -53,6 +55,7 @@ const permissions = {
   membershipId: "membership",
 };
 const product: StoreProduct = {
+  barcode: "0000000000017",
   id: "migrated",
   name: "Migrated shirt",
   slug: "shirt",
@@ -95,6 +98,30 @@ beforeEach(() => {
     name: "Avinash stores",
   } as never);
   vi.mocked(getEffectiveStorePermissions).mockResolvedValue(permissions);
+  vi.mocked(getStoreProductLabelSettings).mockResolvedValue({
+    labelSize: "50X60",
+    showDivider: false,
+    customText: null,
+    barcodePrefix: "100123",
+    blocks: [
+      { id: "STORE_NAME", visible: true, align: "LEFT", emphasis: "BOLD" },
+      { id: "PRODUCT_NAME", visible: true, align: "LEFT", emphasis: "BOLD" },
+      { id: "PRICE", visible: true, align: "LEFT", emphasis: "LARGE" },
+      { id: "BARCODE", visible: true, align: "CENTER", emphasis: "NORMAL" },
+      {
+        id: "BARCODE_NUMBER",
+        visible: true,
+        align: "CENTER",
+        emphasis: "NORMAL",
+      },
+      {
+        id: "CUSTOM_TEXT",
+        visible: false,
+        align: "LEFT",
+        emphasis: "NORMAL",
+      },
+    ],
+  });
   vi.mocked(listStoreProducts).mockResolvedValue({
     data: [product],
     defaultCurrency: "INR",
@@ -278,6 +305,20 @@ it("shows migrated Store products and editing controls without platform settings
     screen.getByRole("link", { name: "Dashboard" }).getAttribute("href"),
   ).toBe("/app/dashboard");
   expect(getPlatformVirtualTryOnSettings).not.toHaveBeenCalled();
+});
+
+it("shows a native product's barcode and label preview", async () => {
+  render(<ProductsPage />);
+  expect(await screen.findByText("Migrated shirt")).toBeTruthy();
+  expect(screen.queryByRole("columnheader", { name: "Barcode" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Label" }));
+
+  const dialog = screen.getByRole("dialog");
+  expect(
+    within(dialog).getByRole("heading", { name: "Print product label" }),
+  ).toBeTruthy();
+  expect(within(dialog).getByText("0 000000 000017")).toBeTruthy();
 });
 it("keeps an empty catalog usable so the Store can add its first product", async () => {
   vi.mocked(listStoreProducts).mockResolvedValue({
