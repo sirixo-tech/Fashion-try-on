@@ -93,19 +93,19 @@ export function ProductStatusToggle({
       aria-checked={active}
       aria-label={active ? "Deactivate product" : "Activate product"}
       disabled={disabled}
-      className="inline-flex items-center gap-2 rounded-md text-sm font-medium text-foreground transition-opacity focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
       onClick={() => onChange(!active)}
     >
       <span
         aria-hidden="true"
         className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors",
+          "relative inline-flex h-7 w-12 shrink-0 rounded-full border transition-colors",
           active ? "border-primary bg-primary" : "border-input bg-muted",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform",
+            "absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow-sm transition-transform",
             active ? "translate-x-5" : "translate-x-0",
           )}
         />

@@ -1,5 +1,10 @@
 [
   {
+    "name": "garments-desktop-columns",
+    "available": 1104,
+    "rendered": 1104
+  },
+  {
     "name": "garments-light",
     "accessibilityExceptions": [
       "retained orange/white button contrast",
@@ -20,6 +25,11 @@
   {
     "name": "responsive-1440-light",
     "result": "passed"
+  },
+  {
+    "name": "garments-desktop-columns",
+    "available": 1104,
+    "rendered": 1104
   },
   {
     "name": "garments-dark",
@@ -58,6 +68,11 @@
   {
     "name": "responsive-1024-light",
     "result": "passed"
+  },
+  {
+    "name": "garments-desktop-columns",
+    "available": 1408,
+    "rendered": 1408
   },
   {
     "name": "responsive-1920-light",

@@ -785,6 +785,9 @@ model Organization {
   slug                           String                              @unique @db.VarChar(120)
   status                         OrganizationStatus                  @default(PENDING_ACTIVATION)
   timezone                       String                              @default("UTC") @db.VarChar(64)
+  catalogCurrency                String?                             @map("catalog_currency") @db.VarChar(3)
+  regionalDateFormat             String                              @default("AUTO") @map("regional_date_format") @db.VarChar(4)
+  regionalTimeFormat             String                              @default("AUTO") @map("regional_time_format") @db.VarChar(4)
   settings                       Json?
   createdAt                      DateTime                            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                      DateTime                            @updatedAt @map("updated_at") @db.Timestamptz(3)

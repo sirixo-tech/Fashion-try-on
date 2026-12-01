@@ -35,6 +35,7 @@ async function bootstrap() {
   await app.register(fastifyCors, {
     origin: authConfig.corsAllowedOrigins,
     credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
   });
   await app.register(fastifyMultipart, {
     limits: TRY_ON_LAB_MULTIPART_LIMITS,

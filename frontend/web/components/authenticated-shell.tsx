@@ -48,6 +48,7 @@ import {
   type CurrentStore,
 } from "@/lib/current-store";
 import { useSession } from "@/lib/session";
+import { StoreRegionalDisplay } from "@/lib/regional-settings";
 import { safeLoginNextPath } from "@/lib/login-next";
 import { WorkspaceLoading } from "@/components/workspace-loading";
 import {
@@ -155,6 +156,11 @@ const navItems: SelfxNavItem[] = [
     icon: SettingsIcon,
     children: [
       {
+        href: "/app/store-settings",
+        label: "General Settings",
+        icon: SettingsIcon,
+      },
+      {
         href: "/app/payments",
         label: "Payment Settings",
         icon: CreditCardIcon,
@@ -196,7 +202,9 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const session = useSession();
   const [currentStore, setCurrentStore] = useState<CurrentStore | null>(null);
-  const [storeContextLoaded, setStoreContextLoaded] = useState(false);
+  const [contextOwner, setContextOwner] = useState<string | null>(null);
+  const actorId = session.user?.id ?? null;
+  const storeContextLoaded = actorId !== null && contextOwner === actorId;
   const [impersonation, setImpersonation] =
     useState<StoreImpersonationSession | null>(null);
   const [endingImpersonation, setEndingImpersonation] = useState(false);
@@ -211,6 +219,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (session.status !== "authenticated") {
+      setContextOwner(null);
       setCurrentStore(null);
       setImpersonation(null);
       setPlatformAccess(null);
@@ -222,7 +231,6 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
     let cancelled = false;
 
-    setStoreContextLoaded(false);
     getCurrentMerchantStoreAccess(session.accessToken)
       .then((access) => {
         if (cancelled) {
@@ -234,22 +242,26 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         setCurrentStore(access.store);
         setStoreAccess(access.permissions);
         setImpersonation(access.impersonation);
-        setStoreContextLoaded(true);
+        setContextOwner(actorId);
       })
       .catch(() => {
         if (!cancelled) {
           setOrganizationError(true);
-          setStoreContextLoaded(true);
+          setContextOwner(actorId);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [contextReloadKey, session.accessToken, session.status]);
+  }, [contextReloadKey, session.accessToken, session.status, actorId]);
 
   useEffect(() => {
     function refreshImpersonationContext() {
+      setContextOwner(null);
+      setContextReloadKey((current) => current + 1);
+    }
+    function recheckAccess() {
       setContextReloadKey((current) => current + 1);
     }
 
@@ -261,7 +273,8 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       "selfx:permissions-changed",
       refreshImpersonationContext,
     );
-    window.addEventListener("focus", refreshImpersonationContext);
+    window.addEventListener("focus", recheckAccess);
+    window.addEventListener("selfx:store-regional-saved", recheckAccess);
     return () => {
       window.removeEventListener(
         "selfx:impersonation-changed",
@@ -271,7 +284,8 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         "selfx:permissions-changed",
         refreshImpersonationContext,
       );
-      window.removeEventListener("focus", refreshImpersonationContext);
+      window.removeEventListener("focus", recheckAccess);
+      window.removeEventListener("selfx:store-regional-saved", recheckAccess);
     };
   }, []);
 
@@ -433,7 +447,27 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
           }}
         />
       ) : (
-        children
+        <StoreRegionalDisplay
+          key={JSON.stringify([
+            actorId,
+            currentStore?.id,
+            impersonation?.id,
+            ...[
+              ...(storeAccess?.resourcePermissions ??
+                storeAccess?.permissions ??
+                []),
+            ].sort(),
+          ])}
+          regional={
+            pathname !== "/app/account" &&
+            pathname !== "/app/store-settings" &&
+            (!session.user?.hasPlatformAccess || impersonation)
+              ? currentStore?.regional
+              : undefined
+          }
+        >
+          {children}
+        </StoreRegionalDisplay>
       )}
     </AppShell>
   );

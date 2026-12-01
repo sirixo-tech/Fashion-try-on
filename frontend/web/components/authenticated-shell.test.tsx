@@ -20,7 +20,7 @@ vi.mock("@/lib/session", () => ({
   useSession: () => ({
     status: "authenticated",
     accessToken: "test-token",
-    user: { hasPlatformAccess: false },
+    user: { id: "merchant", hasPlatformAccess: false },
     refresh: vi.fn(),
     logout: vi.fn(),
   }),
@@ -79,6 +79,25 @@ function MerchantPage() {
 }
 
 describe("merchant-only shell routes", () => {
+  it("retains the draft during a focus recheck and removes it when Store access is revoked", async () => {
+    mocks.pathname = "/app/products/garments/new";
+    render(
+      <AuthenticatedShell>
+        <input aria-label="Draft" />
+      </AuthenticatedShell>,
+    );
+    const draft = await screen.findByRole("textbox");
+    fireEvent.change(draft, { target: { value: "Unsaved garment" } });
+    fireEvent.focus(window);
+    expect(screen.getByRole("textbox")).toBe(draft);
+    mocks.getStoreAccess.mockResolvedValue({
+      ...storeContext,
+      permissions: { ...storeContext.permissions, permissions: [] },
+    });
+    fireEvent.focus(window);
+    expect(await screen.findByText("Store access required")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
   it("only offers mobile switching to a platform usage viewer and resets through the Business route", async () => {
     mocks.pathname = "/app/dashboard";
     mocks.getPlatformAccess.mockResolvedValue({

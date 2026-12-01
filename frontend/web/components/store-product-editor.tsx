@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { LoaderCircleIcon } from "lucide-react";
+import { LoaderCircleIcon, UploadIcon } from "lucide-react";
 import {
   Button,
   AdminUiScope,
@@ -16,6 +16,12 @@ import {
   SelectMenu,
   ErrorState,
   LoadingState,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@selfx/ui";
 import { useSession } from "@/lib/session";
 import { SafeApiError } from "@/lib/api";
@@ -109,6 +115,8 @@ export function StoreProductEditor({
     [error, setError] = useState(""),
     [external, setExternal] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   useEffect(() => {
     const changed = () => {
@@ -128,6 +136,8 @@ export function StoreProductEditor({
     ? `/app/stores/${targetStore}/products`
     : `/app/products/${vertical === "JEWELLERY" ? "jewellery" : "garments"}`;
   const change = () => setDirty(true);
+  const isAddGarment = !targetStore && !productId && vertical === "GARMENT";
+  const mainImageSrc = preview || form.imageUrl || product?.image.url;
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -241,22 +251,22 @@ export function StoreProductEditor({
   useEffect(() => {
     const guard = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest("a[href]");
-      if (
-        dirtyRef.current &&
-        anchor &&
-        anchor.getAttribute("href") !== "#" &&
-        !window.confirm("Discard unsaved product changes?")
-      ) {
+      if (dirtyRef.current && anchor && anchor.getAttribute("href") !== "#") {
         event.preventDefault();
         event.stopPropagation();
+        setPendingHref(anchor.getAttribute("href"));
+        setDiscardOpen(true);
       }
     };
     document.addEventListener("click", guard, true);
     return () => document.removeEventListener("click", guard, true);
   }, []);
   const leave = () => {
-    if (!dirty || window.confirm("Discard unsaved product changes?"))
-      router.push(back);
+    if (!dirty) router.push(back);
+    else {
+      setPendingHref(back);
+      setDiscardOpen(true);
+    }
   };
   const hasSize = mode === "SIZE" || mode === "SIZE_COLOR",
     hasColor = mode === "COLOR" || mode === "SIZE_COLOR";
@@ -546,50 +556,56 @@ export function StoreProductEditor({
                           }}
                         />
                       </label>
-                      <label>
-                        Type
-                        <SelectMenu
-                          ariaLabel="Product type"
-                          value={
-                            form.productVertical === "JEWELLERY"
-                              ? form.jewelleryType
-                              : form.categoryName
-                          }
-                          options={
-                            form.productVertical === "JEWELLERY"
-                              ? productJewelleryTypes
-                              : productGarmentTypes
-                          }
-                          disabled={!canEdit || saving}
-                          onChange={(value) => {
-                            setForm(
+                      <div
+                        className={
+                          isAddGarment ? styles.compactSelects : "contents"
+                        }
+                      >
+                        <label>
+                          Type
+                          <SelectMenu
+                            ariaLabel="Product type"
+                            value={
                               form.productVertical === "JEWELLERY"
-                                ? {
-                                    ...form,
-                                    jewelleryType:
-                                      value as typeof form.jewelleryType,
-                                    categoryName:
-                                      jewelleryCategoryNameForType(value),
-                                  }
-                                : { ...form, categoryName: value },
-                            );
-                            change();
-                          }}
-                        />
-                      </label>
-                      <label>
-                        Audience
-                        <SelectMenu
-                          ariaLabel="Audience"
-                          value={form.audience}
-                          options={productAudiences}
-                          disabled={!canEdit || saving}
-                          onChange={(value) => {
-                            setForm({ ...form, audience: value });
-                            change();
-                          }}
-                        />
-                      </label>
+                                ? form.jewelleryType
+                                : form.categoryName
+                            }
+                            options={
+                              form.productVertical === "JEWELLERY"
+                                ? productJewelleryTypes
+                                : productGarmentTypes
+                            }
+                            disabled={!canEdit || saving}
+                            onChange={(value) => {
+                              setForm(
+                                form.productVertical === "JEWELLERY"
+                                  ? {
+                                      ...form,
+                                      jewelleryType:
+                                        value as typeof form.jewelleryType,
+                                      categoryName:
+                                        jewelleryCategoryNameForType(value),
+                                    }
+                                  : { ...form, categoryName: value },
+                              );
+                              change();
+                            }}
+                          />
+                        </label>
+                        <label>
+                          Audience
+                          <SelectMenu
+                            ariaLabel="Audience"
+                            value={form.audience}
+                            options={productAudiences}
+                            disabled={!canEdit || saving}
+                            onChange={(value) => {
+                              setForm({ ...form, audience: value });
+                              change();
+                            }}
+                          />
+                        </label>
+                      </div>
                       <label>
                         Description
                         <Textarea
@@ -601,16 +617,18 @@ export function StoreProductEditor({
                           }}
                         />
                       </label>
-                      <label>
-                        Product URL
-                        <Input
-                          value={form.productUrl}
-                          onChange={(e) => {
-                            setForm({ ...form, productUrl: e.target.value });
-                            change();
-                          }}
-                        />
-                      </label>
+                      {!isAddGarment && (
+                        <label>
+                          Product URL
+                          <Input
+                            value={form.productUrl}
+                            onChange={(e) => {
+                              setForm({ ...form, productUrl: e.target.value });
+                              change();
+                            }}
+                          />
+                        </label>
+                      )}
                       <div className="flex gap-5">
                         <label className="flex items-center gap-2">
                           <ProductToggleCheckbox
@@ -644,13 +662,13 @@ export function StoreProductEditor({
                   title="Product image"
                   description="Main catalog and Try-On image. Colour images below are optional purchase previews."
                 >
-                  {(preview || form.imageUrl || product?.image.url) && (
+                  {mainImageSrc && (
                     <ProductImagePreview
-                      src={preview || form.imageUrl || product!.image.url!}
+                      src={mainImageSrc}
                       name={form.name.trim() || "Product"}
                     />
                   )}
-                  {!preview && !form.imageUrl && !product?.image.url ? (
+                  {!mainImageSrc && !(canEdit && isAddGarment) ? (
                     <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed bg-muted/20 p-6 text-center text-sm text-muted-foreground">
                       {canEdit
                         ? "Upload an image or enter an image URL to preview this product."
@@ -659,24 +677,82 @@ export function StoreProductEditor({
                   ) : null}
                   {canEdit && (
                     <>
-                      <label>
-                        Upload main image
-                        <Input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          disabled={saving}
-                          onChange={(e) => {
-                            setFile(e.target.files?.[0] ?? null);
-                            change();
-                          }}
-                        />
-                      </label>
+                      {isAddGarment ? (
+                        <label
+                          className={
+                            mainImageSrc
+                              ? styles.replaceImage
+                              : styles.uploadArea
+                          }
+                        >
+                          <span
+                            className={`flex items-center gap-2 ${mainImageSrc ? "" : "flex-col"}`}
+                          >
+                            <UploadIcon
+                              aria-hidden="true"
+                              size={mainImageSrc ? 16 : 24}
+                            />
+                            {mainImageSrc
+                              ? "Replace image"
+                              : "Choose an image or drag it here"}
+                          </span>
+                          {!mainImageSrc && (
+                            <span className="text-xs font-normal text-muted-foreground">
+                              JPEG, PNG or WebP · Up to 12 MB
+                            </span>
+                          )}
+                          <input
+                            className={styles.uploadInput}
+                            type="file"
+                            aria-label="Upload main image"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={saving}
+                            onChange={(event) => {
+                              const selected = event.currentTarget.files?.[0];
+                              if (!selected) return;
+                              event.currentTarget.value = "";
+                              if (
+                                ![
+                                  "image/jpeg",
+                                  "image/png",
+                                  "image/webp",
+                                ].includes(selected.type) ||
+                                !selected.size ||
+                                selected.size > 12 * 1024 * 1024
+                              ) {
+                                setError(
+                                  "Choose a JPEG, PNG or WebP image up to 12 MB.",
+                                );
+                                return;
+                              }
+                              setError("");
+                              setFile(selected);
+                              setForm({ ...form, imageUrl: "" });
+                              change();
+                            }}
+                          />
+                        </label>
+                      ) : (
+                        <label>
+                          Upload main image
+                          <Input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={saving}
+                            onChange={(e) => {
+                              setFile(e.target.files?.[0] ?? null);
+                              change();
+                            }}
+                          />
+                        </label>
+                      )}
                       <label>
                         Image URL
                         <Input
                           value={form.imageUrl}
                           disabled={saving}
                           onChange={(e) => {
+                            if (isAddGarment) setFile(null);
                             setForm({ ...form, imageUrl: e.target.value });
                             change();
                           }}
@@ -699,24 +775,12 @@ export function StoreProductEditor({
                   {canEdit ? (
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label>
-                        Base price
+                        Base price ({currency})
                         <Input
-                          aria-label="Base price"
                           inputMode="decimal"
                           value={form.price}
                           onChange={(e) => {
                             setForm({ ...form, price: e.target.value });
-                            change();
-                          }}
-                        />
-                      </label>
-                      <label>
-                        Currency
-                        <Input
-                          value={currency}
-                          maxLength={3}
-                          onChange={(e) => {
-                            setCurrency(e.target.value.toUpperCase());
                             change();
                           }}
                         />
@@ -1033,6 +1097,35 @@ export function StoreProductEditor({
           </div>
         </PageContainer>
       </div>
+      <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <DialogContent size="compact">
+          <DialogHeader>
+            <DialogTitle>Discard unsaved changes?</DialogTitle>
+            <DialogDescription>
+              You have product changes that have not been saved. If you leave
+              this page, they will be lost.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDiscardOpen(false)}>
+              Keep editing
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                const href = pendingHref;
+                setDiscardOpen(false);
+                setPendingHref(null);
+                setDirty(false);
+                dirtyRef.current = false;
+                if (href) router.push(href);
+              }}
+            >
+              Discard changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminUiScope>
   );
 }

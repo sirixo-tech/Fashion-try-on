@@ -922,6 +922,8 @@ function mapOrganization(
     slug: organization.slug,
     status: organization.status,
     timezone: organization.timezone,
+    regionalDateFormat: organization.regionalDateFormat,
+    regionalTimeFormat: organization.regionalTimeFormat,
     settings: jsonRecord(organization.settings),
     createdAt: organization.createdAt.toISOString(),
     updatedAt: organization.updatedAt.toISOString(),

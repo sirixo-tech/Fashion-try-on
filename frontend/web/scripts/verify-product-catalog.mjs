@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { deflateSync } from "node:zlib";
 const require = createRequire(import.meta.url);
@@ -46,7 +47,12 @@ const makeProduct = (id, name, vertical = "GARMENT", source = "SELFX") => ({
   id,
   name,
   slug: id,
-  description: "Synthetic catalog item",
+  description:
+    vertical === "GARMENT" && source !== "SELFX"
+      ? "Imported product description with fabric and sizing details. ".repeat(
+          45,
+        )
+      : "Synthetic catalog item",
   audience: "UNISEX",
   categoryId: "category",
   categoryName: vertical === "JEWELLERY" ? "Rings" : "Tops",
@@ -299,6 +305,48 @@ async function dialogFits(page, width, size) {
   );
   assert(await d.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
 }
+async function garmentColumnsFit(page) {
+  const table = page.getByRole("table", { name: "Garments catalog" });
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Product",
+    "Garment Type",
+    "Price",
+    "Status",
+    "Try-On",
+    "Actions",
+  ]);
+  const available = await table.locator("..").evaluate((el) => el.clientWidth);
+  const rendered = await table.evaluate(
+    (el) => el.getBoundingClientRect().width,
+  );
+  assert(
+    rendered <= available + 1,
+    `Catalog columns need ${rendered}px in a ${available}px desktop table`,
+  );
+  const description = table.getByText(/^Imported product description/);
+  assert(
+    await description.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth + 1 &&
+        el.scrollHeight <= el.clientHeight + 1,
+    ),
+    "The full garment description must fit inside its cell",
+  );
+  const nativeRow = table.getByRole("row").filter({ hasText: "Studio Shirt" });
+  for (const cell of await nativeRow.getByRole("cell").all()) {
+    await expect(cell).toBeInViewport();
+  }
+  await expect(
+    nativeRow.getByRole("link", { name: "Stock & Pricing" }),
+  ).toBeInViewport();
+  await expect(
+    nativeRow.getByRole("link", { name: "Edit", exact: true }),
+  ).toBeInViewport();
+  await expect(
+    nativeRow.getByRole("button", { name: "Delete Studio Shirt" }),
+  ).toBeInViewport();
+  results.push({ name: "garments-desktop-columns", available, rendered });
+}
 async function scan(page, name) {
   const report = await new AxeBuilder({ page })
       .include("[data-selfx-admin-ui]")
@@ -342,6 +390,15 @@ try {
     await expect(page.getByText("Studio Shirt", { exact: true })).toBeVisible();
     await settled(page);
     await fits(page, "garments");
+    if (width >= 1440) {
+      await garmentColumnsFit(page);
+    } else {
+      const edit = page
+        .getByRole("link", { name: "Edit", exact: true })
+        .first();
+      await edit.scrollIntoViewIfNeeded();
+      await expect(edit).toBeInViewport();
+    }
     if (width === 1440) await scan(page, `garments-${theme}`);
     await page
       .getByRole("button", { name: "Preview Studio Shirt image", exact: true })
@@ -367,6 +424,26 @@ try {
     await settled(page);
     await fits(page, "editor");
     if (width === 1440) await scan(page, `editor-${theme}`);
+    await page.goto(`${base}/app/products/garments/new`);
+    const type = page.getByRole("combobox", {
+      name: "Product type",
+      exact: true,
+    });
+    await expect(type).toBeVisible();
+    const typeBox = await type.boundingBox();
+    const audienceBox = await page
+      .getByRole("combobox", { name: "Audience", exact: true })
+      .boundingBox();
+    if (width >= 768) {
+      assert(Math.abs(typeBox.y - audienceBox.y) <= 1 && typeBox.width <= 241);
+    } else {
+      assert(audienceBox.y >= typeBox.y + typeBox.height);
+    }
+    await expect(page.getByLabel("Product URL", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(page.getByLabel("Image URL", { exact: true })).toBeVisible();
+    await fits(page, "add garment");
     await page.goto(`${base}/app/products/jewellery/new`);
     await expect(
       page.getByRole("heading", { name: "Add Jewellery", exact: true }),
@@ -395,10 +472,7 @@ try {
   await expect(page.getByText("Studio Shirt", { exact: true })).toBeVisible();
   f.state.failBulk = true;
   await page
-    .getByRole("button", { name: "Imported products", exact: true })
-    .click();
-  await page
-    .getByRole("menuitem", { name: "Enable Imported", exact: true })
+    .getByRole("button", { name: "Enable Imported", exact: true })
     .click();
   await dialogFits(page, 1440, "compact");
   await page
@@ -437,9 +511,51 @@ try {
     page.getByRole("heading", { name: "Add Garment", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Name *", { exact: true }).fill("Uploaded Garment");
+  const mainUpload = page.getByLabel("Upload main image", { exact: true });
+  await mainUpload.setInputFiles({
+    name: "note.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("test"),
+  });
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Choose a JPEG, PNG or WebP image up to 12 MB." }),
+  ).toBeVisible();
+  await mainUpload.scrollIntoViewIfNeeded();
+  const zone = await mainUpload.boundingBox();
+  const drag = await page.context().newCDPSession(page);
+  const point = { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 };
+  const data = {
+    items: [],
+    dragOperationsMask: 1,
+    files: [
+      fileURLToPath(new URL("../public/brand/selfx-mark.png", import.meta.url)),
+    ],
+  };
+  for (const type of ["dragEnter", "dragOver", "drop"]) {
+    await drag.send("Input.dispatchDragEvent", { type, ...point, data });
+  }
+  await drag.detach();
+  await expect(page.getByText("Replace image", { exact: true })).toBeVisible();
   await page
-    .getByLabel("Upload main image", { exact: true })
-    .setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: png });
+    .getByLabel("Image URL", { exact: true })
+    .fill(`${base}/fixture-product.png`);
+  await expect(
+    page
+      .getByRole("button", { name: "Preview Uploaded Garment image" })
+      .locator("img"),
+  ).toHaveAttribute("src", `${base}/fixture-product.png`);
+  await mainUpload.focus();
+  const chooserPromise = page.waitForEvent("filechooser");
+  await mainUpload.press("Enter");
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name: "fixture.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(page.getByLabel("Image URL", { exact: true })).toHaveValue("");
   await page
     .getByRole("button", {
       name: "Preview Uploaded Garment image",
@@ -470,6 +586,7 @@ try {
       c.path === "/api/v1/admin/stores/north/products" && c.method === "POST",
   ).body;
   assert.equal(created.productVertical, "GARMENT");
+  assert.equal(created.productUrl, null);
   assert.equal(created.image.storageKey, "synthetic/catalog.png");
   assert.equal(created.image.width, 640);
   await page.goto(`${base}/app/products/jewellery/new`);

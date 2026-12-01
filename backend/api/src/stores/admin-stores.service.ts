@@ -62,6 +62,7 @@ import {
   type StoreProductDto,
   type StoreProductListQueryDto,
   type StoreProductListResponseDto,
+  type StoreRegionalSettingsDto,
   type StoreSubscriptionSummaryDto,
   type StoreProductImageUploadIntentDto,
   type UpdateStoreProductDto,
@@ -723,11 +724,39 @@ export class AdminStoresService {
     return { data: data.map((device) => mapDevice(device)) };
   }
 
+  async getRegionalSettings(storeId: string) {
+    const store = await this.findStoreOrThrow(storeId);
+    return {
+      timezone: store.timezone,
+      catalogCurrency: store.catalogCurrency,
+      dateFormat: store.regionalDateFormat,
+      timeFormat: store.regionalTimeFormat,
+      platformCurrency:
+        await this.garmentPreviewSettings.platformDefaultCurrency(),
+    };
+  }
+
+  async updateRegionalSettings(
+    storeId: string,
+    settings: StoreRegionalSettingsDto,
+  ) {
+    await this.prisma.organization.update({
+      where: { id: storeId, status: OrganizationStatus.ACTIVE },
+      data: {
+        timezone: settings.timezone,
+        catalogCurrency: settings.catalogCurrency,
+        regionalDateFormat: settings.dateFormat,
+        regionalTimeFormat: settings.timeFormat,
+      },
+    });
+    return this.getRegionalSettings(storeId);
+  }
+
   async listStoreProducts(
     storeId: string,
     query: StoreProductListQueryDto,
   ): Promise<StoreProductListResponseDto> {
-    await this.findStoreOrThrow(storeId);
+    const store = await this.findStoreOrThrow(storeId);
     const page = boundedPositiveInt(query.page, defaultPage);
     const pageSize = Math.min(
       boundedPositiveInt(query.pageSize, defaultPageSize),
@@ -753,7 +782,8 @@ export class AdminStoresService {
     return {
       data: rows.map((row) => this.mapStoreProduct(row)),
       defaultCurrency:
-        await this.garmentPreviewSettings.platformDefaultCurrency(),
+        store.catalogCurrency ??
+        (await this.garmentPreviewSettings.platformDefaultCurrency()),
       pagination: {
         page,
         pageSize,
@@ -768,7 +798,7 @@ export class AdminStoresService {
     storeId: string,
     input: CreateStoreProductDto,
   ): Promise<StoreProductDto> {
-    await this.findStoreOrThrow(storeId);
+    const store = await this.findStoreOrThrow(storeId);
     const category = await this.ensureStoreProductCategory(
       storeId,
       input.categoryName,
@@ -785,7 +815,7 @@ export class AdminStoresService {
     );
     const price = normalizePrice(
       input.priceAmountCents,
-      input.priceCurrency,
+      store.catalogCurrency,
       await this.garmentPreviewSettings.platformDefaultCurrency(),
     );
     const generationFields =
@@ -948,7 +978,7 @@ export class AdminStoresService {
     productId: string,
     input: UpdateStoreProductDto,
   ): Promise<StoreProductDto> {
-    await this.findStoreOrThrow(storeId);
+    const store = await this.findStoreOrThrow(storeId);
     const existing = await this.requireStoreProductRow(storeId, productId);
     if (existing.catalog_source && existing.catalog_source !== "SELFX") {
       const allowed = new Set([
@@ -1020,18 +1050,13 @@ export class AdminStoresService {
         Prisma.sql`audience = ${input.audience.trim() || "all"}`,
       );
     }
-    if (
-      input.priceAmountCents !== undefined ||
-      input.priceCurrency !== undefined
-    ) {
+    if (input.priceAmountCents !== undefined) {
       const price = normalizePrice(
         input.priceAmountCents,
-        input.priceCurrency,
+        existing.price_currency ?? store.catalogCurrency,
         await this.garmentPreviewSettings.platformDefaultCurrency(),
       );
-      if (input.priceAmountCents !== undefined) {
-        assignments.push(Prisma.sql`price_amount_cents = ${price.amountCents}`);
-      }
+      assignments.push(Prisma.sql`price_amount_cents = ${price.amountCents}`);
       assignments.push(Prisma.sql`price_currency = ${price.currency}`);
     }
     if (input.productUrl !== undefined) {
@@ -1884,14 +1909,8 @@ function normalizePrice(
   currency: string | null | undefined,
   defaultCurrency: string,
 ): { amountCents: number | null; currency: string | null } {
-  if (amountCents === null) {
+  if (amountCents == null) {
     return { amountCents: null, currency: null };
-  }
-  if (amountCents === undefined) {
-    return {
-      amountCents: null,
-      currency: nullableTrim(currency ?? undefined)?.toUpperCase() ?? null,
-    };
   }
   return {
     amountCents,

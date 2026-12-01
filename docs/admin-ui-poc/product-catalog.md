@@ -5,7 +5,8 @@ Implemented 2026-11-30 as the next approved admin modernization group. Reuses pu
 ## Catalog lists
 
 - Garments and Jewellery have a clear single page heading, labelled full-width search and one relevant status filter. The existing product-category switch and server-side search, status, vertical and pagination contracts remain.
-- Bulk Enable/Disable Imported actions move into an Imported products menu. Sync to Kiosks and Add remain visible to authorized managers. Imported product type and Try-On controls retain the existing payloads and restrictions.
+- On the merchant Garments page, authorized managers see Enable Imported and Disable Imported directly in the toolbar alongside Sync to Kiosks and Add. Other catalog views group the two bulk actions in the Imported products menu.
+- Garment names, descriptions and fallback slugs wrap within the Product column. A long imported description can span multiple lines while type, price, status, Try-On and row actions stay aligned at the top of that row.
 - Active counts explicitly refer to the current page and are hidden during loading. Duplicate table headings/card framing are removed; pagination wraps on narrow screens.
 - Image thumbnails open a wide contained preview, with keyboard-accessible controls and an unavailable-image fallback.
 - Bulk and deletion confirmations use compact widths, pending action feedback and disabled dismissal during requests. Recoverable failures are readable inside the confirmation.

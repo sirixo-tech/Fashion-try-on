@@ -35,7 +35,9 @@ export function ProductImagePreview({
             variant="ghost"
             className={cn(
               "h-auto overflow-hidden rounded-lg border bg-muted/20 p-0",
-              thumbnail ? "size-14 shrink-0" : "w-full",
+              thumbnail
+                ? "size-16 shrink-0 transition-shadow hover:border-primary/40 hover:shadow-sm"
+                : "w-full",
             )}
             aria-label={`Preview ${name} image`}
           />
@@ -51,11 +53,11 @@ export function ProductImagePreview({
             unoptimized
             src={src}
             alt=""
-            width={thumbnail ? 56 : 600}
-            height={thumbnail ? 56 : 700}
+            width={thumbnail ? 64 : 600}
+            height={thumbnail ? 64 : 700}
             className={
               thumbnail
-                ? "size-14 object-contain"
+                ? "size-full object-contain p-1"
                 : "max-h-72 w-full object-contain"
             }
             onError={() => setUnavailable(true)}

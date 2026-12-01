@@ -201,10 +201,8 @@ it("keeps bulk imported updates in a compact confirmation and locks pending dism
   );
   render(<ProductsPage />);
   await screen.findByText("Migrated shirt");
-  fireEvent.click(screen.getByRole("button", { name: "Imported products" }));
-  fireEvent.click(
-    await screen.findByRole("menuitem", { name: "Enable Imported" }),
-  );
+  expect(screen.getByRole("button", { name: "Disable Imported" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Enable Imported" }));
   const dialog = screen.getByRole("dialog");
   expect(dialog.getAttribute("data-dialog-size")).toBe("compact");
   fireEvent.click(

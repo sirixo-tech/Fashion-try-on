@@ -13,7 +13,7 @@ export const GARMENT_PREVIEW_PLATFORM_SETTING_KEY =
   "tryon.garment_preview.platform_enabled";
 export const PLATFORM_DEFAULT_CURRENCY_SETTING_KEY =
   "platform.commerce.default_currency";
-export const PLATFORM_DEFAULT_CURRENCY = "USD";
+export const PLATFORM_DEFAULT_CURRENCY = "INR";
 
 export type GarmentPreviewPlatformSettingsDto = {
   garmentPreviewEnabled: boolean;

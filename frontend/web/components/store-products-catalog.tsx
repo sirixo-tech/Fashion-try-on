@@ -241,6 +241,7 @@ export function StoreProductsCatalog({
   );
   const verticalLabel =
     productVertical === "JEWELLERY" ? "Jewellery" : "Garments";
+  const isMerchantGarments = merchantWorkspace && productVertical === "GARMENT";
   const verticalItemLabel =
     productVertical === "JEWELLERY" ? "jewellery items" : "garments";
   const productBase = merchantWorkspace
@@ -327,6 +328,11 @@ export function StoreProductsCatalog({
     }
   }
 
+  function confirmImportedVtoChange(enabled: boolean) {
+    setError(null);
+    setBulkVtoAction(enabled);
+  }
+
   async function applyImportedVtoChange() {
     if (
       !accessToken ||
@@ -403,36 +409,51 @@ export function StoreProductsCatalog({
                     <CloudDownloadIcon aria-hidden="true" />
                     {syncBusy ? "Syncing..." : "Sync to Kiosks"}
                   </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button variant="outline" disabled={bulkVtoBusy} />
-                      }
-                    >
-                      Imported products
-                      <ChevronDownIcon aria-hidden="true" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setError(null);
-                          setBulkVtoAction(true);
-                        }}
+                  {isMerchantGarments ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        disabled={bulkVtoBusy}
+                        onClick={() => confirmImportedVtoChange(true)}
                       >
                         <CheckCircleIcon aria-hidden="true" />
                         Enable Imported
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setError(null);
-                          setBulkVtoAction(false);
-                        }}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        disabled={bulkVtoBusy}
+                        onClick={() => confirmImportedVtoChange(false)}
                       >
                         <CircleOffIcon aria-hidden="true" />
                         Disable Imported
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                      </Button>
+                    </>
+                  ) : (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button variant="outline" disabled={bulkVtoBusy} />
+                        }
+                      >
+                        Imported products
+                        <ChevronDownIcon aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => confirmImportedVtoChange(true)}
+                        >
+                          <CheckCircleIcon aria-hidden="true" />
+                          Enable Imported
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => confirmImportedVtoChange(false)}
+                        >
+                          <CircleOffIcon aria-hidden="true" />
+                          Disable Imported
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                   <Button
                     render={
                       <Link
@@ -598,11 +619,24 @@ export function StoreProductsCatalog({
                   </TableRow>
                 ) : (
                   products.map((product) => (
-                    <TableRow key={product.id}>
+                    <TableRow
+                      key={product.id}
+                      className={
+                        isMerchantGarments ? "[&>td]:align-top" : undefined
+                      }
+                    >
                       <TableCell>
-                        <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex min-w-0 gap-3 ${isMerchantGarments ? "items-start" : "items-center"}`}
+                        >
                           <ProductThumb product={product} />
-                          <div className="min-w-0">
+                          <div
+                            className={
+                              isMerchantGarments
+                                ? "min-w-32 max-w-72 [overflow-wrap:anywhere]"
+                                : "min-w-0"
+                            }
+                          >
                             <div className="font-semibold">{product.name}</div>
                             <div className="text-xs text-muted-foreground">
                               {product.catalogSource === "SHOPIFY"
@@ -611,7 +645,9 @@ export function StoreProductsCatalog({
                                   ? "WooCommerce"
                                   : "SelfX"}
                             </div>
-                            <div className="truncate text-xs text-muted-foreground">
+                            <div
+                              className={`text-xs text-muted-foreground ${isMerchantGarments ? "whitespace-normal" : "truncate"}`}
+                            >
                               {product.description || product.slug}
                             </div>
                           </div>

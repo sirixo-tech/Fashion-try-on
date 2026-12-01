@@ -67,6 +67,7 @@ import {
   StoreProductImageUploadIntentDto,
   StoreProductListQueryDto,
   StoreProductListResponseDto,
+  StoreRegionalSettingsDto,
   StoreSubscriptionSummaryDto,
   StoreVirtualTryOnSettingsResponseDto,
   UpdateStoreProductDto,
@@ -134,6 +135,33 @@ export class AdminStoresController {
     );
     await this.requirePermission(request, PLATFORM_PERMISSIONS.pricingManage);
     return this.stores.onboardStore(dto, user.id);
+  }
+
+  @Get(":storeId/regional-settings")
+  async regionalSettings(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+  ) {
+    await this.requireStoreResourcePermission(
+      request,
+      storeId,
+      STORE_PERMISSION_CODES.storesUpdate,
+    );
+    return this.stores.getRegionalSettings(storeId);
+  }
+
+  @Put(":storeId/regional-settings")
+  async updateRegionalSettings(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+    @Body() settings: StoreRegionalSettingsDto,
+  ) {
+    await this.requireStoreResourcePermission(
+      request,
+      storeId,
+      STORE_PERMISSION_CODES.storesUpdate,
+    );
+    return this.stores.updateRegionalSettings(storeId, settings);
   }
 
   @Get(":storeId")

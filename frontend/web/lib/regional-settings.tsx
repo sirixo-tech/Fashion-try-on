@@ -150,6 +150,42 @@ export function RegionalSettingsProvider({
   );
 }
 export const useRegionalSettings = () => useContext(RegionalContext);
+export function storeDisplaySettings(
+  regional: RegionalSettings,
+  personal: RegionalSettings,
+): RegionalSettings {
+  return {
+    timezone: regional.timezone ?? personal.timezone,
+    dateFormat:
+      regional.dateFormat === "AUTO"
+        ? personal.dateFormat
+        : regional.dateFormat,
+    timeFormat:
+      regional.timeFormat === "AUTO"
+        ? personal.timeFormat
+        : regional.timeFormat,
+  };
+}
+export function StoreRegionalDisplay({
+  regional,
+  children,
+}: {
+  regional?: RegionalSettings;
+  children: ReactNode;
+}) {
+  const account = useRegionalSettings();
+  if (!regional) return children;
+  return (
+    <RegionalContext.Provider
+      value={{
+        ...account,
+        settings: storeDisplaySettings(regional, account.settings),
+      }}
+    >
+      {children}
+    </RegionalContext.Provider>
+  );
+}
 export function RegionalDateTime({
   value,
   kind = "datetime",

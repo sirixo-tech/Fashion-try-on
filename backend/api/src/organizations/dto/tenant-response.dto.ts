@@ -27,6 +27,12 @@ export class TenantOrganizationResponseDto {
   @ApiProperty()
   timezone!: string;
 
+  @ApiPropertyOptional()
+  regionalDateFormat?: string;
+
+  @ApiPropertyOptional()
+  regionalTimeFormat?: string;
+
   @ApiPropertyOptional({ type: Object, nullable: true })
   settings!: Record<string, unknown> | null;
 

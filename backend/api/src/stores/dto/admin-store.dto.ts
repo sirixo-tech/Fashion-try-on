@@ -12,6 +12,8 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsTimeZone,
+  ValidateIf,
   IsUrl,
   IsUUID,
   Length,
@@ -466,6 +468,22 @@ export class UpdateStoreProductDto {
   @IsOptional()
   @Type(() => StoreProductImageInputDto)
   image?: StoreProductImageInputDto | null;
+}
+
+export class StoreRegionalSettingsDto {
+  @ValidateIf((_object, value) => value !== null)
+  @IsIn(["INR", "USD", "AED", "EUR", "GBP"])
+  catalogCurrency!: string | null;
+
+  @IsTimeZone()
+  @MaxLength(64)
+  timezone!: string;
+
+  @IsIn(["AUTO", "DMY", "MDY", "YMD"])
+  dateFormat!: string;
+
+  @IsIn(["AUTO", "H12", "H24"])
+  timeFormat!: string;
 }
 
 export class CreateStoreProductImageUploadDto {

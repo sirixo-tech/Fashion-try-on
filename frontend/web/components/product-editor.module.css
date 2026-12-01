@@ -6,3 +6,56 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
+
+.compactSelects {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .compactSelects {
+    grid-template-columns: repeat(2, minmax(0, 15rem));
+  }
+}
+
+.uploadArea,
+.replaceImage {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.uploadArea {
+  min-height: 10rem;
+  padding: 1rem;
+  border-style: dashed;
+  text-align: center;
+}
+
+.replaceImage {
+  width: fit-content;
+  padding: 0.5rem 0.875rem;
+}
+
+.uploadArea:hover,
+.replaceImage:hover {
+  border-color: var(--primary);
+}
+
+.uploadArea:focus-within,
+.replaceImage:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.uploadInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

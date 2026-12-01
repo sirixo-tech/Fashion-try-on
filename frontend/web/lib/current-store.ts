@@ -1,11 +1,17 @@
 import { selfxApi } from "@/lib/api";
 import type { TenantOrganization } from "@/lib/organizations";
+import type { RegionalSettings } from "./regional-settings";
 import type {
   EffectiveStorePermissions,
   StoreImpersonationSession,
 } from "@/lib/stores";
 
-export type CurrentStore = Pick<TenantOrganization, "id" | "name" | "status">;
+export type CurrentStore = Pick<
+  TenantOrganization,
+  "id" | "name" | "status"
+> & {
+  regional?: RegionalSettings;
+};
 
 export type CurrentStoreAccess = {
   store: CurrentStore | null;
@@ -42,6 +48,11 @@ export async function getCurrentMerchantStoreAccess(
           id: response.store.id,
           name: response.store.name,
           status: response.store.status,
+          regional: {
+            timezone: response.store.timezone ?? null,
+            dateFormat: response.store.regionalDateFormat ?? "AUTO",
+            timeFormat: response.store.regionalTimeFormat ?? "AUTO",
+          },
         }
       : null,
     permissions: response.permissions,

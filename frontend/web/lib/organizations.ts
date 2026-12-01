@@ -1,4 +1,5 @@
 import { selfxApi } from "@/lib/api";
+import type { RegionalSettings } from "./regional-settings";
 
 export type TenantOrganization = {
   id: string;
@@ -6,6 +7,8 @@ export type TenantOrganization = {
   slug: string;
   status: "ACTIVE" | "PENDING_ACTIVATION" | "SUSPENDED" | "ARCHIVED" | string;
   timezone: string;
+  regionalDateFormat?: RegionalSettings["dateFormat"];
+  regionalTimeFormat?: RegionalSettings["timeFormat"];
   settings: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
