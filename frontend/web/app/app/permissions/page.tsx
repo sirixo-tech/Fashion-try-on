@@ -11,6 +11,10 @@ import {
 
 import {
   Button,
+  AdminUiScope,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   Input,
   PageContainer,
   PageHeader,
@@ -42,6 +46,9 @@ export default function PermissionsPage() {
   const [search, setSearch] = useState("");
   const [moduleFilter, setModuleFilter] = useState("all");
   const [actionFilter, setActionFilter] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount =
+    Number(moduleFilter !== "all") + Number(actionFilter !== "all");
 
   const load = useCallback(async () => {
     if (!accessToken) {
@@ -101,130 +108,143 @@ export default function PermissionsPage() {
     actionFilter !== "all";
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="User Management"
-        title="Permission Registry"
-        description="Read-only canonical SelfX permissions used by platform and Store RBAC."
-        actions={
-          <Button variant="outline" onClick={() => void load()}>
-            <RefreshCwIcon aria-hidden="true" />
-            Refresh
-          </Button>
-        }
-      />
-      {error ? <AccessError message={error} /> : null}
-      <PageSection>
-        <TableContainer
-          title="Global Permissions"
-          description={
-            loading
-              ? "Loading permission definitions..."
-              : `Showing ${filteredPermissions.length} of ${permissions.length} permissions.`
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="User Management"
+          title="Permission Registry"
+          description="Read-only canonical SelfX permissions used by platform and Store RBAC."
+          actions={
+            <Button variant="outline" onClick={() => void load()}>
+              <RefreshCwIcon aria-hidden="true" />
+              Refresh
+            </Button>
           }
-        >
-          <div className="mb-4 flex flex-col gap-3 border-b pb-4 lg:flex-row lg:items-center">
-            <div className="relative min-w-0 flex-1">
-              <SearchIcon
-                aria-hidden="true"
-                className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                value={search}
-                placeholder="Search permissions..."
-                className="pl-8"
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <FilterIcon
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-              <SelectMenu
-                ariaLabel="Permission module filter"
-                value={moduleFilter}
-                className="min-w-36"
-                options={[
-                  { value: "all", label: "All modules" },
-                  ...modules.map((module) => ({
-                    value: module,
-                    label: module,
-                  })),
-                ]}
-                onChange={setModuleFilter}
-              />
-              <SelectMenu
-                ariaLabel="Permission action filter"
-                value={actionFilter}
-                className="min-w-36"
-                options={[
-                  { value: "all", label: "All actions" },
-                  ...actions.map((action) => ({
-                    value: action,
-                    label: action,
-                  })),
-                ]}
-                onChange={setActionFilter}
-              />
-              {hasFilters ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSearch("");
-                    setModuleFilter("all");
-                    setActionFilter("all");
-                  }}
+        />
+        {error ? <AccessError message={error} /> : null}
+        <PageSection>
+          <TableContainer
+            description={
+              loading
+                ? "Loading permission definitions..."
+                : `Showing ${filteredPermissions.length} of ${permissions.length} permissions.`
+            }
+          >
+            <Collapsible
+              open={filtersOpen}
+              onOpenChange={setFiltersOpen}
+              className="selfx-permissions-toolbar mb-4 space-y-4"
+            >
+              <div className="flex w-full flex-wrap items-center gap-3">
+                <div className="relative min-w-0 flex-1">
+                  <SearchIcon
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    aria-label="Search permissions"
+                    value={search}
+                    placeholder="Search permissions..."
+                    className="pl-8"
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </div>
+                <CollapsibleTrigger
+                  render={<Button variant="outline" className="w-auto" />}
                 >
-                  <XIcon aria-hidden="true" />
-                  Clear
-                </Button>
-              ) : null}
-            </div>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Permission</TableHead>
-                <TableHead>Module</TableHead>
-                <TableHead>Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+                  <FilterIcon
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
+                  Filters{filterCount ? ` (${filterCount})` : ""}
+                </CollapsibleTrigger>
+                {hasFilters ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSearch("");
+                      setModuleFilter("all");
+                      setActionFilter("all");
+                    }}
+                  >
+                    <XIcon aria-hidden="true" />
+                    Clear
+                  </Button>
+                ) : null}
+              </div>
+              <CollapsibleContent className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                <SelectMenu
+                  ariaLabel="Permission module filter"
+                  value={moduleFilter}
+                  className="min-w-36"
+                  options={[
+                    { value: "all", label: "All modules" },
+                    ...modules.map((module) => ({
+                      value: module,
+                      label: module,
+                    })),
+                  ]}
+                  onChange={setModuleFilter}
+                />
+                <SelectMenu
+                  ariaLabel="Permission action filter"
+                  value={actionFilter}
+                  className="min-w-36"
+                  options={[
+                    { value: "all", label: "All actions" },
+                    ...actions.map((action) => ({
+                      value: action,
+                      label: action,
+                    })),
+                  ]}
+                  onChange={setActionFilter}
+                />
+              </CollapsibleContent>
+            </Collapsible>
+            <Table aria-label="Permission definitions">
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={3}>Loading permissions...</TableCell>
+                  <TableHead>Permission</TableHead>
+                  <TableHead>Module</TableHead>
+                  <TableHead>Action</TableHead>
                 </TableRow>
-              ) : permissions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3}>No permissions found.</TableCell>
-                </TableRow>
-              ) : filteredPermissions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3}>
-                    No permissions match the current search and filters.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredPermissions.map((permission) => (
-                  <TableRow key={permission.id}>
-                    <TableCell>
-                      <div className="font-medium">{permission.label}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {permission.code}
-                      </div>
-                    </TableCell>
-                    <TableCell>{permission.module}</TableCell>
-                    <TableCell>{permission.action}</TableCell>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>Loading permissions...</TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </PageSection>
-    </PageContainer>
+                ) : permissions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>No permissions found.</TableCell>
+                  </TableRow>
+                ) : filteredPermissions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>
+                      No permissions match the current search and filters.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredPermissions.map((permission) => (
+                    <TableRow key={permission.id}>
+                      <TableCell>
+                        <div className="font-medium">{permission.label}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {permission.code}
+                        </div>
+                      </TableCell>
+                      <TableCell>{permission.module}</TableCell>
+                      <TableCell>{permission.action}</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </PageSection>
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 

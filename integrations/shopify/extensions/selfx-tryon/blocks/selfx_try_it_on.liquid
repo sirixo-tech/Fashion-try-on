@@ -1,4 +1,4 @@
-{% assign product = block.settings.product %}
+{% assign selfx_product = block.settings.product | default: product %}
 {% assign selfx_launch_url = block.settings.selfx_launch_url | default: '/apps/selfx-tryon/launch' %}
 {% assign selfx_locale = block.settings.button_language | default: 'auto' %}
 {% if selfx_locale == 'auto' %}
@@ -42,14 +42,15 @@
 {% assign selfx_button_label = block.settings.button_label | default: selfx_default_button_label %}
 {% assign selfx_helper_text = block.settings.helper_text | default: selfx_default_helper_text %}
 
-<div class="selfx-tryon-block" hidden>
+<div class="selfx-tryon-block" data-selfx-design-mode="{{ request.design_mode }}" {% unless request.design_mode %}hidden{% endunless %} {{ block.shopify_attributes }}>
   <button
     type="button"
+    disabled
     class="selfx-tryon-button"
     data-selfx-launch-url="{{ selfx_launch_url | escape }}"
     data-selfx-shop="{{ shop.permanent_domain }}"
-    data-selfx-product-id="{{ product.id }}"
-    data-selfx-product-handle="{{ product.handle | escape }}"
+    data-selfx-product-id="{{ selfx_product.id }}"
+    data-selfx-product-handle="{{ selfx_product.handle | escape }}"
     data-selfx-locale="{{ selfx_locale }}"
     data-selfx-alert="{{ selfx_default_alert | escape }}"
   >
@@ -60,6 +61,10 @@
     <p class="selfx-tryon-helper">
       {{ selfx_helper_text }}
     </p>
+  {% endif %}
+  {% if request.design_mode %}
+    <p class="selfx-tryon-status" role="status" aria-live="polite">Checking Try-On availability for this product...</p>
+    <button type="button" class="selfx-tryon-retry" hidden>Retry check</button>
   {% endif %}
 </div>
 
@@ -84,76 +89,43 @@
   .selfx-tryon-button:hover {
     opacity: 0.92;
   }
+  .selfx-tryon-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
 
   .selfx-tryon-helper {
     margin: 8px 0 0;
     font-size: 13px;
     color: #666;
   }
-</style>
-
-<script>
-  window.selfxCheckTryOnButton = window.selfxCheckTryOnButton || function (button) {
-    if (button.selfxChecking) return;
-    button.selfxChecking = true;
-    button.dataset.selfxReady = 'false';
-    button.closest('.selfx-tryon-block').hidden = true;
-    var check = new URL(button.dataset.selfxLaunchUrl, window.location.origin);
-    if (check.origin !== window.location.origin) { button.selfxChecking = false; return; }
-    check.searchParams.set('productId', button.dataset.selfxProductId);
-    check.searchParams.set('productHandle', button.dataset.selfxProductHandle);
-    check.searchParams.set('availability', '1');
-    fetch(check.toString(), { credentials: 'same-origin', cache: 'no-store' }).then(function (response) {
-      if (!response.ok) throw new Error('Unavailable');
-      return response.json();
-    }).then(function (result) {
-      if (result.available === true) { button.dataset.selfxReady = 'true'; button.closest('.selfx-tryon-block').hidden = false; }
-    }).catch(function () { /* Remain hidden until eligibility can be verified. */ }).finally(function () { button.selfxChecking = false; });
-  };
-  document.querySelectorAll('.selfx-tryon-block button:not([data-selfx-checked])').forEach(function (button) {
-    button.dataset.selfxChecked = 'true';
-    window.selfxCheckTryOnButton(button);
-  });
-  if (!window.selfxTryOnClickHandlerInstalled) {
-  window.selfxTryOnClickHandlerInstalled = true;
-  var refreshSelfxButtons = function () {
-    if (document.visibilityState === 'hidden') return;
-    document.querySelectorAll('.selfx-tryon-button').forEach(window.selfxCheckTryOnButton);
-  };
-  window.addEventListener('focus', refreshSelfxButtons);
-  document.addEventListener('visibilitychange', refreshSelfxButtons);
-  document.addEventListener('shopify:section:load', refreshSelfxButtons);
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest(".selfx-tryon-button");
-    if (!button || button.dataset.selfxReady !== 'true') return;
-
-    var launchUrl = button.dataset.selfxLaunchUrl;
-    if (!launchUrl) {
-      alert(button.dataset.selfxAlert || "SelfX Try-On is not connected yet.");
-      return;
-    }
-
-    var url = new URL(launchUrl, window.location.origin);
-    if (url.origin !== window.location.origin) return;
-    url.searchParams.set("shop", button.dataset.selfxShop);
-    url.searchParams.set("productId", button.dataset.selfxProductId);
-    url.searchParams.set("productHandle", button.dataset.selfxProductHandle);
-    url.searchParams.set("locale", button.dataset.selfxLocale || "en");
-
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
-  });
+  .selfx-tryon-status {
+    margin: 8px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #555;
   }
-</script>
+  .selfx-tryon-retry {
+    padding: 8px 12px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+</style>
 
 {% schema %}
 {
   "name": "SelfX Try It On",
   "target": "section",
+  "javascript": "selfx-tryon.js",
   "settings": [
     {
       "type": "product",
       "id": "product",
-      "label": "Product",
+      "label": "Product (optional)",
+      "info": "Uses the current product when left blank. Select a product only to override it.",
       "autofill": true
     },
     {

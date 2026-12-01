@@ -132,7 +132,7 @@ describe("merchant-only shell routes", () => {
         <MerchantPage />
       </AuthenticatedShell>,
     );
-    expect(await screen.findByText("Impersonating Store:")).toBeTruthy();
+    expect(await screen.findByText(/You are impersonating ·/)).toBeTruthy();
     expect(screen.queryByText("Toggle mobile")).toBeNull();
     expect(mocks.pageMounted).not.toHaveBeenCalled();
   });
@@ -210,7 +210,7 @@ describe("merchant-only shell routes", () => {
       </AuthenticatedShell>,
     );
     expect(await screen.findByText("Merchant page")).toBeTruthy();
-    expect(screen.getByText("Impersonating Store:")).toBeTruthy();
+    expect(screen.getByText(/You are impersonating ·/)).toBeTruthy();
   });
 
   it("does not bypass the target Store plan during impersonation", async () => {

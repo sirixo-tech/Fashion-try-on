@@ -22,6 +22,7 @@ export function ConfirmDialog({
   destructive = false,
   confirmVariant,
   onConfirm,
+  size,
 }: {
   trigger: ReactNode;
   title: string;
@@ -29,10 +30,9 @@ export function ConfirmDialog({
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
-  confirmVariant?: NonNullable<
-    Parameters<typeof buttonVariants>[0]
-  >["variant"];
+  confirmVariant?: NonNullable<Parameters<typeof buttonVariants>[0]>["variant"];
   onConfirm?: () => void;
+  size?: "compact" | "standard" | "wide";
 }) {
   const [open, setOpen] = useState(false);
 
@@ -40,7 +40,7 @@ export function ConfirmDialog({
     <>
       <span onClick={() => setOpen(true)}>{trigger}</span>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent size={size}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>

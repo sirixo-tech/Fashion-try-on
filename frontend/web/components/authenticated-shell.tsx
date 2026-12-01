@@ -362,9 +362,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
   return (
     <AppShell
-      appearance={
-        pathname.startsWith("/app/dashboard") ? "capitalio" : "default"
-      }
+      appearance="admin"
       dashboardSwitch={
         canSwitchDashboard
           ? {

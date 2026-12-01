@@ -93,6 +93,12 @@ afterEach(() => {
 describe("Store stock panel", () => {
   it("shows stock and prices as text with no editing controls in view-only mode", async () => {
     open(false);
+    expect(screen.getByRole("dialog").getAttribute("data-dialog-size")).toBe(
+      "wide",
+    );
+    expect(
+      screen.getByRole("dialog").querySelector('[data-slot="dialog-panel"]'),
+    ).toBeTruthy();
     await screen.findByText("M / Black");
     expect(screen.getByText("INR 125.00")).toBeTruthy();
     expect(screen.getByText("View only")).toBeTruthy();

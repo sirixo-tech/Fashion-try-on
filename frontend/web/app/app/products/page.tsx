@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ErrorState, LoadingState } from "@selfx/ui";
+import {
+  AdminUiScope,
+  PageContainer,
+  ErrorState,
+  LoadingState,
+} from "@selfx/ui";
 import {
   getCurrentMerchantStoreAccess,
   hasStoreResourcePermission,
@@ -42,21 +47,40 @@ export default function ProductsPage() {
   }, [token, revision]);
   if (error)
     return (
-      <ErrorState
-        title="Store access unavailable"
-        description="Unable to load your current Store. Reload to try again."
-      />
+      <AdminUiScope>
+        <PageContainer>
+          <ErrorState
+            title="Store access unavailable"
+            description="Unable to load your current Store. Reload to try again."
+            action={{
+              label: "Retry",
+              onClick: () => setRevision((value) => value + 1),
+            }}
+          />
+        </PageContainer>
+      </AdminUiScope>
     );
-  if (!context) return <LoadingState label="Loading Store catalog" />;
+  if (!context)
+    return (
+      <AdminUiScope>
+        <PageContainer>
+          <LoadingState label="Loading Store catalog" />
+        </PageContainer>
+      </AdminUiScope>
+    );
   if (
     !context.store ||
     !hasStoreResourcePermission(context.permissions, "stores.view")
   ) {
     return (
-      <ErrorState
-        title="Store access required"
-        description="Select a Store account with permission to view its products."
-      />
+      <AdminUiScope>
+        <PageContainer>
+          <ErrorState
+            title="Store access required"
+            description="Select a Store account with permission to view its products."
+          />
+        </PageContainer>
+      </AdminUiScope>
     );
   }
   const vertical = pathname.endsWith("/jewellery") ? "JEWELLERY" : "GARMENT";

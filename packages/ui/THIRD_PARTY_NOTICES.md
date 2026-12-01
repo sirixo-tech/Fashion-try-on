@@ -4,6 +4,8 @@ The opt-in admin appearance selectively adapts coss UI table-container positioni
 
 Upstream: https://github.com/cosscom/ui
 
+The admin shell/workspace refinement also references the menu composition in `apps/ui/registry/default/particles/p-menu-1.tsx` at the pinned revision below. The existing SelfX sidebar, menu and mobile panel implementations are retained, with opt-in appearance and portal scoping; no complete upstream navigation package is copied.
+
 Pinned source revision: `106c20b698cad8f7a3f549fd55747a641c8cfd40`
 
 Reference files: `apps/ui/registry/default/ui/table.tsx`, `apps/ui/registry/default/ui/button.tsx`, and `apps/ui/registry/default/particles/p-table-7.tsx`.

@@ -134,6 +134,20 @@ For the current no-screenshot workflow, run `node frontend/web/scripts/verify-us
 
 ## Roadmap after visual approval
 
+The approved compact Settings and web-admin kiosk continuation is documented in [Settings density and kiosks](kiosks-settings-density.md), including bounded controls, pairing/configuration dialogs, changed files and no-screenshot verification.
+
+The approved Settings continuation is documented in [Settings](settings.md), including the three flat configuration sections, preserved save contracts, changed files and no-screenshot verification.
+
+The approved Usage & Billing and Store Plans continuation is documented in [Billing and Store plans](billing-plans.md), including responsive forms, purchase protection, changed files and no-screenshot verification.
+
+The approved Garments/Jewellery catalog and editor continuation is documented in [Products and catalog](product-catalog.md), including the nested Add/Edit routing fix, changed files and verification.
+
+The approved Staff and Locations continuation is documented in [Staff and Locations](staff-locations.md), including the inactive Location creation control, changed files, retained functional boundaries and verification.
+
+The approved Store details and Add/Edit Store continuation is documented in [Store details and forms](store-details-forms.md), including dialog sizing, changed files and verification. It uses the current no-screenshot workflow.
+
+The approved shared shell, Roles, Permissions and Store directory migration is now documented in [shell and workspaces](shell-workspaces.md), including the full changed-file list and verification. Remaining application sections retain their existing page bodies.
+
 The subsequent approved Users/Activity modal sizing refinement is documented in [modal sizing](modal-sizing.md). Its verification supersedes the earlier dialog layout results above; the remaining shell/page migration roadmap is unchanged.
 
 1. Confirm Users density, surfaces, action color and responsive table treatment. Keep this approval checkpoint before expanding scope.

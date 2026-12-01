@@ -1,0 +1,88 @@
+[
+  {
+    "name": "billing-light",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "purchase-light",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "plans-light",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "editor-light",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast",
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-light",
+    "result": "passed"
+  },
+  {
+    "name": "billing-dark",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "purchase-dark",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "plans-dark",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "editor-dark",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast",
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-375-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-390-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-768-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1024-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1920-light",
+    "result": "passed"
+  },
+  {
+    "name": "terms-pending-purchase-payload-status-balance-store-scope",
+    "result": "passed"
+  },
+  {
+    "name": "platform-scope-search-archive-postpaid-create-contract",
+    "result": "passed"
+  },
+  {
+    "name": "access-readonly",
+    "result": "passed"
+  },
+  {
+    "name": "access-shopify",
+    "result": "passed"
+  },
+  {
+    "name": "access-pricing-viewer",
+    "result": "passed"
+  }
+]

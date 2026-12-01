@@ -1,0 +1,12 @@
+# Staff and Locations admin refinement
+
+Use the approved admin design system, coss dialog composition and UI/UX Pro Max form/table guidance. Work inline with no agents, branches, commits or deployment.
+
+1. Inspect the existing pages, UI requirements and permission/plan boundaries. Add focused coverage for existing Store/Platform staff operations, protected users, plan locking and default-location editing. Verify baseline related suites.
+2. Scope only `/app/staff` and `/app/locations` to the approved admin appearance. Replace unnecessary card frames with compact summaries and full-width search. Staff context controls remain separate from one expandable role/status/deleted filter group. Preserve Store-specific API calls and their existing limits.
+3. Use standard scrollable Staff form dialogs with labelled controls, visible footer actions and pending dismissal/input locks. Retain exact role assignments, default-role fallback, suspension/reactivation and confirmation-based removal. Locations retains its derived primary location and Store profile edit link; remove the actionless Add location button rather than inventing branch persistence.
+4. Verify focused tests, frontend types/lint and an isolated production build. Use synthetic local Playwright APIs for light/dark, responsive, permission/plan, search/filter and dialog behavior checks; no screenshots or live mutations. Record changed/new files, test evidence and limitations.
+
+Approved boundaries: no backend/database/environment changes, no application dependencies, no mobile/kiosk/public UI or integration implementation changes. Existing pending work must remain intact.
+
+Completed 2026-11-30. Five baseline contract/gate cases passed and five intended UI regressions failed before implementation. Final regression run: 51 passed across five suites, including 12 new team workspace tests. Frontend types, focused lint, isolated build (67 pages), seven responsive/theme browser profiles and six scoped axe scans verified; only the retained orange/white button contrast exception remains. Browser checks preserve the existing Store-only shell routing and zero-location plan lock. Earlier Platform handlers remain unit-tested and are not exposed by changing navigation. See `docs/admin-ui-poc/staff-locations.md` and `team-workspaces-results.json` for changed files, reproduction and limitations. No screenshots, live mutations or deployment.

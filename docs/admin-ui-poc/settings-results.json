@@ -1,0 +1,149 @@
+[
+  {
+    "name": "settings-light",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-light",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 707.1875,
+    "sectionWidths": {
+      "Virtual Try-On": 1104,
+      "Media Upload Limits": 1104,
+      "Login Page": 1104
+    },
+    "loginFormWidth": 1104
+  },
+  {
+    "name": "settings-dark",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-dark",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 707.1875,
+    "sectionWidths": {
+      "Virtual Try-On": 1104,
+      "Media Upload Limits": 1104,
+      "Login Page": 1104
+    },
+    "loginFormWidth": 1104
+  },
+  {
+    "name": "responsive-375-light",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 343,
+    "sectionWidths": {
+      "Virtual Try-On": 343,
+      "Media Upload Limits": 343,
+      "Login Page": 343
+    },
+    "loginFormWidth": 343
+  },
+  {
+    "name": "responsive-390-dark",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 358,
+    "sectionWidths": {
+      "Virtual Try-On": 358,
+      "Media Upload Limits": 358,
+      "Login Page": 358
+    },
+    "loginFormWidth": 358
+  },
+  {
+    "name": "responsive-768-light",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 280.8125,
+    "sectionWidths": {
+      "Virtual Try-On": 448,
+      "Media Upload Limits": 448,
+      "Login Page": 448
+    },
+    "loginFormWidth": 448
+  },
+  {
+    "name": "responsive-1024-light",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 436.8125,
+    "sectionWidths": {
+      "Virtual Try-On": 688,
+      "Media Upload Limits": 688,
+      "Login Page": 688
+    },
+    "loginFormWidth": 688
+  },
+  {
+    "name": "responsive-1920-light",
+    "result": "passed",
+    "controlWidths": {
+      "Select default currency": 192,
+      "Select live capture images limit": 192,
+      "Select presentation images limit": 192,
+      "Select presentation videos limit": 192
+    },
+    "headlineWidth": 904.8125,
+    "sectionWidths": {
+      "Virtual Try-On": 1408,
+      "Media Upload Limits": 1408,
+      "Login Page": 1408
+    },
+    "loginFormWidth": 1408
+  },
+  {
+    "name": "immediate-save-payloads-pending-locks-login-draft-retry",
+    "result": "passed"
+  },
+  {
+    "name": "load-failure-refresh-recovery",
+    "result": "passed"
+  },
+  {
+    "name": "backend-denied-store-account-no-form-or-write",
+    "result": "passed"
+  },
+  {
+    "name": "protected-superadmin-write-rejection-feedback",
+    "result": "passed"
+  }
+]

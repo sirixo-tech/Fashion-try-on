@@ -302,7 +302,9 @@ function normalizeAccessRoute(href: string): string {
   const route = href.split("?")[0] ?? href;
   if (
     route === "/app/products/garments" ||
-    route === "/app/products/jewellery"
+    route.startsWith("/app/products/garments/") ||
+    route === "/app/products/jewellery" ||
+    route.startsWith("/app/products/jewellery/")
   ) {
     return "/app/products";
   }

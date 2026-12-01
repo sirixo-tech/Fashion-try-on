@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { SelfxUiProvider } from "@selfx/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,6 +89,9 @@ describe("Store plan selection controls", () => {
     const proceed = await screen.findByRole("button", {
       name: "Continue to PhonePe",
     });
+    expect(screen.getByRole("dialog").getAttribute("data-dialog-size")).toBe(
+      "standard",
+    );
     expect((proceed as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox"));
     await waitFor(() =>
@@ -112,6 +116,39 @@ describe("Store plan selection controls", () => {
       acceptTerms: true,
       clientRequestId: expect.stringMatching(/^[0-9a-f-]{36}$/i),
     });
+  });
+  it("locks purchase terms and dismissal until the pending request finishes", async () => {
+    let finish!: (value: unknown) => void;
+    vi.mocked(selfxApi).mockImplementation(async (_path, init) =>
+      init?.method === "POST"
+        ? new Promise((resolve) => {
+            finish = resolve;
+          })
+        : (fixture() as never),
+    );
+    render(<Harness />);
+    const buy = await screen.findByRole("button", { name: "Buy credits" });
+    await waitFor(() => expect(buy).toHaveProperty("disabled", false));
+    fireEvent.click(buy);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Continue to PhonePe" }),
+    );
+    expect(
+      await within(dialog).findByRole("button", { name: "Processing…" }),
+    ).toHaveProperty("disabled", true);
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toHaveProperty("disabled", true);
+    expect(
+      within(dialog).getByRole("button", { name: "Close" }),
+    ).toHaveProperty("disabled", true);
+    expect(
+      within(dialog).getByRole("checkbox").getAttribute("aria-disabled"),
+    ).toBe("true");
+    finish(fixture());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
   it("keeps trial and view-only users from creating a payment", async () => {
     vi.mocked(selfxApi).mockResolvedValue({ ...fixture(), canManage: false });

@@ -1,0 +1,90 @@
+[
+  {
+    "name": "kiosk-list-light",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "kiosk-pair-light",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "kiosk-editor-light",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-light",
+    "result": "passed"
+  },
+  {
+    "name": "kiosk-list-dark",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "kiosk-pair-dark",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "kiosk-editor-dark",
+    "accessibilityExceptions": [
+      "retained orange/white primary action contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-375-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-390-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-768-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1024-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1920-light",
+    "result": "passed"
+  },
+  {
+    "name": "pair-retry-pending-unpair-repair-state-config-upload-remove-contracts",
+    "result": "passed"
+  },
+  {
+    "name": "access-viewer",
+    "result": "passed"
+  },
+  {
+    "name": "access-configure",
+    "result": "passed"
+  },
+  {
+    "name": "access-platform",
+    "result": "passed"
+  },
+  {
+    "name": "access-no-store",
+    "result": "passed"
+  },
+  {
+    "name": "load-failure-refresh-recovery",
+    "result": "passed"
+  }
+]

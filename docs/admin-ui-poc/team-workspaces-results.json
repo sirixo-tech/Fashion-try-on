@@ -1,0 +1,78 @@
+[
+  {
+    "name": "staff-filters-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "staff-dialog-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "locations-light",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "responsive-1440-light",
+    "result": "passed"
+  },
+  {
+    "name": "staff-filters-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "staff-dialog-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "locations-dark",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "responsive-1440-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-375-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-390-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-768-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1024-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1920-light",
+    "result": "passed"
+  },
+  {
+    "name": "deleted-history-pending-save-recovery-payload-location-refresh",
+    "result": "passed"
+  },
+  {
+    "name": "access-readonly",
+    "result": "passed"
+  },
+  {
+    "name": "access-locked",
+    "result": "passed"
+  },
+  {
+    "name": "access-platform",
+    "result": "passed"
+  }
+]

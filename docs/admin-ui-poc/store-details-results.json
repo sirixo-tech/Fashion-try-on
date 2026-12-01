@@ -1,0 +1,102 @@
+[
+  {
+    "name": "details-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "edit-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "pair-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "configuration-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "create-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-light",
+    "result": "passed"
+  },
+  {
+    "name": "details-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "edit-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "pair-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "configuration-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "create-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "responsive-1440-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-375-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-390-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-768-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1024-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1920-light",
+    "result": "passed"
+  },
+  {
+    "name": "loading-retry-empty-edit-recovery-create-payload",
+    "result": "passed"
+  },
+  {
+    "name": "read-only-actions-hidden",
+    "result": "passed"
+  }
+]

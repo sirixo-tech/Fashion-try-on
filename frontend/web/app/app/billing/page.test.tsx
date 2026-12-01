@@ -131,6 +131,11 @@ describe("Billing usage scope", () => {
   it("shows only the Store's kiosk table without Platform or AI provider comparisons", async () => {
     openPage();
     await screen.findByText("Store A Kiosk");
+    expect(
+      screen
+        .getByRole("heading", { name: "Billing" })
+        .closest("[data-selfx-admin-ui]"),
+    ).toBeTruthy();
     expect(screen.getByText("Your Kiosks")).toBeTruthy();
     expect(screen.queryByText("Top Stores")).toBeNull();
     expect(screen.queryByText("Provider Usage")).toBeNull();

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { toDataURL } from "qrcode";
+import { LoaderCircleIcon } from "lucide-react";
 import {
   Button,
   buttonVariants,
@@ -12,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
 } from "@selfx/ui";
 import { selfxApi, clearApiReadCache } from "@/lib/api";
@@ -210,7 +212,7 @@ export function StorePlanPayments({
     };
   }, [pending?.id, pending?.checkoutUrl]);
   return (
-    <div className="grid gap-3 border-b p-5">
+    <div className="grid gap-3 border-b py-4">
       {controls.error ? (
         <p role="alert" className="text-sm text-destructive">
           {controls.error}
@@ -437,8 +439,13 @@ export function StorePlanAction({
           Store payments are not enabled yet.
         </p>
       ) : null}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!controls.busy) setOpen(next);
+        }}
+      >
+        <DialogContent size="standard" closeDisabled={controls.busy}>
           <DialogHeader>
             <DialogTitle>Choose {plan.name}</DialogTitle>
             <DialogDescription>
@@ -447,32 +454,46 @@ export function StorePlanAction({
                 : `${new Intl.NumberFormat(undefined, { style: "currency", currency: plan.currency }).format(plan.monthlyPriceCents / 100)} one-time for ${plan.includedCredits} non-expiring credits.`}
             </DialogDescription>
           </DialogHeader>
-          <p className="text-sm">
-            Starts after verified payment or acceptance of usage terms.
-            Purchased credits never expire and are used before billable PAYG
-            usage. This pack’s configured features and limits apply after
-            purchase. Credits and usage are shared across this Store’s connected
-            applications. Trial credits are never renewed.
-          </p>
-          <label className="flex items-start gap-2 text-sm">
-            <Checkbox
-              checked={accepted}
-              onCheckedChange={(value) => setAccepted(value === true)}
-            />
-            I accept the displayed charges and start date, including monthly
-            usage bills and pausing overdue usage where applicable.
-          </label>
+          <DialogPanel className="space-y-4">
+            <p className="text-sm">
+              Starts after verified payment or acceptance of usage terms.
+              Purchased credits never expire and are used before billable PAYG
+              usage. This pack’s configured features and limits apply after
+              purchase. Credits and usage are shared across this Store’s
+              connected applications. Trial credits are never renewed.
+            </p>
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox
+                disabled={controls.busy}
+                checked={accepted}
+                onCheckedChange={(value) => setAccepted(value === true)}
+              />
+              I accept the displayed charges and start date, including monthly
+              usage bills and pausing overdue usage where applicable.
+            </label>
+          </DialogPanel>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={controls.busy}
+              onClick={() => setOpen(false)}
+            >
               Cancel
             </Button>
             <Button
+              aria-busy={controls.busy}
               disabled={!accepted || controls.busy}
               onClick={async () => {
                 await controls.choose(plan);
                 setOpen(false);
               }}
             >
+              {controls.busy ? (
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="selfx-dialog-spinner"
+                />
+              ) : null}
               {controls.busy
                 ? "Processing…"
                 : plan.billingMode === "POSTPAID_PAYG"

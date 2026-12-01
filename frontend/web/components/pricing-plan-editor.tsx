@@ -17,10 +17,12 @@ import {
   SaveIcon,
   SettingsIcon,
   SparklesIcon,
+  LoaderCircleIcon,
 } from "lucide-react";
 
 import {
   Badge,
+  AdminUiScope,
   Button,
   Card,
   CardContent,
@@ -324,7 +326,7 @@ export function PricingPlanEditor({
     mode === "edit" && form.code === defaultStarterPlanCode;
 
   async function savePlan() {
-    if (!accessToken || !canManagePricing) {
+    if (!accessToken || !canManagePricing || saving) {
       return;
     }
     const saveForm = editingDefaultStarterPlan
@@ -381,495 +383,556 @@ export function PricingPlanEditor({
   }
 
   if (accessLoading) {
-    return <LoadingState label="Checking pricing access" />;
+    return (
+      <AdminUiScope>
+        <PageContainer>
+          <LoadingState label="Checking pricing access" />
+        </PageContainer>
+      </AdminUiScope>
+    );
   }
 
   if (!canViewPricing) {
     return (
-      <div className="flex min-h-[calc(100dvh-3.75rem)] items-center justify-center p-4">
-        <ErrorState
-          title="Plans are platform-only"
-          description="Only SelfX platform roles can view or manage pricing plans."
-        />
-      </div>
+      <AdminUiScope>
+        <div className="flex min-h-[calc(100dvh-3.75rem)] items-center justify-center p-4">
+          <ErrorState
+            title="Plans are platform-only"
+            description="Only SelfX platform roles can view or manage pricing plans."
+          />
+        </div>
+      </AdminUiScope>
     );
   }
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="Platform"
-        title={title}
-        description={
-          mode === "create"
-            ? "Create a plan once, then assign it manually to Store accounts."
-            : "Update pricing, credits, channels and kiosk rental controls."
-        }
-        status={<Badge variant="secondary">{form.status}</Badge>}
-        actions={
-          <>
-            <Link
-              href="/app/platform/pricing"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <ArrowLeftIcon aria-hidden="true" />
-              Plans
-            </Link>
-            <Button
-              type="button"
-              disabled={saving || !canManagePricing}
-              onClick={() => void savePlan()}
-            >
-              <SaveIcon aria-hidden="true" />
-              {saving ? "Saving..." : "Save changes"}
-            </Button>
-          </>
-        }
-      />
-
-      {error ? (
-        <PageSection>
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            {error}
-          </div>
-        </PageSection>
-      ) : null}
-
-      <PageSection>
-        {loading ? (
-          <LoadingState label="Loading pricing plan" />
-        ) : mode === "edit" && !loadedPlan ? (
-          <ErrorState
-            title="Plan unavailable"
-            description="SelfX could not find that pricing plan."
-            action={{ label: "Back to plans", href: "/app/platform/pricing" }}
-          />
-        ) : (
-          <form
-            className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_22rem]"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void savePlan();
-            }}
-          >
-            <aside className="h-fit rounded-lg border bg-card p-3 lg:sticky lg:top-6">
-              <div className="px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
-                On this page
-              </div>
-              <nav className="grid gap-1">
-                {editorSections.map((section) => {
-                  const active = activeSectionId === section.id;
-                  return (
-                    <a
-                      key={section.id}
-                      href={`#${section.id}`}
-                      aria-current={active ? "true" : undefined}
-                      onClick={() => setActiveSectionId(section.id)}
-                      className={`rounded-md border-l-2 px-3 py-2 text-sm transition-colors ${
-                        active
-                          ? "border-primary bg-primary/10 font-semibold text-primary"
-                          : "border-transparent font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
-                      }`}
-                    >
-                      {section.label}
-                    </a>
-                  );
-                })}
-              </nav>
-            </aside>
-
-            <div className="grid gap-6">
-              <Card id="name" appearance="plain">
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <SectionIcon icon={<CreditCardIcon aria-hidden="true" />} />
-                    <div>
-                      <CardTitle>Name & visibility</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        Choose the public name and availability state for this
-                        plan.
-                      </p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                  <TextField
-                    label="Plan name"
-                    value={form.name}
-                    disabled={!canManagePricing}
-                    placeholder="Shopify Starter"
-                    onChange={(name) =>
-                      setForm((current) => ({ ...current, name }))
-                    }
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="Platform"
+          title={title}
+          description={
+            mode === "create"
+              ? "Create a plan once, then assign it manually to Store accounts."
+              : "Update pricing, credits, channels and kiosk rental controls."
+          }
+          status={<Badge variant="secondary">{form.status}</Badge>}
+          actions={
+            <>
+              <Link
+                href="/app/platform/pricing"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ArrowLeftIcon aria-hidden="true" />
+                Plans
+              </Link>
+              <Button
+                type="button"
+                disabled={saving || !canManagePricing}
+                aria-busy={saving}
+                onClick={() => void savePlan()}
+              >
+                {saving ? (
+                  <LoaderCircleIcon
+                    aria-hidden="true"
+                    className="selfx-dialog-spinner"
                   />
-                  <label className="grid gap-2 text-sm font-medium">
-                    Status
-                    <SelectMenu
-                      ariaLabel="Plan status"
-                      value={form.status}
-                      options={statusOptions}
-                      disabled={!canManagePricing}
-                      onChange={(status) =>
-                        setForm((current) => ({ ...current, status }))
-                      }
-                    />
-                  </label>
-                  {mode === "edit" ? (
-                    <div className="grid gap-3 rounded-md border bg-muted/25 p-3">
+                ) : (
+                  <SaveIcon aria-hidden="true" />
+                )}
+                {saving ? "Saving..." : "Save changes"}
+              </Button>
+            </>
+          }
+        />
+
+        {error ? (
+          <PageSection>
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          </PageSection>
+        ) : null}
+
+        <PageSection>
+          {loading ? (
+            <LoadingState label="Loading pricing plan" />
+          ) : mode === "edit" && !loadedPlan ? (
+            <ErrorState
+              title="Plan unavailable"
+              description="SelfX could not find that pricing plan."
+              action={{ label: "Back to plans", href: "/app/platform/pricing" }}
+            />
+          ) : (
+            <form
+              className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[12rem_minmax(0,1fr)_20rem]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void savePlan();
+              }}
+            >
+              <div className="min-w-0 h-fit border-b pb-4 xl:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-6 2xl:border-b-0 2xl:border-r 2xl:pr-4">
+                <div className="px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  On this page
+                </div>
+                <nav
+                  aria-label="Plan sections"
+                  className="flex flex-wrap gap-1 2xl:grid"
+                >
+                  {editorSections.map((section) => {
+                    const active = activeSectionId === section.id;
+                    return (
+                      <a
+                        key={section.id}
+                        href={`#${section.id}`}
+                        aria-current={active ? "true" : undefined}
+                        onClick={() => setActiveSectionId(section.id)}
+                        className={`rounded-md border-l-2 px-3 py-2 text-sm transition-colors ${
+                          active
+                            ? "border-primary bg-primary/10 font-semibold text-accent-foreground"
+                            : "border-transparent font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+                        }`}
+                      >
+                        {section.label}
+                      </a>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              <div className="grid min-w-0 gap-6">
+                <Card id="name" appearance="plain">
+                  <CardHeader>
+                    <div className="flex items-start gap-3">
+                      <SectionIcon
+                        icon={<CreditCardIcon aria-hidden="true" />}
+                      />
                       <div>
-                        <div className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
-                          Internal details
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          This code was generated when the plan was created and
-                          stays stable for integrations, billing and analytics.
+                        <CardTitle role="heading" aria-level={2}>
+                          Name & visibility
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          Choose the public name and availability state for this
+                          plan.
                         </p>
                       </div>
-                      <ReadOnlyField label="Plan code" value={form.code} />
                     </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-
-              <Card id="pricing" appearance="plain">
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <SectionIcon icon={<CreditCardIcon aria-hidden="true" />} />
-                    <div>
-                      <CardTitle>Pricing</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        Sell a one-time credit pack or bill successful
-                        generations after use.
-                      </p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2 sm:col-span-2">
-                    <label
-                      className="text-sm font-medium"
-                      htmlFor="billing-mode"
-                    >
-                      Billing model
+                  </CardHeader>
+                  <CardContent className="grid gap-4">
+                    <TextField
+                      label="Plan name"
+                      value={form.name}
+                      disabled={!canManagePricing || saving}
+                      placeholder="Shopify Starter"
+                      onChange={(name) =>
+                        setForm((current) => ({ ...current, name }))
+                      }
+                    />
+                    <label className="grid gap-2 text-sm font-medium">
+                      Status
+                      <SelectMenu
+                        ariaLabel="Plan status"
+                        value={form.status}
+                        options={statusOptions}
+                        disabled={!canManagePricing || saving}
+                        onChange={(status) =>
+                          setForm((current) => ({ ...current, status }))
+                        }
+                      />
                     </label>
-                    <SelectMenu
-                      id="billing-mode"
-                      ariaLabel="Billing model"
-                      value={form.billingMode}
-                      disabled={!canManagePricing || mode === "edit"}
-                      options={[
-                        {
-                          value: "CREDIT_LIMITED",
-                          label: "One-time credit pack",
-                        },
-                        {
-                          value: "POSTPAID_PAYG",
-                          label: "Pay as you go (postpaid)",
-                        },
-                      ]}
-                      onChange={(value) =>
+                    {mode === "edit" ? (
+                      <div className="grid gap-3 rounded-md border bg-muted/25 p-3">
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                            Internal details
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            This code was generated when the plan was created
+                            and stays stable for integrations, billing and
+                            analytics.
+                          </p>
+                        </div>
+                        <ReadOnlyField label="Plan code" value={form.code} />
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+
+                <Card id="pricing" appearance="plain">
+                  <CardHeader>
+                    <div className="flex items-start gap-3">
+                      <SectionIcon
+                        icon={<CreditCardIcon aria-hidden="true" />}
+                      />
+                      <div>
+                        <CardTitle role="heading" aria-level={2}>
+                          Pricing
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          Sell a one-time credit pack or bill successful
+                          generations after use.
+                        </p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2 sm:col-span-2">
+                      <label
+                        className="text-sm font-medium"
+                        htmlFor="billing-mode"
+                      >
+                        Billing model
+                      </label>
+                      <SelectMenu
+                        id="billing-mode"
+                        ariaLabel="Billing model"
+                        value={form.billingMode}
+                        disabled={
+                          !canManagePricing || saving || mode === "edit"
+                        }
+                        options={[
+                          {
+                            value: "CREDIT_LIMITED",
+                            label: "One-time credit pack",
+                          },
+                          {
+                            value: "POSTPAID_PAYG",
+                            label: "Pay as you go (postpaid)",
+                          },
+                        ]}
+                        onChange={(value) =>
+                          setForm((current) => ({
+                            ...current,
+                            billingMode: value as PlanFormState["billingMode"],
+                          }))
+                        }
+                      />
+                    </div>
+                    {form.billingMode === "POSTPAID_PAYG" ? (
+                      <>
+                        <NumberField
+                          label="Price per credit"
+                          value={form.creditUnitPrice}
+                          disabled={!canManagePricing || saving}
+                          onChange={(creditUnitPrice) =>
+                            setForm((current) => ({
+                              ...current,
+                              creditUnitPrice,
+                            }))
+                          }
+                        />
+                        <p className="text-sm text-muted-foreground sm:col-span-2">
+                          One successful generation uses one credit. No advance
+                          purchase or credit limit. Monthly cycles follow
+                          activation in UTC. Rate changes apply from the next
+                          cycle.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <NumberField
+                          label="Credit pack price"
+                          value={form.monthlyPrice}
+                          disabled={
+                            !canManagePricing ||
+                            saving ||
+                            editingDefaultStarterPlan
+                          }
+                          onChange={(monthlyPrice) =>
+                            setForm((current) => ({ ...current, monthlyPrice }))
+                          }
+                        />
+                        <NumberField
+                          label="Extra credit price"
+                          value={form.extraCreditPrice}
+                          disabled={
+                            !canManagePricing ||
+                            saving ||
+                            editingDefaultStarterPlan
+                          }
+                          placeholder="Optional"
+                          onChange={(extraCreditPrice) =>
+                            setForm((current) => ({
+                              ...current,
+                              extraCreditPrice,
+                            }))
+                          }
+                        />
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card id="credits" appearance="plain">
+                  <CardHeader>
+                    <div className="flex items-start gap-3">
+                      <SectionIcon icon={<SparklesIcon aria-hidden="true" />} />
+                      <div>
+                        <CardTitle role="heading" aria-level={2}>
+                          Credits
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          Control non-expiring Try-On credits, free trial
+                          credits and store location allowances.
+                        </p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="grid gap-4 sm:grid-cols-2">
+                    {form.billingMode === "POSTPAID_PAYG" ? (
+                      <p className="text-sm text-muted-foreground sm:col-span-2">
+                        Unlimited usage, billed after successful generation.
+                        Included and trial credit allowances do not apply.
+                      </p>
+                    ) : (
+                      <>
+                        <NumberField
+                          label="Included credits"
+                          value={form.includedCredits}
+                          step="1"
+                          disabled={!canManagePricing || saving}
+                          onChange={(includedCredits) =>
+                            setForm((current) => ({
+                              ...current,
+                              includedCredits,
+                            }))
+                          }
+                        />
+                        <NumberField
+                          label="Trial credits"
+                          value={form.trialCredits}
+                          step="1"
+                          disabled={!canManagePricing || saving}
+                          onChange={(trialCredits) =>
+                            setForm((current) => ({ ...current, trialCredits }))
+                          }
+                        />
+                      </>
+                    )}
+                    <NumberField
+                      label="Store locations"
+                      value={form.storeLocationLimit}
+                      step="1"
+                      disabled={
+                        !canManagePricing || saving || editingDefaultStarterPlan
+                      }
+                      placeholder="Blank means custom"
+                      onChange={(storeLocationLimit) =>
                         setForm((current) => ({
                           ...current,
-                          billingMode: value as PlanFormState["billingMode"],
+                          storeLocationLimit,
                         }))
                       }
                     />
-                  </div>
-                  {form.billingMode === "POSTPAID_PAYG" ? (
-                    <>
-                      <NumberField
-                        label="Price per credit"
-                        value={form.creditUnitPrice}
-                        disabled={!canManagePricing}
-                        onChange={(creditUnitPrice) =>
-                          setForm((current) => ({
-                            ...current,
-                            creditUnitPrice,
-                          }))
-                        }
-                      />
-                      <p className="text-sm text-muted-foreground sm:col-span-2">
-                        One successful generation uses one credit. No advance
-                        purchase or credit limit. Monthly cycles follow
-                        activation in UTC. Rate changes apply from the next
-                        cycle.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <NumberField
-                        label="Credit pack price"
-                        value={form.monthlyPrice}
-                        disabled={
-                          !canManagePricing || editingDefaultStarterPlan
-                        }
-                        onChange={(monthlyPrice) =>
-                          setForm((current) => ({ ...current, monthlyPrice }))
-                        }
-                      />
-                      <NumberField
-                        label="Extra credit price"
-                        value={form.extraCreditPrice}
-                        disabled={
-                          !canManagePricing || editingDefaultStarterPlan
-                        }
-                        placeholder="Optional"
-                        onChange={(extraCreditPrice) =>
-                          setForm((current) => ({
-                            ...current,
-                            extraCreditPrice,
-                          }))
-                        }
-                      />
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
 
-              <Card id="credits" appearance="plain">
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <SectionIcon icon={<SparklesIcon aria-hidden="true" />} />
-                    <div>
-                      <CardTitle>Credits</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        Control non-expiring Try-On credits, free trial credits
-                        and store location allowances.
-                      </p>
+                <Card id="channels" appearance="plain">
+                  <CardHeader>
+                    <div className="flex items-start gap-3">
+                      <SectionIcon icon={<SettingsIcon aria-hidden="true" />} />
+                      <div>
+                        <CardTitle role="heading" aria-level={2}>
+                          Channels
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          Decide where this plan can be offered or manually
+                          assigned.
+                        </p>
+                      </div>
                     </div>
+                  </CardHeader>
+                  <CardContent>
+                    <ChannelPicker
+                      value={form.channels}
+                      disabled={!canManagePricing || saving}
+                      onChange={(channels) =>
+                        setForm((current) => ({ ...current, channels }))
+                      }
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card id="features" appearance="plain">
+                  <CardHeader>
+                    <div className="flex items-start gap-3">
+                      <SectionIcon icon={<SparklesIcon aria-hidden="true" />} />
+                      <div>
+                        <CardTitle role="heading" aria-level={2}>
+                          Features
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          Assign the real SelfX capabilities included in this
+                          plan. These labels appear as customer-facing plan
+                          bullets.
+                        </p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <FeaturePicker
+                      features={features.filter((feature) => feature.active)}
+                      value={form.featureKeys}
+                      disabled={!canManagePricing || saving}
+                      onChange={(featureKeys) =>
+                        setForm((current) => ({ ...current, featureKeys }))
+                      }
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card id="kiosks" appearance="plain">
+                  <CardHeader>
+                    <div className="flex items-start gap-3">
+                      <SectionIcon icon={<MonitorIcon aria-hidden="true" />} />
+                      <div>
+                        <CardTitle role="heading" aria-level={2}>
+                          Kiosks
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          Add kiosk rental pricing and device limits for kiosk
+                          plans.
+                        </p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="grid gap-4 sm:grid-cols-2">
+                    <NumberField
+                      label="Kiosk monthly rent"
+                      value={form.kioskMonthlyRent}
+                      disabled={
+                        !canManagePricing || saving || editingDefaultStarterPlan
+                      }
+                      placeholder="Optional"
+                      onChange={(kioskMonthlyRent) =>
+                        setForm((current) => ({ ...current, kioskMonthlyRent }))
+                      }
+                    />
+                    <NumberField
+                      label="Kiosk device limit"
+                      value={form.kioskDeviceLimit}
+                      step="1"
+                      disabled={!canManagePricing || saving}
+                      placeholder="Blank means unlimited"
+                      onChange={(kioskDeviceLimit) =>
+                        setForm((current) => ({ ...current, kioskDeviceLimit }))
+                      }
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="min-w-0 h-fit rounded-lg border bg-card xl:sticky xl:top-6">
+                <div className="border-b p-4">
+                  <div className="text-xs font-bold uppercase opacity-80">
+                    Preview
                   </div>
-                </CardHeader>
-                <CardContent className="grid gap-4 sm:grid-cols-2">
-                  {form.billingMode === "POSTPAID_PAYG" ? (
-                    <p className="text-sm text-muted-foreground sm:col-span-2">
-                      Unlimited usage, billed after successful generation.
-                      Included and trial credit allowances do not apply.
-                    </p>
-                  ) : (
-                    <>
-                      <NumberField
-                        label="Included credits"
-                        value={form.includedCredits}
-                        step="1"
-                        disabled={!canManagePricing}
-                        onChange={(includedCredits) =>
-                          setForm((current) => ({
-                            ...current,
-                            includedCredits,
-                          }))
-                        }
-                      />
-                      <NumberField
-                        label="Trial credits"
-                        value={form.trialCredits}
-                        step="1"
-                        disabled={!canManagePricing}
-                        onChange={(trialCredits) =>
-                          setForm((current) => ({ ...current, trialCredits }))
-                        }
-                      />
-                    </>
-                  )}
-                  <NumberField
+                  <div className="mt-2 break-words text-xl font-semibold">
+                    {previewTitle}
+                  </div>
+                  <div className="mt-2">
+                    <Badge variant="secondary">{form.status}</Badge>
+                  </div>
+                </div>
+                <div className="grid gap-4 p-4">
+                  <PreviewMetric
+                    label={
+                      form.billingMode === "POSTPAID_PAYG"
+                        ? "Per credit · postpaid"
+                        : "One-time pack"
+                    }
+                    value={moneyInputLabel(
+                      form.billingMode === "POSTPAID_PAYG"
+                        ? form.creditUnitPrice
+                        : form.monthlyPrice,
+                      form.currency,
+                    )}
+                  />
+                  <PreviewMetric
+                    label="Credits"
+                    value={
+                      form.billingMode === "POSTPAID_PAYG"
+                        ? "No limit"
+                        : `${numberInputLabel(form.includedCredits)} credits`
+                    }
+                  />
+                  <PreviewMetric
+                    label="Trial"
+                    value={
+                      form.billingMode === "POSTPAID_PAYG"
+                        ? "Not applicable"
+                        : `${numberInputLabel(form.trialCredits)} credits`
+                    }
+                  />
+                  <PreviewMetric
                     label="Store locations"
-                    value={form.storeLocationLimit}
-                    step="1"
-                    disabled={!canManagePricing || editingDefaultStarterPlan}
-                    placeholder="Blank means custom"
-                    onChange={(storeLocationLimit) =>
-                      setForm((current) => ({
-                        ...current,
-                        storeLocationLimit,
-                      }))
-                    }
+                    value={locationLimitInputLabel(form.storeLocationLimit)}
                   />
-                </CardContent>
-              </Card>
-
-              <Card id="channels" appearance="plain">
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <SectionIcon icon={<SettingsIcon aria-hidden="true" />} />
-                    <div>
-                      <CardTitle>Channels</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        Decide where this plan can be offered or manually
-                        assigned.
-                      </p>
+                  <div className="border-t pt-3">
+                    <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                      Channels
+                    </div>
+                    <div className="mt-1 text-sm font-medium">
+                      {channelSummary}
                     </div>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <ChannelPicker
-                    value={form.channels}
-                    disabled={!canManagePricing}
-                    onChange={(channels) =>
-                      setForm((current) => ({ ...current, channels }))
-                    }
-                  />
-                </CardContent>
-              </Card>
-
-              <Card id="features" appearance="plain">
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <SectionIcon icon={<SparklesIcon aria-hidden="true" />} />
-                    <div>
-                      <CardTitle>Features</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        Assign the real SelfX capabilities included in this
-                        plan. These labels appear as customer-facing plan
-                        bullets.
-                      </p>
+                  <div className="border-t pt-3">
+                    <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                      Features
                     </div>
+                    {selectedFeatures.length === 0 ? (
+                      <div className="mt-1 text-sm text-muted-foreground">
+                        No features selected.
+                      </div>
+                    ) : (
+                      <ul className="mt-2 grid gap-2 text-sm">
+                        {selectedFeatures.slice(0, 6).map((feature) => (
+                          <li
+                            key={feature.key}
+                            className="flex items-start gap-2"
+                          >
+                            <CheckCircle2Icon
+                              size={16}
+                              aria-hidden="true"
+                              className="mt-0.5 shrink-0 text-emerald-600"
+                            />
+                            <span>{feature.displayName}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {selectedFeatures.length > 6 ? (
+                      <div className="mt-2 text-xs font-medium text-accent-foreground">
+                        +{selectedFeatures.length - 6} more
+                      </div>
+                    ) : null}
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <FeaturePicker
-                    features={features.filter((feature) => feature.active)}
-                    value={form.featureKeys}
-                    disabled={!canManagePricing}
-                    onChange={(featureKeys) =>
-                      setForm((current) => ({ ...current, featureKeys }))
-                    }
-                  />
-                </CardContent>
-              </Card>
-
-              <Card id="kiosks" appearance="plain">
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <SectionIcon icon={<MonitorIcon aria-hidden="true" />} />
-                    <div>
-                      <CardTitle>Kiosks</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        Add kiosk rental pricing and device limits for kiosk
-                        plans.
-                      </p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="grid gap-4 sm:grid-cols-2">
-                  <NumberField
-                    label="Kiosk monthly rent"
-                    value={form.kioskMonthlyRent}
-                    disabled={!canManagePricing || editingDefaultStarterPlan}
-                    placeholder="Optional"
-                    onChange={(kioskMonthlyRent) =>
-                      setForm((current) => ({ ...current, kioskMonthlyRent }))
-                    }
-                  />
-                  <NumberField
-                    label="Kiosk device limit"
-                    value={form.kioskDeviceLimit}
-                    step="1"
-                    disabled={!canManagePricing}
-                    placeholder="Blank means unlimited"
-                    onChange={(kioskDeviceLimit) =>
-                      setForm((current) => ({ ...current, kioskDeviceLimit }))
-                    }
-                  />
-                </CardContent>
-              </Card>
-            </div>
-
-            <aside className="h-fit rounded-lg border bg-card lg:sticky lg:top-6">
-              <div className="border-b bg-primary p-4 text-primary-foreground">
-                <div className="text-xs font-bold uppercase opacity-80">
-                  Preview
-                </div>
-                <div className="mt-2 text-xl font-semibold">{previewTitle}</div>
-                <div className="mt-2">
-                  <Badge variant="secondary">{form.status}</Badge>
+                  <Button
+                    type="submit"
+                    disabled={saving || !canManagePricing}
+                    aria-busy={saving}
+                    className="w-full"
+                  >
+                    {saving ? (
+                      <LoaderCircleIcon
+                        aria-hidden="true"
+                        className="selfx-dialog-spinner"
+                      />
+                    ) : (
+                      <SaveIcon aria-hidden="true" />
+                    )}
+                    {saving ? "Saving..." : "Save changes"}
+                  </Button>
                 </div>
               </div>
-              <div className="grid gap-4 p-4">
-                <PreviewMetric
-                  label={
-                    form.billingMode === "POSTPAID_PAYG"
-                      ? "Per credit · postpaid"
-                      : "One-time pack"
-                  }
-                  value={moneyInputLabel(
-                    form.billingMode === "POSTPAID_PAYG"
-                      ? form.creditUnitPrice
-                      : form.monthlyPrice,
-                    form.currency,
-                  )}
-                />
-                <PreviewMetric
-                  label="Credits"
-                  value={
-                    form.billingMode === "POSTPAID_PAYG"
-                      ? "No limit"
-                      : `${numberInputLabel(form.includedCredits)} credits`
-                  }
-                />
-                <PreviewMetric
-                  label="Trial"
-                  value={
-                    form.billingMode === "POSTPAID_PAYG"
-                      ? "Not applicable"
-                      : `${numberInputLabel(form.trialCredits)} credits`
-                  }
-                />
-                <PreviewMetric
-                  label="Store locations"
-                  value={locationLimitInputLabel(form.storeLocationLimit)}
-                />
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                    Channels
-                  </div>
-                  <div className="mt-1 text-sm font-medium">
-                    {channelSummary}
-                  </div>
-                </div>
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                    Features
-                  </div>
-                  {selectedFeatures.length === 0 ? (
-                    <div className="mt-1 text-sm text-muted-foreground">
-                      No features selected.
-                    </div>
-                  ) : (
-                    <ul className="mt-2 grid gap-2 text-sm">
-                      {selectedFeatures.slice(0, 6).map((feature) => (
-                        <li
-                          key={feature.key}
-                          className="flex items-start gap-2"
-                        >
-                          <CheckCircle2Icon
-                            size={16}
-                            aria-hidden="true"
-                            className="mt-0.5 shrink-0 text-emerald-600"
-                          />
-                          <span>{feature.displayName}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {selectedFeatures.length > 6 ? (
-                    <div className="mt-2 text-xs font-medium text-primary">
-                      +{selectedFeatures.length - 6} more
-                    </div>
-                  ) : null}
-                </div>
-                <Button
-                  type="submit"
-                  disabled={saving || !canManagePricing}
-                  className="w-full"
-                >
-                  <SaveIcon aria-hidden="true" />
-                  {saving ? "Saving..." : "Save changes"}
-                </Button>
-              </div>
-            </aside>
-          </form>
-        )}
-      </PageSection>
-    </PageContainer>
+            </form>
+          )}
+        </PageSection>
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
@@ -1038,7 +1101,7 @@ function FeaturePicker({
               </h3>
               <button
                 type="button"
-                className="text-xs font-medium text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="text-xs font-medium text-accent-foreground underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={disabled}
                 onClick={() => {
                   onChange(

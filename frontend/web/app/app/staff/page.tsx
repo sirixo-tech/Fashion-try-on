@@ -2,26 +2,29 @@
 import { RegionalDateTime } from "@/lib/regional-settings";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   CreditCardIcon,
+  SlidersHorizontalIcon,
+  LoaderCircleIcon,
   PencilIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
-  StoreIcon,
-  UserCogIcon,
+  SearchIcon,
   UserPlusIcon,
-  UsersIcon,
 } from "lucide-react";
 
 import {
   Badge,
+  AdminUiScope,
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   Input,
   Label,
@@ -29,8 +32,6 @@ import {
   PageHeader,
   PageSection,
   SelectMenu,
-  StatCard,
-  StatGrid,
   StatusBadge,
   Table,
   TableBody,
@@ -92,6 +93,11 @@ export default function StaffPage() {
   const [storeUsers, setStoreUsers] = useState<StoreUser[]>([]);
   const [deletingUser, setDeletingUser] = useState<StoreUser | null>(null);
   const [deletedFilter, setDeletedFilter] = useState("active");
+  const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
   const [storeRoles, setStoreRoles] = useState<StoreRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -342,268 +348,362 @@ export default function StaffPage() {
   const suspendedCount = visibleUsers.filter(
     (user) => user.status === "SUSPENDED",
   ).length;
+  const availableRoles = scope === "platform" ? platformRoles : storeRoles;
+  const activeFilterCount =
+    Number(statusFilter !== "all") +
+    Number(Boolean(roleFilter)) +
+    Number(scope === "store" && deletedFilter !== "active");
+  function matchesStaff(user: PlatformUser | StoreUser) {
+    const roles = "platformRoles" in user ? user.platformRoles : user.roles;
+    return (
+      (!query.trim() ||
+        `${user.displayName ?? ""} ${user.email}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())) &&
+      (statusFilter === "all" || user.status === statusFilter) &&
+      (!roleFilter || roles.some((role) => role.id === roleFilter))
+    );
+  }
+  const filteredPlatformUsers = platformUsers.filter(matchesStaff);
+  const filteredStoreUsers = storeUsers.filter(matchesStaff);
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="People"
-        title="Staff"
-        description="Platform staff and Store staff stay separated by SelfX RBAC scope."
-        status={
-          <Badge variant="secondary">
-            {scope === "platform" ? "Platform" : selectedStoreName}
-          </Badge>
-        }
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void loadStaff()}>
-              <RefreshCwIcon aria-hidden="true" />
-              Refresh
-            </Button>
-            {scope === "platform" ? (
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="People"
+          title="Staff"
+          description="Manage staff accounts, assigned roles and access."
+          status={
+            <Badge variant="secondary">
+              {scope === "platform" ? "Platform" : selectedStoreName}
+            </Badge>
+          }
+          actions={
+            <div className="flex flex-wrap gap-2">
               <Button
-                disabled={!canManagePlatformUsers}
-                onClick={() => setPlatformDialogUser("new")}
+                variant="outline"
+                disabled={loading || Boolean(pendingMemberId)}
+                onClick={() => void loadStaff()}
               >
-                <UserPlusIcon aria-hidden="true" />
-                Add Platform User
+                <RefreshCwIcon aria-hidden="true" />
+                Refresh
               </Button>
-            ) : (
-              <Button
-                disabled={!storeId || !canInviteSelectedStoreStaff}
-                onClick={() => setStoreDialogUser("new")}
-              >
-                <UserPlusIcon aria-hidden="true" />
-                Add Store Staff
-              </Button>
-            )}
-          </div>
-        }
-      />
+              {scope === "platform" ? (
+                <Button
+                  disabled={!canManagePlatformUsers || Boolean(pendingMemberId)}
+                  onClick={() => setPlatformDialogUser("new")}
+                >
+                  <UserPlusIcon aria-hidden="true" />
+                  Add Platform User
+                </Button>
+              ) : (
+                <Button
+                  disabled={
+                    !storeId ||
+                    !canInviteSelectedStoreStaff ||
+                    Boolean(pendingMemberId)
+                  }
+                  onClick={() => setStoreDialogUser("new")}
+                >
+                  <UserPlusIcon aria-hidden="true" />
+                  Add Store Staff
+                </Button>
+              )}
+            </div>
+          }
+        />
 
-      <PageSection>
-        <div className="grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-[14rem_minmax(0,22rem)_1fr]">
-          <label className="grid gap-2 text-sm font-medium">
-            Scope
-            <SelectMenu
-              ariaLabel="Staff scope"
-              value={scope}
-              options={[
-                {
-                  value: "store",
-                  label: "Store Staff",
-                  disabled:
-                    storeOptions.length === 0 && !canViewStoreStaffGlobally,
-                },
-                {
-                  value: "platform",
-                  label: "Platform Staff",
-                  disabled: !canViewPlatformUsers,
-                },
-              ]}
-              className="h-10"
-              onChange={setScope}
-            />
-          </label>
-          {canViewStoreStaffGlobally ? (
+        <PageSection>
+          <div className="flex flex-wrap items-end gap-4 border-b pb-5">
             <label className="grid gap-2 text-sm font-medium">
-              Store
+              Scope
               <SelectMenu
-                ariaLabel="Store"
-                value={storeId}
-                disabled={scope !== "store" || storeOptions.length === 0}
+                ariaLabel="Staff scope"
+                disabled={Boolean(pendingMemberId)}
+                value={scope}
                 options={[
-                  { value: "", label: "Select Store" },
-                  ...storeOptions.map((store) => ({
-                    value: store.id,
-                    label: store.name,
-                  })),
+                  {
+                    value: "store",
+                    label: "Store Staff",
+                    disabled:
+                      storeOptions.length === 0 && !canViewStoreStaffGlobally,
+                  },
+                  {
+                    value: "platform",
+                    label: "Platform Staff",
+                    disabled: !canViewPlatformUsers,
+                  },
                 ]}
                 className="h-10"
-                onChange={setStoreId}
+                onChange={(next) => {
+                  setScope(next);
+                  setRoleFilter("");
+                }}
               />
             </label>
-          ) : (
-            <div className="grid gap-2 text-sm font-medium">
-              SelfX account
-              <div className="flex h-10 items-center rounded-md border bg-muted/25 px-3 text-sm font-normal">
-                {selectedStoreName}
+            {scope === "store" && canViewStoreStaffGlobally ? (
+              <label className="grid gap-2 text-sm font-medium">
+                Store
+                <SelectMenu
+                  ariaLabel="Store"
+                  value={storeId}
+                  disabled={
+                    Boolean(pendingMemberId) || storeOptions.length === 0
+                  }
+                  options={[
+                    { value: "", label: "Select Store" },
+                    ...storeOptions.map((store) => ({
+                      value: store.id,
+                      label: store.name,
+                    })),
+                  ]}
+                  className="h-10"
+                  onChange={(next) => {
+                    setStoreId(next);
+                    setRoleFilter("");
+                  }}
+                />
+              </label>
+            ) : scope === "store" ? (
+              <div className="grid gap-2 text-sm font-medium">
+                SelfX account
+                <div className="flex h-10 items-center rounded-md border bg-muted/25 px-3 text-sm font-normal">
+                  {selectedStoreName}
+                </div>
               </div>
-            </div>
-          )}
-          <div className="flex items-end text-sm text-muted-foreground">
-            {scope === "platform"
-              ? "SelfX Platform roles do not create merchant Store access."
-              : "Store roles apply only inside the selected Store."}
-          </div>
-        </div>
-      </PageSection>
-
-      {error ? <AccessError message={error} /> : null}
-
-      {showStoreTeamLocked ? (
-        <LockedStoreTeamNotice />
-      ) : (
-        <>
-          <PageSection>
-            {scope === "store" ? (
-              <SelectMenu
-                ariaLabel="Store deleted users filter"
-                value={deletedFilter}
-                onChange={setDeletedFilter}
-                options={[
-                  { value: "active", label: "Current users" },
-                  { value: "only", label: "Deleted users" },
-                  { value: "all", label: "All users" },
-                ]}
-              />
             ) : null}
-            <StatGrid>
-              <StatCard
-                label="Total Staff"
-                value={displayNumber(visibleUsers.length)}
-                secondaryValue={
-                  scope === "platform" ? "Platform users" : "Store memberships"
-                }
-                icon={<UsersIcon size={18} aria-hidden="true" />}
-              />
-              <StatCard
-                label="Active"
-                value={displayNumber(activeCount)}
-                secondaryValue="Ready for assigned access"
-                icon={<UserCogIcon size={18} aria-hidden="true" />}
-              />
-              <StatCard
-                label="Suspended"
-                value={displayNumber(suspendedCount)}
-                secondaryValue="Access currently disabled"
-                icon={<ShieldAlertIcon size={18} aria-hidden="true" />}
-              />
-              <StatCard
-                label="Roles"
-                value={displayNumber(
-                  scope === "platform"
-                    ? platformRoles.length
-                    : storeRoles.length,
-                )}
-                secondaryValue={
-                  scope === "platform"
-                    ? "Platform role registry"
-                    : "Store roles"
-                }
-                icon={<StoreIcon size={18} aria-hidden="true" />}
-              />
-            </StatGrid>
-          </PageSection>
+            <div className="flex items-end text-sm text-muted-foreground">
+              {scope === "platform"
+                ? "SelfX Platform roles do not create merchant Store access."
+                : "Store roles apply only inside the selected Store."}
+            </div>
+          </div>
+        </PageSection>
 
-          <PageSection>
-            {scope === "platform" ? (
-              <PlatformStaffTable
-                loading={loading}
-                users={platformUsers}
-                canManage={canManagePlatformUsers}
-                onEdit={setPlatformDialogUser}
-              />
-            ) : (
-              <StoreStaffTable
-                loading={loading}
-                users={storeUsers}
-                canAssignRoles={
-                  canAssignSelectedStoreRoles && storeRoles.length > 0
-                }
-                canUpdateStatus={canUpdateSelectedStoreStaff}
-                onEdit={setStoreDialogUser}
-                onDelete={setDeletingUser}
-                onStatus={(user, status) =>
-                  void updateStoreStatus(user, status)
-                }
-              />
-            )}
-          </PageSection>
-        </>
-      )}
+        {error ? <AccessError message={error} /> : null}
 
-      {deletingUser && accessToken ? (
-        <UserDeleteDialog
-          name={deletingUser.displayName || deletingUser.email}
-          email={deletingUser.email}
-          description="Remove this user's access to this Store and retain their name and email marked as deleted. Access to other Stores or the Platform will be preserved."
-          onClose={() => setDeletingUser(null)}
-          onDelete={async (confirmEmail) => {
-            await deleteStoreUser(
-              accessToken,
-              storeId,
-              deletingUser,
-              confirmEmail,
-            );
+        {showStoreTeamLocked ? (
+          <LockedStoreTeamNotice />
+        ) : (
+          <>
+            <PageSection>
+              <div className="flex w-full flex-wrap items-end gap-3">
+                <label className="relative min-w-0 flex-1 basis-64">
+                  <span className="sr-only">Search staff</span>
+                  <SearchIcon
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    className="pl-9"
+                    placeholder="Search name or email"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </label>
+                <Button
+                  variant="outline"
+                  aria-expanded={filtersOpen}
+                  aria-controls="staff-filters"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  <SlidersHorizontalIcon aria-hidden="true" />
+                  Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+                </Button>
+                {query || activeFilterCount ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setQuery("");
+                      setStatusFilter("all");
+                      setRoleFilter("");
+                      setDeletedFilter("active");
+                    }}
+                  >
+                    Clear
+                  </Button>
+                ) : null}
+              </div>
+              {filtersOpen ? (
+                <div
+                  id="staff-filters"
+                  className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  <label className="grid gap-2 text-sm font-medium">
+                    Role
+                    <SelectMenu
+                      ariaLabel="Staff role"
+                      value={roleFilter}
+                      onChange={setRoleFilter}
+                      options={[
+                        { value: "", label: "All roles" },
+                        ...availableRoles.map((role) => ({
+                          value: role.id,
+                          label: role.name,
+                        })),
+                      ]}
+                    />
+                  </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Status
+                    <SelectMenu
+                      ariaLabel="Staff status"
+                      value={statusFilter}
+                      onChange={setStatusFilter}
+                      options={[
+                        { value: "all", label: "All statuses" },
+                        ...Array.from(
+                          new Set(visibleUsers.map((user) => user.status)),
+                        )
+                          .sort()
+                          .map((status) => ({
+                            value: status,
+                            label:
+                              status.charAt(0) +
+                              status
+                                .slice(1)
+                                .toLowerCase()
+                                .replaceAll("_", " "),
+                          })),
+                      ]}
+                    />
+                  </label>
+                  {scope === "store" ? (
+                    <label className="grid gap-2 text-sm font-medium">
+                      Accounts
+                      <SelectMenu
+                        ariaLabel="Store deleted users filter"
+                        value={deletedFilter}
+                        onChange={setDeletedFilter}
+                        options={[
+                          { value: "active", label: "Current users" },
+                          { value: "only", label: "Deleted users" },
+                          { value: "all", label: "All users" },
+                        ]}
+                      />
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
+              <p role="status" className="mt-4 text-sm text-muted-foreground">
+                {loading
+                  ? "Loading staff…"
+                  : `${displayNumber(visibleUsers.length)} staff · ${displayNumber(activeCount)} active · ${displayNumber(suspendedCount)} suspended · ${displayNumber(availableRoles.length)} roles`}
+              </p>
+            </PageSection>
+
+            <PageSection>
+              {scope === "platform" ? (
+                <PlatformStaffTable
+                  loading={loading}
+                  users={filteredPlatformUsers}
+                  canManage={canManagePlatformUsers}
+                  onEdit={setPlatformDialogUser}
+                />
+              ) : (
+                <StoreStaffTable
+                  loading={loading}
+                  users={filteredStoreUsers}
+                  pendingMemberId={pendingMemberId}
+                  canAssignRoles={
+                    canAssignSelectedStoreRoles && storeRoles.length > 0
+                  }
+                  canUpdateStatus={canUpdateSelectedStoreStaff}
+                  onEdit={setStoreDialogUser}
+                  onDelete={setDeletingUser}
+                  onStatus={(user, status) =>
+                    void updateStoreStatus(user, status)
+                  }
+                />
+              )}
+            </PageSection>
+          </>
+        )}
+
+        {deletingUser && accessToken ? (
+          <UserDeleteDialog
+            name={deletingUser.displayName || deletingUser.email}
+            email={deletingUser.email}
+            description="Remove this user's access to this Store and retain their name and email marked as deleted. Access to other Stores or the Platform will be preserved."
+            onClose={() => setDeletingUser(null)}
+            onDelete={async (confirmEmail) => {
+              await deleteStoreUser(
+                accessToken,
+                storeId,
+                deletingUser,
+                confirmEmail,
+              );
+              await loadStaff();
+            }}
+          />
+        ) : null}
+        <PlatformUserDialog
+          user={platformDialogUser}
+          roles={platformRoles}
+          onOpenChange={(open) => {
+            if (!open) {
+              setPlatformDialogUser(null);
+            }
+          }}
+          onSubmit={async (input) => {
+            if (!accessToken) {
+              return;
+            }
+            if (platformDialogUser === "new") {
+              await addPlatformUser(accessToken, input);
+            } else if (platformDialogUser) {
+              await replacePlatformUserRoles(
+                accessToken,
+                platformDialogUser.id,
+                input.roleIds,
+              );
+            }
+            setPlatformDialogUser(null);
             await loadStaff();
           }}
         />
-      ) : null}
-      <PlatformUserDialog
-        user={platformDialogUser}
-        roles={platformRoles}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPlatformDialogUser(null);
-          }
-        }}
-        onSubmit={async (input) => {
-          if (!accessToken) {
-            return;
-          }
-          if (platformDialogUser === "new") {
-            await addPlatformUser(accessToken, input);
-          } else if (platformDialogUser) {
-            await replacePlatformUserRoles(
-              accessToken,
-              platformDialogUser.id,
-              input.roleIds,
-            );
-          }
-          setPlatformDialogUser(null);
-          await loadStaff();
-        }}
-      />
 
-      <StoreUserDialog
-        user={storeDialogUser}
-        roles={storeRoles}
-        canAssignRoles={canAssignSelectedStoreRoles && storeRoles.length > 0}
-        onOpenChange={(open) => {
-          if (!open) {
+        <StoreUserDialog
+          user={storeDialogUser}
+          roles={storeRoles}
+          canAssignRoles={canAssignSelectedStoreRoles && storeRoles.length > 0}
+          onOpenChange={(open) => {
+            if (!open) {
+              setStoreDialogUser(null);
+            }
+          }}
+          onSubmit={async (input) => {
+            if (!accessToken || !storeId) {
+              return;
+            }
+            if (storeDialogUser === "new") {
+              await addStoreUser(accessToken, storeId, input);
+            } else if (storeDialogUser) {
+              await replaceStoreUserRoles(
+                accessToken,
+                storeId,
+                storeDialogUser.membershipId,
+                input.roleIds,
+              );
+            }
             setStoreDialogUser(null);
-          }
-        }}
-        onSubmit={async (input) => {
-          if (!accessToken || !storeId) {
-            return;
-          }
-          if (storeDialogUser === "new") {
-            await addStoreUser(accessToken, storeId, input);
-          } else if (storeDialogUser) {
-            await replaceStoreUserRoles(
-              accessToken,
-              storeId,
-              storeDialogUser.membershipId,
-              input.roleIds,
-            );
-          }
-          setStoreDialogUser(null);
-          await loadStaff();
-        }}
-      />
-    </PageContainer>
+            await loadStaff();
+          }}
+        />
+      </PageContainer>
+    </AdminUiScope>
   );
 
   async function updateStoreStatus(
     user: StoreUser,
     status: "ACTIVE" | "SUSPENDED",
   ) {
-    if (!accessToken || !storeId) {
+    if (!accessToken || !storeId || pendingMemberId) {
       return;
     }
     setError(null);
+    setPendingMemberId(user.membershipId);
     try {
       const updated = await updateStoreUserStatus(
         accessToken,
@@ -618,6 +718,8 @@ export default function StaffPage() {
       );
     } catch (caught) {
       setError(messageFor(caught));
+    } finally {
+      setPendingMemberId(null);
     }
   }
 }
@@ -634,11 +736,8 @@ function PlatformStaffTable({
   onEdit: (user: PlatformUser) => void;
 }) {
   return (
-    <TableContainer
-      title="Platform Staff"
-      description="SelfX staff/admin access is global and separate from Store memberships."
-    >
-      <Table>
+    <TableContainer>
+      <Table aria-label="Platform staff">
         <TableHeader>
           <TableRow>
             <TableHead>User</TableHead>
@@ -698,6 +797,7 @@ function PlatformStaffTable({
 function StoreStaffTable({
   loading,
   users,
+  pendingMemberId,
   canAssignRoles,
   canUpdateStatus,
   onEdit,
@@ -706,6 +806,7 @@ function StoreStaffTable({
 }: {
   loading: boolean;
   users: StoreUser[];
+  pendingMemberId: string | null;
   canAssignRoles: boolean;
   canUpdateStatus: boolean;
   onEdit: (user: StoreUser) => void;
@@ -713,11 +814,8 @@ function StoreStaffTable({
   onDelete: (user: StoreUser) => void;
 }) {
   return (
-    <TableContainer
-      title="Store Staff"
-      description="Store staff are listed only from the selected Store tenant."
-    >
-      <Table>
+    <TableContainer>
+      <Table aria-label="Store staff">
         <TableHeader>
           <TableRow>
             <TableHead>User</TableHead>
@@ -758,7 +856,11 @@ function StoreStaffTable({
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={!canAssignRoles || Boolean(user.deletedAt)}
+                      disabled={
+                        !canAssignRoles ||
+                        Boolean(user.deletedAt) ||
+                        Boolean(pendingMemberId)
+                      }
                       onClick={() => onEdit(user)}
                     >
                       <PencilIcon aria-hidden="true" />
@@ -768,19 +870,33 @@ function StoreStaffTable({
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={!canUpdateStatus || Boolean(user.deletedAt)}
+                        disabled={
+                          !canUpdateStatus ||
+                          Boolean(user.deletedAt) ||
+                          Boolean(pendingMemberId)
+                        }
+                        aria-busy={pendingMemberId === user.membershipId}
                         onClick={() => onStatus(user, "ACTIVE")}
                       >
-                        Reactivate
+                        {pendingMemberId === user.membershipId
+                          ? "Updating…"
+                          : "Reactivate"}
                       </Button>
                     ) : (
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={!canUpdateStatus || Boolean(user.deletedAt)}
+                        disabled={
+                          !canUpdateStatus ||
+                          Boolean(user.deletedAt) ||
+                          Boolean(pendingMemberId)
+                        }
+                        aria-busy={pendingMemberId === user.membershipId}
                         onClick={() => onStatus(user, "SUSPENDED")}
                       >
-                        Suspend
+                        {pendingMemberId === user.membershipId
+                          ? "Updating…"
+                          : "Suspend"}
                       </Button>
                     )}
                     {canUpdateStatus &&
@@ -791,6 +907,7 @@ function StoreStaffTable({
                       <Button
                         variant="destructive"
                         size="sm"
+                        disabled={Boolean(pendingMemberId)}
                         onClick={() => onDelete(user)}
                       >
                         Delete
@@ -840,6 +957,7 @@ function PlatformUserDialog({
   }, [open, user]);
 
   async function save() {
+    if (saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -852,8 +970,13 @@ function PlatformUserDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!saving) onOpenChange(next);
+      }}
+    >
+      <DialogContent size="standard" closeDisabled={saving}>
         <DialogHeader>
           <DialogTitle>
             {user === "new" ? "Add Platform User" : "Edit Platform Roles"}
@@ -862,25 +985,39 @@ function PlatformUserDialog({
             Platform roles grant SelfX-wide administration permissions.
           </DialogDescription>
         </DialogHeader>
-        <RoleDialogBody
-          email={email}
-          emailDisabled={user !== "new"}
-          roles={roles}
-          selectedRoles={selectedRoles}
-          roleSummary={(role) => `${role.permissionsCount} permissions`}
-          error={error}
-          onEmail={setEmail}
-          onToggle={(roleId) => setRoleIds(toggleId(roleIds, roleId))}
-        />
+        <DialogPanel>
+          <RoleDialogBody
+            disabled={saving}
+            email={email}
+            emailDisabled={user !== "new"}
+            roles={roles}
+            selectedRoles={selectedRoles}
+            roleSummary={(role) => `${role.permissionsCount} permissions`}
+            error={error}
+            onEmail={setEmail}
+            onToggle={(roleId) => setRoleIds(toggleId(roleIds, roleId))}
+          />
+        </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
+            aria-busy={saving}
             disabled={saving || !email.trim()}
             onClick={() => void save()}
           >
-            Save
+            {saving ? (
+              <LoaderCircleIcon
+                className="selfx-dialog-spinner"
+                aria-hidden="true"
+              />
+            ) : null}
+            {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -923,6 +1060,7 @@ function StoreUserDialog({
   }, [open, user]);
 
   async function save() {
+    if (saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -935,8 +1073,13 @@ function StoreUserDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!saving) onOpenChange(next);
+      }}
+    >
+      <DialogContent size="standard" closeDisabled={saving}>
         <DialogHeader>
           <DialogTitle>
             {user === "new" ? "Add Store Staff" : "Edit Store Roles"}
@@ -945,28 +1088,42 @@ function StoreUserDialog({
             Store roles grant access only within this Store.
           </DialogDescription>
         </DialogHeader>
-        <RoleDialogBody
-          email={email}
-          emailDisabled={user !== "new"}
-          roles={canAssignRoles ? roles : []}
-          selectedRoles={selectedRoles}
-          roleSummary={(role) => role.description ?? "Store role"}
-          error={error}
-          emptyRoles="Role selection is unavailable; new users will receive the default Staff role when allowed."
-          onEmail={setEmail}
-          onToggle={(roleId) => setRoleIds(toggleId(roleIds, roleId))}
-        />
+        <DialogPanel>
+          <RoleDialogBody
+            disabled={saving}
+            email={email}
+            emailDisabled={user !== "new"}
+            roles={canAssignRoles ? roles : []}
+            selectedRoles={selectedRoles}
+            roleSummary={(role) => role.description ?? "Store role"}
+            error={error}
+            emptyRoles="Role selection is unavailable; new users will receive the default Staff role when allowed."
+            onEmail={setEmail}
+            onToggle={(roleId) => setRoleIds(toggleId(roleIds, roleId))}
+          />
+        </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
+            aria-busy={saving}
             disabled={
               saving || !email.trim() || (user !== "new" && !canAssignRoles)
             }
             onClick={() => void save()}
           >
-            Save
+            {saving ? (
+              <LoaderCircleIcon
+                className="selfx-dialog-spinner"
+                aria-hidden="true"
+              />
+            ) : null}
+            {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -975,6 +1132,7 @@ function StoreUserDialog({
 }
 
 function RoleDialogBody<Role extends { id: string; name: string }>({
+  disabled,
   email,
   emailDisabled,
   roles,
@@ -985,6 +1143,7 @@ function RoleDialogBody<Role extends { id: string; name: string }>({
   onEmail,
   onToggle,
 }: {
+  disabled: boolean;
   email: string;
   emailDisabled: boolean;
   roles: Role[];
@@ -995,44 +1154,55 @@ function RoleDialogBody<Role extends { id: string; name: string }>({
   onEmail: (value: string) => void;
   onToggle: (roleId: string) => void;
 }) {
+  const emailId = useId();
   return (
     <div className="space-y-4">
       {error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
           {error}
         </div>
       ) : null}
       <div className="grid gap-2 text-sm">
-        <Label>Email</Label>
+        <Label htmlFor={emailId}>Email</Label>
         <Input
+          id={emailId}
           value={email}
-          disabled={emailDisabled}
+          disabled={emailDisabled || disabled}
           placeholder="user@example.com"
           onChange={(event) => onEmail(event.target.value)}
         />
       </div>
-      <div className="space-y-2 rounded-lg border p-3">
+      <fieldset className="min-w-0 space-y-3 border-t pt-4" disabled={disabled}>
+        <legend className="text-sm font-medium">Access roles</legend>
         {roles.length === 0 ? (
           <p className="text-sm text-muted-foreground">{emptyRoles}</p>
         ) : (
           roles.map((role) => (
-            <label key={role.id} className="flex items-start gap-3 text-sm">
-              <input
-                type="checkbox"
+            <div key={role.id} className="flex items-start gap-3 text-sm">
+              <Checkbox
+                id={`${emailId}-${role.id}`}
+                aria-describedby={`${emailId}-${role.id}-description`}
+                disabled={disabled}
                 className="mt-1"
                 checked={selectedRoles.has(role.id)}
-                onChange={() => onToggle(role.id)}
+                onCheckedChange={() => onToggle(role.id)}
               />
-              <span>
-                <span className="font-medium">{role.name}</span>
-                <span className="block text-xs text-muted-foreground">
+              <div>
+                <Label htmlFor={`${emailId}-${role.id}`}>{role.name}</Label>
+                <p
+                  id={`${emailId}-${role.id}-description`}
+                  className="text-xs text-muted-foreground"
+                >
                   {roleSummary(role)}
-                </span>
-              </span>
-            </label>
+                </p>
+              </div>
+            </div>
           ))
         )}
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -1040,7 +1210,10 @@ function RoleDialogBody<Role extends { id: string; name: string }>({
 function AccessError({ message }: { message: string }) {
   return (
     <PageSection>
-      <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+      <div
+        role="alert"
+        className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+      >
         <ShieldAlertIcon size={18} aria-hidden="true" />
         {message}
       </div>

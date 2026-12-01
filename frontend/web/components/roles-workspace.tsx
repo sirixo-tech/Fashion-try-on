@@ -3,12 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   AlertDescription,
+  AdminUiScope,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   Checkbox,
   Input,
   Label,
@@ -132,133 +129,136 @@ export function RolesWorkspace() {
       : [];
   const busy = loading || saving;
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="User Management"
-        title="Roles"
-        description="Define application-wide role permissions. Store role changes apply to everyone assigned that role across all Stores."
-        actions={
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => {
-              setNotice("");
-              setRevision((v) => v + 1);
-            }}
-          >
-            Refresh roles
-          </Button>
-        }
-      />
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      <PageSection>
-        {loading ? (
-          <p>Loading role access…</p>
-        ) : (
-          <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
-            <Card>
-              <CardHeader>
-                <CardTitle role="heading" aria-level={2}>
-                  Role Registry
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {context?.canViewPlatform
-                    ? "Shared role definitions and assigned users."
-                    : "Shared role definitions."}
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {roles.map((role) => (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    key={selectionKey(role)}
-                    disabled={saving}
-                    aria-pressed={
-                      !!selected &&
-                      selectionKey(selected) === selectionKey(role)
-                    }
-                    aria-controls="role-permissions"
-                    className={`h-auto w-full flex-col items-start gap-2 whitespace-normal border-2 p-3 text-left ${selected && selectionKey(selected) === selectionKey(role) ? "border-primary! bg-primary/5 ring-1 ring-primary/20" : "border-border bg-card"}`}
-                    onClick={() => {
-                      setRoleKey(selectionKey(role));
-                      setNotice("");
-                      setError("");
-                    }}
-                  >
-                    <span className="font-medium">{role.name}</span>
-                    <span className="flex flex-wrap gap-2">
-                      <Badge variant="outline">
-                        {role.scope === "platform" ? "Platform" : "Store"}
-                      </Badge>
-                      {role.protected && (
-                        <Badge variant="outline">Protected</Badge>
-                      )}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {role.permissions.length} permissions
-                      {role.assignedUsersCount !== null &&
-                        ` · ${role.assignedUsersCount} assigned users`}
-                    </span>
-                  </Button>
-                ))}
-              </CardContent>
-            </Card>
-            {selected && (
-              <RolePermissionsEditor
-                key={`${selectionKey(selected)}:${selected.updatedAt}`}
-                role={selected}
-                permissions={permissions}
-                canEdit={canEdit}
-                assignable={assignable}
-                required={required}
-                busy={busy}
-                storeScope={storeScope}
-                onSave={async (codes) => {
-                  if (!token || !canEdit || saving) return;
-                  setSaving(true);
-                  setError("");
-                  setNotice("");
-                  try {
-                    if (storeScope)
-                      await replaceGlobalStoreRolePermissions(
-                        token,
-                        selected.systemCode!,
-                        codes,
-                        selected.updatedAt,
-                      );
-                    else
-                      await replacePlatformRolePermissions(
-                        token,
-                        selected.id,
-                        codes,
-                        selected.updatedAt,
-                      );
-                    setNotice(
-                      `${selected.name} permissions saved${storeScope ? " across all Stores" : " for all assigned users"}.`,
-                    );
-                    setRevision((v) => v + 1);
-                    window.dispatchEvent(
-                      new Event("selfx:permissions-changed"),
-                    );
-                  } catch (caught) {
-                    setError(message(caught));
-                    throw caught;
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-              />
-            )}
-          </div>
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="User Management"
+          title="Roles"
+          description="Define application-wide role permissions. Store role changes apply to everyone assigned that role across all Stores."
+          actions={
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setNotice("");
+                setRevision((v) => v + 1);
+              }}
+            >
+              Refresh roles
+            </Button>
+          }
+        />
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
-      </PageSection>
-    </PageContainer>
+        {notice && <p role="status">{notice}</p>}
+        <PageSection>
+          {loading ? (
+            <p>Loading role access…</p>
+          ) : (
+            <div className="selfx-roles-workspace grid min-w-0 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+              <aside
+                aria-label="Role registry"
+                className="selfx-role-registry min-w-0 space-y-4"
+              >
+                <div className="space-y-1">
+                  <h2 className="text-base font-semibold">Role Registry</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {context?.canViewPlatform
+                      ? "Shared role definitions and assigned users."
+                      : "Shared role definitions."}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {roles.map((role) => (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      key={selectionKey(role)}
+                      disabled={saving}
+                      aria-pressed={
+                        !!selected &&
+                        selectionKey(selected) === selectionKey(role)
+                      }
+                      aria-controls="role-permissions"
+                      className={`h-auto w-full flex-col items-start gap-2 whitespace-normal border-2 p-3 text-left ${selected && selectionKey(selected) === selectionKey(role) ? "border-primary! bg-primary/5 ring-1 ring-primary/20" : "border-border bg-card"}`}
+                      onClick={() => {
+                        setRoleKey(selectionKey(role));
+                        setNotice("");
+                        setError("");
+                      }}
+                    >
+                      <span className="font-medium">{role.name}</span>
+                      <span className="flex flex-wrap gap-2">
+                        <Badge variant="outline">
+                          {role.scope === "platform" ? "Platform" : "Store"}
+                        </Badge>
+                        {role.protected && (
+                          <Badge variant="outline">Protected</Badge>
+                        )}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {role.permissions.length} permissions
+                        {role.assignedUsersCount !== null &&
+                          ` · ${role.assignedUsersCount} assigned users`}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              </aside>
+              {selected && (
+                <RolePermissionsEditor
+                  key={`${selectionKey(selected)}:${selected.updatedAt}`}
+                  role={selected}
+                  permissions={permissions}
+                  canEdit={canEdit}
+                  assignable={assignable}
+                  required={required}
+                  busy={busy}
+                  storeScope={storeScope}
+                  onSave={async (codes) => {
+                    if (!token || !canEdit || saving) return;
+                    setSaving(true);
+                    setError("");
+                    setNotice("");
+                    try {
+                      if (storeScope)
+                        await replaceGlobalStoreRolePermissions(
+                          token,
+                          selected.systemCode!,
+                          codes,
+                          selected.updatedAt,
+                        );
+                      else
+                        await replacePlatformRolePermissions(
+                          token,
+                          selected.id,
+                          codes,
+                          selected.updatedAt,
+                        );
+                      setNotice(
+                        `${selected.name} permissions saved${storeScope ? " across all Stores" : " for all assigned users"}.`,
+                      );
+                      setRevision((v) => v + 1);
+                      window.dispatchEvent(
+                        new Event("selfx:permissions-changed"),
+                      );
+                    } catch (caught) {
+                      setError(message(caught));
+                      throw caught;
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                />
+              )}
+            </div>
+          )}
+        </PageSection>
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
@@ -389,15 +389,15 @@ function RolePermissionsEditor({
     });
   }
   return (
-    <Card
+    <section
       id="role-permissions"
-      appearance="plain"
+      className="selfx-role-editor min-w-0 space-y-5"
       aria-labelledby="role-permissions-title"
     >
-      <CardHeader>
-        <CardTitle id="role-permissions-title" role="heading" aria-level={2}>
+      <div className="space-y-2 border-b pb-5">
+        <h2 id="role-permissions-title" className="text-lg font-semibold">
           {role.name} permissions
-        </CardTitle>
+        </h2>
         <p className="text-sm text-muted-foreground">{role.description}</p>
         {!role.protected && (
           <p className="text-sm">
@@ -413,8 +413,8 @@ function RolePermissionsEditor({
               : "Read-only: this role requires a higher level of role management authority."}
           </p>
         )}
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </div>
+      <div className="space-y-5">
         <Input
           aria-label="Search permissions"
           placeholder="Search permissions"
@@ -463,13 +463,17 @@ function RolePermissionsEditor({
           <p>No permissions match this search.</p>
         )}
         {permissionGroups.map((group) => (
-          <section key={group.name} className="space-y-3 rounded-lg border p-4">
+          <section
+            key={group.name}
+            className="space-y-3 border-b pb-5"
+            aria-label={`${group.name} permissions`}
+          >
             <h3 className="font-medium">{group.name}</h3>
             <div className="grid gap-3 md:grid-cols-2">
               {group.view.length > 0 && (
-                <div className="flex gap-3 rounded-lg border p-3 text-sm">
+                <div className="flex gap-3 py-2 text-sm">
                   <Checkbox
-                    id={`permission-${role.id}-${group.name}-view`}
+                    id={`permission-${role.id}-${encodeURIComponent(group.name)}-view`}
                     checked={group.view.some((permission) =>
                       codes.includes(permission.code),
                     )}
@@ -485,10 +489,11 @@ function RolePermissionsEditor({
                   />
                   <span className="min-w-0">
                     <Label
-                      htmlFor={`permission-${role.id}-${group.name}-view`}
+                      htmlFor={`permission-${role.id}-${encodeURIComponent(group.name)}-view`}
                       className="block font-medium leading-normal"
                     >
                       View
+                      <span className="sr-only"> {group.name}</span>
                     </Label>
                     <span className="block text-xs text-muted-foreground">
                       View this section and its records.
@@ -497,9 +502,9 @@ function RolePermissionsEditor({
                 </div>
               )}
               {group.manage.length > 0 && (
-                <div className="flex gap-3 rounded-lg border p-3 text-sm">
+                <div className="flex gap-3 py-2 text-sm">
                   <Checkbox
-                    id={`permission-${role.id}-${group.name}-manage`}
+                    id={`permission-${role.id}-${encodeURIComponent(group.name)}-manage`}
                     checked={group.manage.every((permission) =>
                       codes.includes(permission.code),
                     )}
@@ -515,10 +520,11 @@ function RolePermissionsEditor({
                   />
                   <span className="min-w-0">
                     <Label
-                      htmlFor={`permission-${role.id}-${group.name}-manage`}
+                      htmlFor={`permission-${role.id}-${encodeURIComponent(group.name)}-manage`}
                       className="block font-medium leading-normal"
                     >
                       Manage
+                      <span className="sr-only"> {group.name}</span>
                     </Label>
                     <span className="block text-xs text-muted-foreground">
                       View this section and manage its available actions.
@@ -541,10 +547,7 @@ function RolePermissionsEditor({
             <h3 className="font-medium">Sensitive actions and capabilities</h3>
             <div className="grid gap-3 md:grid-cols-2">
               {sensitivePermissions.map((permission) => (
-                <div
-                  key={permission.code}
-                  className="flex gap-3 rounded-lg border p-3 text-sm"
-                >
+                <div key={permission.code} className="flex gap-3 py-2 text-sm">
                   <Checkbox
                     id={`permission-${role.id}-${permission.code}`}
                     checked={codes.includes(permission.code)}
@@ -583,7 +586,7 @@ function RolePermissionsEditor({
           </section>
         )}
         {canEdit && (
-          <div className="flex justify-end">
+          <div className="selfx-role-actions flex justify-end border-t pt-4">
             <Button
               disabled={busy || saving || !dirty}
               onClick={async () => {
@@ -601,8 +604,8 @@ function RolePermissionsEditor({
             </Button>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 function message(caught: unknown) {

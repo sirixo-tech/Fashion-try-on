@@ -1,0 +1,14 @@
+# Products and catalog UI refinement
+
+Continue the approved coss/admin modernization inline. No agents, branches, commits, deployment, dependencies or backend/database/environment changes.
+
+1. Verify the existing catalog/editor/stock suites and relevant product UI requirements. Add regression checks for scoped search, preview accessibility, compact pending confirmations and wide scrolling stock dialogs.
+2. Modernize only authenticated product UI: `store-products-catalog.tsx`, `store-product-editor.tsx`, `product-stock-dialog.tsx` and access/loading states in `app/app/products/page.tsx`. Reuse existing public `@selfx/ui` components. Keep one status filter and full-width search, remove duplicate headings, and group imported-product bulk actions in an existing menu.
+3. Add a small product-specific image preview component shared by catalog/editor. Preserve image uploads/validation/object URL cleanup and exact product/stock payloads. Keep imported commerce products externally managed and permission revocation behavior intact. Retain stock rows as meaningful groups; use compact confirmations and wide stock tables with visible actions.
+4. Verify focused regression tests, types, lint, isolated production build and synthetic local Playwright light/dark/responsive flows without screenshots. Cover native versus imported products, view-only access, image preview/upload, creation/editing, stock and bulk confirmation controls. Report changed/new files and limits.
+
+Exclude public storefronts, mobile/Flutter kiosk, integration implementations, settings and billing. Shared product controls used by Settings must not change globally. Existing pending migration stages remain intact.
+
+Verification finding: the existing `normalizeAccessRoute` maps only the Garments/Jewellery list URLs, so the shell incorrectly denies nested Add/Edit paths to an authorized merchant. Extend those two product route families to inherit the same catalog permission rule; retain active-Store, explicit resource permission and Platform-account denial. Four parameterized navigation regression cases fail before the fix and cover allowed/denied forms after it. Include `lib/navigation-access.ts` and its existing tests in this stage; no backend authorization changes.
+
+Completed 2026-11-30. Product baseline: 28 passing tests. Five UI assertions reproduced missing behavior; four navigation cases reproduced the existing Add/Edit denial. Final focused run: 57 passed across five suites. Types, focused lint, isolated production build (67 pages), seven responsive/theme browser profiles, synthetic image uploads/Create/Edit/stock/bulk recovery and seven scoped axe scans verified. Retained orange/white primary-button contrast is the only axe exception. See `docs/admin-ui-poc/product-catalog.md` and `product-catalog-results.json` for file mapping, reproduction and limits. No screenshots, live mutations, new dependencies or deployment.

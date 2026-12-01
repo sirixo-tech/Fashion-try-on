@@ -15,6 +15,7 @@ import {
   CreditCardIcon,
   GlobeIcon,
   ImageIcon,
+  LoaderCircleIcon,
   MailIcon,
   MapPinIcon,
   MonitorIcon,
@@ -31,14 +32,18 @@ import {
 
 import {
   Button,
+  AdminUiScope,
   ConfirmDialog,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   Input,
+  ErrorState,
+  LoadingState,
   PageContainer,
   PageHeader,
   PageSection,
@@ -211,500 +216,565 @@ export default function StoreDashboardPage() {
     !storeTryOnSettings?.platformGarmentPreviewEnabled ||
     !storeTryOnSettings.storeHasGarmentPreviewPermission;
 
-  return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="Store Dashboard"
-        title={store?.name ?? "Store"}
-        description={
-          store
-            ? location || "Store operations and kiosk runtime settings."
-            : "Store operations and kiosk runtime settings."
-        }
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button render={<Link href="/app/stores" />} variant="outline">
-              <ArrowLeftIcon aria-hidden="true" />
-              Stores
-            </Button>
-            <Button variant="outline" onClick={() => void load()}>
-              <RefreshCwIcon aria-hidden="true" />
-              Refresh
-            </Button>
-            {resourcePermissions.includes("stores.view") ? (
-              <Button
-                render={<Link href={`/app/stores/${storeId}/products`} />}
-                variant="outline"
-              >
-                <PackageIcon aria-hidden="true" />
-                Products
+  if (!store || store.id !== storeId) {
+    return (
+      <AdminUiScope>
+        <PageContainer width="wide">
+          <PageHeader
+            title="Store"
+            actions={
+              <Button render={<Link href="/app/stores" />} variant="outline">
+                <ArrowLeftIcon aria-hidden="true" />
+                Stores
               </Button>
-            ) : null}
-            <Button
-              render={<Link href={`/app/stores/${storeId}/shopping`} />}
-              variant="outline"
-            >
-              Orders &amp; Tax
-            </Button>
-            {canViewPayments && (
-              <Button
-                render={<Link href={`/app/stores/${storeId}/payments`} />}
-                variant="outline"
-              >
-                Payments
-              </Button>
-            )}
-            {canPairKiosks ? (
-              <Button
-                onClick={() => setPairOpen(true)}
-                disabled={!store || !canPairKiosks}
-              >
-                <PlusIcon aria-hidden="true" />
-                Pair Kiosk
-              </Button>
-            ) : null}
-          </div>
-        }
-        status={
-          store ? (
-            <StatusBadge status={store.status} label={store.status} />
-          ) : null
-        }
-      />
-
-      {error ? (
-        <PageSection>
-          <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            <ShieldAlertIcon size={18} aria-hidden="true" />
-            {error}
-          </div>
-        </PageSection>
-      ) : null}
-
-      <PageSection>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          {can("kiosks.view") ? (
-            <>
-              <MetricCard
-                label="Total Kiosks"
-                value={store?.totalKiosks ?? 0}
-                icon={<MonitorIcon size={18} aria-hidden="true" />}
-                caption="Paired devices"
-              />
-              <MetricCard
-                label="Active Kiosks"
-                value={store?.activeKiosks ?? 0}
-                icon={<ActivityIcon size={18} aria-hidden="true" />}
-                caption={`${activeKioskShare}% fleet active`}
-              />
-              <MetricCard
-                label="Last Activity"
-                value={formatDate(store?.lastActivityAt ?? null)}
-                icon={<Clock3Icon size={18} aria-hidden="true" />}
-                caption="Most recent kiosk signal"
-              />
-            </>
-          ) : null}
-          <MetricCard
-            label="Try-On Credits"
-            value={postpaid?.billableCredits ?? availableCredits ?? 0}
-            icon={<CoinsIcon size={18} aria-hidden="true" />}
-            caption={
-              postpaid
-                ? "Successful credits this cycle · no limit"
-                : creditStatusCaption(creditHealth, currentPricingPlan?.name)
             }
           />
-          {can("kiosks.configure") ? (
-            <MetricCard
-              label="Configuration"
-              value={kiosks.length}
-              icon={<SettingsIcon size={18} aria-hidden="true" />}
-              caption="Kiosks ready to manage"
+          {loading ? (
+            <LoadingState label="Loading Store details" />
+          ) : (
+            <ErrorState
+              title="Store details unavailable"
+              description={error ?? "This Store could not be loaded."}
+              action={{ label: "Retry", onClick: () => void load() }}
             />
-          ) : null}
-        </div>
-      </PageSection>
+          )}
+        </PageContainer>
+      </AdminUiScope>
+    );
+  }
 
-      <PageSection>
-        {postpaid ? (
-          <PostpaidBillingSummary summary={postpaid} />
-        ) : (
-          <div className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-start gap-3">
-              <div className="rounded-lg border bg-muted/35 p-2 text-primary">
-                <CreditCardIcon size={18} aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold">Plan usage</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Store-wide credits are shared by Shopify, kiosks and public
-                  Try-On channels.
-                </p>
-              </div>
+  return (
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="Store Dashboard"
+          title={store?.name ?? "Store"}
+          description={
+            store
+              ? location || "Store operations and kiosk runtime settings."
+              : "Store operations and kiosk runtime settings."
+          }
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Button render={<Link href="/app/stores" />} variant="outline">
+                <ArrowLeftIcon aria-hidden="true" />
+                Stores
+              </Button>
+              <Button
+                variant="outline"
+                disabled={loading}
+                onClick={() => void load()}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                Refresh
+              </Button>
+              {resourcePermissions.includes("stores.view") ? (
+                <Button
+                  render={<Link href={`/app/stores/${storeId}/products`} />}
+                  variant="outline"
+                >
+                  <PackageIcon aria-hidden="true" />
+                  Products
+                </Button>
+              ) : null}
+              <Button
+                render={<Link href={`/app/stores/${storeId}/shopping`} />}
+                variant="outline"
+              >
+                Orders &amp; Tax
+              </Button>
+              {canViewPayments && (
+                <Button
+                  render={<Link href={`/app/stores/${storeId}/payments`} />}
+                  variant="outline"
+                >
+                  Payments
+                </Button>
+              )}
+              {canPairKiosks ? (
+                <Button
+                  onClick={() => setPairOpen(true)}
+                  disabled={!store || !canPairKiosks}
+                >
+                  <PlusIcon aria-hidden="true" />
+                  Pair Kiosk
+                </Button>
+              ) : null}
             </div>
+          }
+          status={
+            store ? (
+              <StatusBadge status={store.status} label={store.status} />
+            ) : null
+          }
+        />
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <PlanInfoTile
-                label="Current plan"
-                value={currentPricingPlan?.name ?? "Trial"}
-                caption={
-                  <>
-                    Period ends{" "}
-                    {formatDate(
-                      store?.subscription?.subscription?.currentPeriodEnd ??
-                        null,
-                    )}
-                  </>
-                }
-              />
-              <PlanInfoTile
-                label="Total allocation"
-                value={totalCredits == null ? "-" : String(totalCredits)}
-                caption="Credits granted to this Store"
-              />
-              <PlanInfoTile
-                label="Consumed"
-                value={consumedCredits == null ? "-" : String(consumedCredits)}
-                caption="Try-On credits used"
-              />
-              <PlanInfoTile
-                label="Remaining"
-                value={
-                  availableCredits == null ? "-" : String(availableCredits)
-                }
-                caption="Available across all channels"
-              />
+        {error ? (
+          <PageSection>
+            <div
+              role="alert"
+              className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              <ShieldAlertIcon size={18} aria-hidden="true" />
+              {error}
             </div>
+          </PageSection>
+        ) : null}
+        {loading ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Refreshing Store details…
+          </p>
+        ) : null}
 
-            {totalCredits != null ? (
-              <div className="mt-5 rounded-lg border bg-muted/20 p-4">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-medium">Credit consumption</span>
-                  <span className="text-muted-foreground">
-                    {consumedCredits} of {totalCredits} used, {availableCredits}{" "}
-                    remaining
-                  </span>
+        <PageSection>
+          <div className="selfx-store-metrics grid grid-cols-2 gap-4 xl:grid-cols-5">
+            {can("kiosks.view") ? (
+              <>
+                <MetricCard
+                  label="Total Kiosks"
+                  value={store?.totalKiosks ?? 0}
+                  icon={<MonitorIcon size={18} aria-hidden="true" />}
+                  caption="Paired devices"
+                />
+                <MetricCard
+                  label="Active Kiosks"
+                  value={store?.activeKiosks ?? 0}
+                  icon={<ActivityIcon size={18} aria-hidden="true" />}
+                  caption={`${activeKioskShare}% fleet active`}
+                />
+                <MetricCard
+                  label="Last Activity"
+                  value={
+                    <span className="text-sm font-medium">
+                      {formatDate(store?.lastActivityAt ?? null)}
+                    </span>
+                  }
+                  icon={<Clock3Icon size={18} aria-hidden="true" />}
+                  caption="Most recent kiosk signal"
+                />
+              </>
+            ) : null}
+            <MetricCard
+              label="Try-On Credits"
+              value={postpaid?.billableCredits ?? availableCredits ?? 0}
+              icon={<CoinsIcon size={18} aria-hidden="true" />}
+              caption={
+                postpaid
+                  ? "Successful credits this cycle · no limit"
+                  : creditStatusCaption(creditHealth, currentPricingPlan?.name)
+              }
+            />
+            {can("kiosks.configure") ? (
+              <MetricCard
+                label="Configuration"
+                value={kiosks.length}
+                icon={<SettingsIcon size={18} aria-hidden="true" />}
+                caption="Kiosks ready to manage"
+              />
+            ) : null}
+          </div>
+        </PageSection>
+
+        <PageSection>
+          {postpaid ? (
+            <PostpaidBillingSummary summary={postpaid} />
+          ) : (
+            <div className="selfx-store-plan border-y py-5">
+              <div className="flex items-start gap-3">
+                <div className="rounded-lg border bg-muted/35 p-2 text-primary">
+                  <CreditCardIcon size={18} aria-hidden="true" />
                 </div>
-                <Progress
-                  value={creditUsagePercent}
-                  tone={creditHealth === "EMPTY" ? "danger" : "default"}
-                  aria-label="Credit consumption"
+                <div>
+                  <h2 className="text-lg font-semibold">Plan usage</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Store-wide credits are shared by Shopify, kiosks and public
+                    Try-On channels.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <PlanInfoTile
+                  label="Current plan"
+                  value={currentPricingPlan?.name ?? "Trial"}
+                  caption={
+                    <>
+                      Period ends{" "}
+                      {formatDate(
+                        store?.subscription?.subscription?.currentPeriodEnd ??
+                          null,
+                      )}
+                    </>
+                  }
+                />
+                <PlanInfoTile
+                  label="Total allocation"
+                  value={totalCredits == null ? "-" : String(totalCredits)}
+                  caption="Credits granted to this Store"
+                />
+                <PlanInfoTile
+                  label="Consumed"
+                  value={
+                    consumedCredits == null ? "-" : String(consumedCredits)
+                  }
+                  caption="Try-On credits used"
+                />
+                <PlanInfoTile
+                  label="Remaining"
+                  value={
+                    availableCredits == null ? "-" : String(availableCredits)
+                  }
+                  caption="Available across all channels"
                 />
               </div>
-            ) : null}
 
-            <CreditStatusNotice health={creditHealth} />
-          </div>
-        )}
-      </PageSection>
+              {totalCredits != null ? (
+                <div className="mt-5 border-t pt-4">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="font-medium">Credit consumption</span>
+                    <span className="text-muted-foreground">
+                      {consumedCredits} of {totalCredits} used,{" "}
+                      {availableCredits} remaining
+                    </span>
+                  </div>
+                  <Progress
+                    value={creditUsagePercent}
+                    tone={creditHealth === "EMPTY" ? "danger" : "default"}
+                    aria-label="Credit consumption"
+                  />
+                </div>
+              ) : null}
 
-      {store?.id === storeId && accessToken && canViewUsage ? (
-        <StoreTryOnUsage
-          key={storeId}
-          accessToken={accessToken}
-          storeId={storeId}
-          currentPeriodStart={
-            store.subscription?.subscription?.currentPeriodStart
-          }
-          currentPeriodEnd={store.subscription?.subscription?.currentPeriodEnd}
-        />
-      ) : null}
+              <CreditStatusNotice health={creditHealth} />
+            </div>
+          )}
+        </PageSection>
 
-      <PageSection>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.55fr)]">
-          {can("kiosks.view") ? (
-            <TableContainer
-              title="Store Kiosks"
-              description="Kiosks assigned to this Store. Configuration remains attached to each kiosk device."
-            >
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Device</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Platform</TableHead>
-                    <TableHead>Config</TableHead>
-                    <TableHead>Last Seen</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
+        {store?.id === storeId && accessToken && canViewUsage ? (
+          <StoreTryOnUsage
+            key={storeId}
+            accessToken={accessToken}
+            storeId={storeId}
+            currentPeriodStart={
+              store.subscription?.subscription?.currentPeriodStart
+            }
+            currentPeriodEnd={
+              store.subscription?.subscription?.currentPeriodEnd
+            }
+          />
+        ) : null}
+
+        <PageSection>
+          <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.55fr)]">
+            {can("kiosks.view") ? (
+              <TableContainer
+                title="Store Kiosks"
+                description="Kiosks assigned to this Store. Configuration remains attached to each kiosk device."
+              >
+                <Table aria-label="Store kiosks">
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={6}>Loading Store kiosks...</TableCell>
+                      <TableHead>Device</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Platform</TableHead>
+                      <TableHead>Config</TableHead>
+                      <TableHead>Last Seen</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ) : kiosks.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6}>
-                        <div className="flex items-center gap-3 py-8 text-muted-foreground">
-                          <MonitorIcon size={20} aria-hidden="true" />
-                          No kiosks are paired to this Store yet.
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    kiosks.map((device) => (
-                      <TableRow key={device.id}>
-                        <TableCell>
-                          <div className="font-medium">
-                            {device.displayName}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {device.id}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge
-                            status={device.status}
-                            label={device.status}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          {device.platform ?? "Unknown"}
-                          {device.appVersion ? ` / ${device.appVersion}` : ""}
-                        </TableCell>
-                        <TableCell>
-                          v{device.latestConfigurationVersion}
-                        </TableCell>
-                        <TableCell>{formatDate(device.lastSeenAt)}</TableCell>
-                        <TableCell className="text-right">
-                          {canConfigureKiosks ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setConfigurationDevice(device)}
-                            >
-                              <SettingsIcon aria-hidden="true" />
-                              Manage
-                            </Button>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              -
-                            </span>
-                          )}
+                  </TableHeader>
+                  <TableBody>
+                    {loading ? (
+                      <TableRow>
+                        <TableCell colSpan={6}>
+                          Loading Store kiosks...
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          ) : null}
+                    ) : kiosks.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6}>
+                          <div className="flex items-center gap-3 py-8 text-muted-foreground">
+                            <MonitorIcon size={20} aria-hidden="true" />
+                            No kiosks are paired to this Store yet.
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      kiosks.map((device) => (
+                        <TableRow key={device.id}>
+                          <TableCell>
+                            <div className="font-medium">
+                              {device.displayName}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {device.id}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              status={device.status}
+                              label={device.status}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {device.platform ?? "Unknown"}
+                            {device.appVersion ? ` / ${device.appVersion}` : ""}
+                          </TableCell>
+                          <TableCell>
+                            v{device.latestConfigurationVersion}
+                          </TableCell>
+                          <TableCell>{formatDate(device.lastSeenAt)}</TableCell>
+                          <TableCell className="text-right">
+                            {canConfigureKiosks ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setConfigurationDevice(device)}
+                              >
+                                <SettingsIcon aria-hidden="true" />
+                                Manage
+                              </Button>
+                            ) : (
+                              <span className="text-sm text-muted-foreground">
+                                -
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : null}
 
-          <div className="rounded-xl border bg-card p-5 shadow-sm">
-            {store ? (
-              <div className="space-y-5">
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-lg font-semibold">Store Settings</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        Store profile and runtime preferences.
-                      </p>
-                    </div>
-                    <StatusBadge status={store.status} label={store.status} />
-                  </div>
-                </div>
-
-                <div className="grid gap-3">
-                  <StoreInfoRow
-                    icon={<MapPinIcon size={16} aria-hidden="true" />}
-                    label="Store URL"
-                    value={`/${store.slug}`}
-                  />
-                  <StoreInfoRow
-                    icon={<MailIcon size={16} aria-hidden="true" />}
-                    label="Contact"
-                    value={store.contactEmail ?? "-"}
-                  />
-                  <StoreInfoRow
-                    icon={<PhoneIcon size={16} aria-hidden="true" />}
-                    label="Phone"
-                    value={store.contactPhone ?? "-"}
-                  />
-                  <StoreInfoRow
-                    icon={<GlobeIcon size={16} aria-hidden="true" />}
-                    label="Website"
-                    value={store.website ?? "-"}
-                  />
-                  <StoreInfoRow
-                    icon={<Clock3Icon size={16} aria-hidden="true" />}
-                    label="Timezone"
-                    value={store.timezone}
-                  />
-                </div>
-
-                {storeTryOnSettings ? (
-                  <div className="space-y-3">
-                    <div className="rounded-lg border bg-muted/25 p-4">
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold">
-                          Try-On Capabilities
-                        </div>
+            <div className="selfx-store-settings min-w-0 border-t pt-5 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+              {store ? (
+                <div className="space-y-5">
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="text-lg font-semibold">
+                          Store Settings
+                        </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          Choose which customer Try-On flows this Store offers.
+                          Store profile and runtime preferences.
                         </p>
                       </div>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <TryOnCapabilityToggle
-                          label="Garment Try-On"
-                          caption="Clothing catalog and garment generation."
-                          checked={storeTryOnSettings.garmentTryOnEnabled}
-                          disabled={!canUpdateStore || savingStoreTryOnSettings}
-                          onChange={(checked) =>
-                            void updateStoreTryOnCapability(
-                              "GARMENT_TRY_ON",
-                              checked,
-                            )
-                          }
-                        />
-                        <TryOnCapabilityToggle
-                          label="Jewellery Try-On"
-                          caption="Rings, bracelets, necklaces and earrings."
-                          checked={storeTryOnSettings.jewelleryTryOnEnabled}
-                          disabled={!canUpdateStore || savingStoreTryOnSettings}
-                          onChange={(checked) =>
-                            void updateStoreTryOnCapability(
-                              "JEWELLERY_TRY_ON",
-                              checked,
-                            )
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className="rounded-lg border bg-muted/25 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-sm font-semibold">
-                            Captured Garment Preview
-                          </div>
-                          <p className="mt-1 text-sm text-muted-foreground">
-                            Show the extracted garment preview after a garment
-                            is photographed.
-                          </p>
-                        </div>
-                        <input
-                          type="checkbox"
-                          className="mt-1 size-4"
-                          checked={
-                            storeTryOnSettings.storeGarmentPreviewEnabled &&
-                            storeTryOnSettings.garmentTryOnEnabled
-                          }
-                          disabled={garmentPreviewControlDisabled}
-                          onChange={(event) =>
-                            void updateStoreGarmentPreview(event.target.checked)
-                          }
-                        />
-                      </div>
-                      <div className="mt-3 text-xs text-muted-foreground">
-                        Effective:{" "}
-                        {storeTryOnSettings.effectiveGarmentPreviewEnabled
-                          ? "On"
-                          : "Off"}
-                        {!storeTryOnSettings.garmentTryOnEnabled
-                          ? " - garment Try-On is off"
-                          : !storeTryOnSettings.platformGarmentPreviewEnabled
-                            ? " - disabled globally"
-                            : !storeTryOnSettings.storeHasGarmentPreviewPermission
-                              ? " - feature not granted"
-                              : ""}
-                      </div>
+                      <StatusBadge status={store.status} label={store.status} />
                     </div>
                   </div>
-                ) : null}
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {canUpdateStore ? (
-                    <Button variant="outline" onClick={() => setEditOpen(true)}>
-                      Edit Store
-                    </Button>
-                  ) : null}
-                  {platformBypass && store.status === "ACTIVE" ? (
-                    <ConfirmDialog
-                      title="Deactivate Store?"
-                      description="The Store remains stored and kiosk records/configuration are not deleted. Inactive Stores cannot receive new kiosk assignments."
-                      confirmLabel="Deactivate"
-                      destructive
-                      onConfirm={() => void changeStoreStatus("INACTIVE")}
-                      trigger={
-                        <Button variant="destructive">Deactivate</Button>
-                      }
+
+                  <div className="grid gap-3">
+                    <StoreInfoRow
+                      icon={<MapPinIcon size={16} aria-hidden="true" />}
+                      label="Store URL"
+                      value={`/${store.slug}`}
                     />
-                  ) : platformBypass ? (
-                    <Button onClick={() => void changeStoreStatus("ACTIVE")}>
-                      Reactivate
-                    </Button>
+                    <StoreInfoRow
+                      icon={<MailIcon size={16} aria-hidden="true" />}
+                      label="Contact"
+                      value={store.contactEmail ?? "-"}
+                    />
+                    <StoreInfoRow
+                      icon={<PhoneIcon size={16} aria-hidden="true" />}
+                      label="Phone"
+                      value={store.contactPhone ?? "-"}
+                    />
+                    <StoreInfoRow
+                      icon={<GlobeIcon size={16} aria-hidden="true" />}
+                      label="Website"
+                      value={store.website ?? "-"}
+                    />
+                    <StoreInfoRow
+                      icon={<Clock3Icon size={16} aria-hidden="true" />}
+                      label="Timezone"
+                      value={store.timezone}
+                    />
+                  </div>
+
+                  {storeTryOnSettings ? (
+                    <div className="space-y-3">
+                      <div className="border-t pt-4">
+                        <div className="mb-3">
+                          <div className="text-sm font-semibold">
+                            Try-On Capabilities
+                          </div>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Choose which customer Try-On flows this Store
+                            offers.
+                          </p>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <TryOnCapabilityToggle
+                            label="Garment Try-On"
+                            caption="Clothing catalog and garment generation."
+                            checked={storeTryOnSettings.garmentTryOnEnabled}
+                            disabled={
+                              !canUpdateStore || savingStoreTryOnSettings
+                            }
+                            onChange={(checked) =>
+                              void updateStoreTryOnCapability(
+                                "GARMENT_TRY_ON",
+                                checked,
+                              )
+                            }
+                          />
+                          <TryOnCapabilityToggle
+                            label="Jewellery Try-On"
+                            caption="Rings, bracelets, necklaces and earrings."
+                            checked={storeTryOnSettings.jewelleryTryOnEnabled}
+                            disabled={
+                              !canUpdateStore || savingStoreTryOnSettings
+                            }
+                            onChange={(checked) =>
+                              void updateStoreTryOnCapability(
+                                "JEWELLERY_TRY_ON",
+                                checked,
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="border-t pt-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-sm font-semibold">
+                              Captured Garment Preview
+                            </div>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              Show the extracted garment preview after a garment
+                              is photographed.
+                            </p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            aria-label="Captured Garment Preview"
+                            className="mt-1 size-4"
+                            checked={
+                              storeTryOnSettings.storeGarmentPreviewEnabled &&
+                              storeTryOnSettings.garmentTryOnEnabled
+                            }
+                            disabled={garmentPreviewControlDisabled}
+                            onChange={(event) =>
+                              void updateStoreGarmentPreview(
+                                event.target.checked,
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="mt-3 text-xs text-muted-foreground">
+                          Effective:{" "}
+                          {storeTryOnSettings.effectiveGarmentPreviewEnabled
+                            ? "On"
+                            : "Off"}
+                          {!storeTryOnSettings.garmentTryOnEnabled
+                            ? " - garment Try-On is off"
+                            : !storeTryOnSettings.platformGarmentPreviewEnabled
+                              ? " - disabled globally"
+                              : !storeTryOnSettings.storeHasGarmentPreviewPermission
+                                ? " - feature not granted"
+                                : ""}
+                        </div>
+                      </div>
+                    </div>
                   ) : null}
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    {canUpdateStore ? (
+                      <Button
+                        variant="outline"
+                        onClick={() => setEditOpen(true)}
+                      >
+                        Edit Store
+                      </Button>
+                    ) : null}
+                    {platformBypass && store.status === "ACTIVE" ? (
+                      <ConfirmDialog
+                        size="compact"
+                        title="Deactivate Store?"
+                        description="The Store remains stored and kiosk records/configuration are not deleted. Inactive Stores cannot receive new kiosk assignments."
+                        confirmLabel="Deactivate"
+                        destructive
+                        onConfirm={() => void changeStoreStatus("INACTIVE")}
+                        trigger={
+                          <Button variant="destructive">Deactivate</Button>
+                        }
+                      />
+                    ) : platformBypass ? (
+                      <Button onClick={() => void changeStoreStatus("ACTIVE")}>
+                        Reactivate
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
-        </div>
-      </PageSection>
+        </PageSection>
 
-      <PairStoreKioskDialog
-        open={pairOpen}
-        disabled={store?.status !== "ACTIVE"}
-        onOpenChange={setPairOpen}
-        onSubmit={async (input) => {
-          if (!accessToken || !store) {
-            return;
-          }
-          await pairStoreKiosk(accessToken, store.id, input);
-          setPairOpen(false);
-          await load();
-        }}
-      />
-
-      {store ? (
-        <EditStoreDialog
-          open={editOpen}
-          store={store}
-          accessToken={accessToken}
-          canManageAdmins={isSuperadmin}
-          onOpenChange={setEditOpen}
+        <PairStoreKioskDialog
+          open={pairOpen}
+          disabled={store?.status !== "ACTIVE"}
+          onOpenChange={setPairOpen}
           onSubmit={async (input) => {
-            if (!accessToken) {
+            if (!accessToken || !store) {
               return;
             }
-            await updateStore(accessToken, store.id, input);
-            setEditOpen(false);
+            await pairStoreKiosk(accessToken, store.id, input);
+            setPairOpen(false);
             await load();
           }}
         />
-      ) : null}
 
-      <StoreKioskConfigurationDialog
-        device={configurationDevice}
-        accessToken={accessToken}
-        storeId={storeId}
-        onOpenChange={(open) => {
-          if (!open) {
-            setConfigurationDevice(null);
-          }
-        }}
-        onSaved={(configuration) => {
-          setStore((current) =>
-            current
-              ? {
-                  ...current,
-                  kiosks: {
-                    data: current.kiosks.data.map((device) =>
-                      device.id === configurationDevice?.id
-                        ? {
-                            ...device,
-                            latestConfigurationVersion: configuration.version,
-                          }
-                        : device,
-                    ),
-                  },
-                }
-              : current,
-          );
-        }}
-      />
-    </PageContainer>
+        {store ? (
+          <EditStoreDialog
+            open={editOpen}
+            store={store}
+            accessToken={accessToken}
+            canManageAdmins={isSuperadmin}
+            onOpenChange={setEditOpen}
+            onSubmit={async (input) => {
+              if (!accessToken) {
+                return;
+              }
+              await updateStore(accessToken, store.id, input);
+              setEditOpen(false);
+              await load();
+            }}
+          />
+        ) : null}
+
+        <StoreKioskConfigurationDialog
+          device={configurationDevice}
+          accessToken={accessToken}
+          storeId={storeId}
+          onOpenChange={(open) => {
+            if (!open) {
+              setConfigurationDevice(null);
+            }
+          }}
+          onSaved={(configuration) => {
+            setStore((current) =>
+              current
+                ? {
+                    ...current,
+                    kiosks: {
+                      data: current.kiosks.data.map((device) =>
+                        device.id === configurationDevice?.id
+                          ? {
+                              ...device,
+                              latestConfigurationVersion: configuration.version,
+                            }
+                          : device,
+                      ),
+                    },
+                  }
+                : current,
+            );
+          }}
+        />
+      </PageContainer>
+    </AdminUiScope>
   );
 
   async function changeStoreStatus(nextStatus: "ACTIVE" | "INACTIVE") {
@@ -986,8 +1056,22 @@ function StoreKioskConfigurationDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (
+          !saving &&
+          !assets.some((asset) => asset.uploadStatus === "uploading")
+        )
+          onOpenChange(next);
+      }}
+    >
+      <DialogContent
+        size="wide"
+        closeDisabled={
+          saving || assets.some((asset) => asset.uploadStatus === "uploading")
+        }
+      >
         <DialogHeader>
           <DialogTitle>Store Kiosk Configuration</DialogTitle>
           <DialogDescription>
@@ -996,99 +1080,112 @@ function StoreKioskConfigurationDialog({
               : "Runtime settings for this Store."}
           </DialogDescription>
         </DialogHeader>
-        {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : null}
-        {loading ? (
-          <div className="py-8 text-sm text-muted-foreground">
-            Loading Store kiosk configuration...
-          </div>
-        ) : configuration ? (
-          <div className="space-y-4">
-            <DetailRow
-              label="Current Version"
-              value={`v${configuration.version}`}
-            />
-            <DetailRow
-              label="Presentation Assets"
-              value={String(configuration.display.assets.length)}
-            />
-            <label className="flex flex-col gap-2 text-sm">
-              <span>Display Title</span>
-              <Input
-                value={title}
-                maxLength={120}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </label>
-            <label className="flex flex-col gap-2 text-sm">
-              <span>CTA Label</span>
-              <Input
-                value={ctaLabel}
-                maxLength={40}
-                onChange={(event) => setCtaLabel(event.target.value)}
-              />
-            </label>
-            <div className="space-y-3 rounded-lg border bg-muted/25 p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold">
-                    Start Screen Playlist
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Uploaded media is cached by the kiosk and refreshed only
-                    when this configuration changes.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => addSlot("video")}
-                    disabled={videoSlotCount(assets) >= maxVideoSlots}
-                  >
-                    <VideoIcon aria-hidden="true" />
-                    Add Video
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => addSlot("wallpaper")}
-                    disabled={wallpaperSlotCount(assets) >= maxWallpaperSlots}
-                  >
-                    <ImageIcon aria-hidden="true" />
-                    Add Wallpaper
-                  </Button>
-                </div>
-              </div>
-              <div className="grid gap-3">
-                {assets.map((asset, index) => (
-                  <PresentationAssetSlot
-                    key={asset.localId}
-                    asset={asset}
-                    index={index}
-                    onUpload={(file) => void uploadAsset(asset.localId, file)}
-                    onRemove={() => removeSlot(asset.localId)}
-                  />
-                ))}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Videos: {videoSlotCount(assets)}/{maxVideoSlots} - Wallpapers:{" "}
-                {wallpaperSlotCount(assets)}/{maxWallpaperSlots} - Max video
-                length: {configuration.assetUpload.maxVideoDurationSeconds}s
-              </div>
+        <DialogPanel className="space-y-4">
+          {error ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              {error}
             </div>
-          </div>
-        ) : null}
+          ) : null}
+          {loading ? (
+            <div className="py-8 text-sm text-muted-foreground">
+              Loading Store kiosk configuration...
+            </div>
+          ) : configuration ? (
+            <fieldset disabled={saving} className="min-w-0 space-y-4">
+              <DetailRow
+                label="Current Version"
+                value={`v${configuration.version}`}
+              />
+              <DetailRow
+                label="Presentation Assets"
+                value={String(configuration.display.assets.length)}
+              />
+              <label className="flex flex-col gap-2 text-sm">
+                <span>Display Title</span>
+                <Input
+                  value={title}
+                  maxLength={120}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-2 text-sm">
+                <span>CTA Label</span>
+                <Input
+                  value={ctaLabel}
+                  maxLength={40}
+                  onChange={(event) => setCtaLabel(event.target.value)}
+                />
+              </label>
+              <div className="space-y-3 rounded-lg border bg-muted/25 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold">
+                      Start Screen Playlist
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Uploaded media is cached by the kiosk and refreshed only
+                      when this configuration changes.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => addSlot("video")}
+                      disabled={videoSlotCount(assets) >= maxVideoSlots}
+                    >
+                      <VideoIcon aria-hidden="true" />
+                      Add Video
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => addSlot("wallpaper")}
+                      disabled={wallpaperSlotCount(assets) >= maxWallpaperSlots}
+                    >
+                      <ImageIcon aria-hidden="true" />
+                      Add Wallpaper
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid gap-3">
+                  {assets.map((asset, index) => (
+                    <PresentationAssetSlot
+                      key={asset.localId}
+                      asset={asset}
+                      index={index}
+                      onUpload={(file) => void uploadAsset(asset.localId, file)}
+                      onRemove={() => removeSlot(asset.localId)}
+                    />
+                  ))}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Videos: {videoSlotCount(assets)}/{maxVideoSlots} - Wallpapers:{" "}
+                  {wallpaperSlotCount(assets)}/{maxWallpaperSlots} - Max video
+                  length: {configuration.assetUpload.maxVideoDurationSeconds}s
+                </div>
+              </div>
+            </fieldset>
+          ) : null}
+        </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={
+              saving ||
+              assets.some((asset) => asset.uploadStatus === "uploading")
+            }
+            onClick={() => onOpenChange(false)}
+          >
             Close
           </Button>
           <Button
+            aria-busy={saving}
             disabled={
               loading ||
               saving ||
@@ -1097,7 +1194,13 @@ function StoreKioskConfigurationDialog({
             }
             onClick={() => void save()}
           >
-            Save Configuration
+            {saving ? (
+              <LoaderCircleIcon
+                aria-hidden="true"
+                className="selfx-dialog-spinner"
+              />
+            ) : null}
+            {saving ? "Saving…" : "Save Configuration"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1117,11 +1220,11 @@ function MetricCard({
   caption: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
+    <div className="selfx-store-metric min-w-0 border-b pb-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-sm text-muted-foreground">{label}</div>
-          <div className="mt-2 text-2xl font-semibold">{value}</div>
+          <div className="mt-2 break-words text-2xl font-semibold">{value}</div>
         </div>
         <div className="grid size-9 place-items-center rounded-lg border bg-muted/40 text-primary">
           {icon}
@@ -1142,7 +1245,7 @@ function PlanInfoTile({
   caption: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border bg-muted/25 p-4">
+    <div className="min-w-0 border-l pl-4">
       <div className="text-xs font-medium uppercase text-muted-foreground">
         {label}
       </div>
@@ -1382,8 +1485,13 @@ function PairStoreKioskDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!submitting) onOpenChange(next);
+      }}
+    >
+      <DialogContent size="compact" closeDisabled={submitting}>
         <DialogHeader>
           <DialogTitle>Pair Kiosk</DialogTitle>
           <DialogDescription>
@@ -1391,45 +1499,60 @@ function PairStoreKioskDialog({
             will be assigned to this Store automatically.
           </DialogDescription>
         </DialogHeader>
-        {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            {error}
+        <DialogPanel className="space-y-4">
+          {error ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              {error}
+            </div>
+          ) : null}
+          {disabled ? (
+            <div className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+              Inactive Stores cannot receive new kiosk assignments.
+            </div>
+          ) : null}
+          <div className="space-y-4">
+            <label className="flex flex-col gap-2 text-sm">
+              <span>Pairing Code</span>
+              <Input
+                value={pairingCode}
+                disabled={submitting}
+                inputMode="numeric"
+                placeholder="482731"
+                maxLength={7}
+                onChange={(event) => setPairingCode(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <span>Device Name</span>
+              <Input
+                value={displayName}
+                disabled={submitting}
+                maxLength={160}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+            </label>
           </div>
-        ) : null}
-        {disabled ? (
-          <div className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
-            Inactive Stores cannot receive new kiosk assignments.
-          </div>
-        ) : null}
-        <div className="space-y-4">
-          <label className="flex flex-col gap-2 text-sm">
-            <span>Pairing Code</span>
-            <Input
-              value={pairingCode}
-              inputMode="numeric"
-              placeholder="482731"
-              maxLength={7}
-              onChange={(event) => setPairingCode(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-2 text-sm">
-            <span>Device Name</span>
-            <Input
-              value={displayName}
-              maxLength={160}
-              onChange={(event) => setDisplayName(event.target.value)}
-            />
-          </label>
-        </div>
+        </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={submitting}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
+            aria-busy={submitting}
             disabled={disabled || submitting || !displayName.trim()}
             onClick={() => void submit()}
           >
-            Pair
+            {submitting ? (
+              <LoaderCircleIcon
+                aria-hidden="true"
+                className="selfx-dialog-spinner"
+              />
+            ) : null}
+            {submitting ? "Pairing…" : "Pair"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1491,64 +1614,66 @@ function EditStoreDialog({
         if (!submitting && !accountBusy) onOpenChange(next);
       }}
     >
-      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-2xl">
+      <DialogContent size="standard" closeDisabled={submitting || accountBusy}>
         <DialogHeader>
           <DialogTitle>Edit Store</DialogTitle>
           <DialogDescription>Update Store details.</DialogDescription>
         </DialogHeader>
-        {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : null}
-        <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
-          <label className="flex flex-col gap-2 text-sm">
-            <span>Store Name *</span>
-            <Input
-              value={name}
-              disabled={submitting || accountBusy}
-              maxLength={200}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-2 text-sm">
-            <span>Contact Email</span>
-            <Input
-              value={contactEmail}
-              disabled={submitting || accountBusy}
-              maxLength={254}
-              onChange={(event) => setContactEmail(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-2 text-sm">
-            <span>Contact Phone</span>
-            <Input
-              value={contactPhone}
-              disabled={submitting || accountBusy}
-              maxLength={40}
-              onChange={(event) => setContactPhone(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-2 text-sm">
-            <span>Website</span>
-            <Input
-              value={website}
-              disabled={submitting || accountBusy}
-              maxLength={2048}
-              onChange={(event) => setWebsite(event.target.value)}
-            />
-          </label>
-          {open && canManageAdmins && accessToken ? (
-            <StoreAdminAccounts
-              token={accessToken}
-              storeId={store.id}
-              storeName={store.name}
-              contactEmail={store.contactEmail ?? ""}
-              disabled={submitting}
-              onBusyChange={setAccountBusy}
-            />
+        <DialogPanel className="space-y-4">
+          {error ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              {error}
+            </div>
           ) : null}
-        </div>
+          <div className="space-y-4">
+            <label className="flex flex-col gap-2 text-sm">
+              <span>Store Name *</span>
+              <Input
+                value={name}
+                disabled={submitting || accountBusy}
+                maxLength={200}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <span>Contact Email</span>
+              <Input
+                value={contactEmail}
+                disabled={submitting || accountBusy}
+                maxLength={254}
+                onChange={(event) => setContactEmail(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <span>Contact Phone</span>
+              <Input
+                value={contactPhone}
+                disabled={submitting || accountBusy}
+                maxLength={40}
+                onChange={(event) => setContactPhone(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <span>Website</span>
+              <Input
+                value={website}
+                disabled={submitting || accountBusy}
+                maxLength={2048}
+                onChange={(event) => setWebsite(event.target.value)}
+              />
+            </label>
+            {open && canManageAdmins && accessToken ? (
+              <StoreAdminAccounts
+                token={accessToken}
+                storeId={store.id}
+                storeName={store.name}
+                contactEmail={store.contactEmail ?? ""}
+                disabled={submitting}
+                onBusyChange={setAccountBusy}
+              />
+            ) : null}
+          </div>
+        </DialogPanel>
         <DialogFooter>
           <Button
             variant="outline"
@@ -1558,10 +1683,17 @@ function EditStoreDialog({
             Cancel
           </Button>
           <Button
+            aria-busy={submitting}
             disabled={submitting || accountBusy}
             onClick={() => void submit()}
           >
-            Save Store
+            {submitting ? (
+              <LoaderCircleIcon
+                aria-hidden="true"
+                className="selfx-dialog-spinner"
+              />
+            ) : null}
+            {submitting ? "Saving…" : "Save Store"}
           </Button>
         </DialogFooter>
       </DialogContent>

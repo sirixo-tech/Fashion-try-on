@@ -60,6 +60,15 @@ describe("postpaid plan editor", () => {
     fireEvent.change(await screen.findByLabelText("Plan name"), {
       target: { value: "Usage plan" },
     });
+    expect(
+      screen.getByLabelText("Plan name").closest("[data-selfx-admin-ui]"),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("navigation", { name: "Plan sections" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Pricing", level: 2 }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("combobox", { name: "Billing model" }));
     const option = await screen.findByRole("option", {
       name: "Pay as you go (postpaid)",

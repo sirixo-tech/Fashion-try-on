@@ -100,6 +100,11 @@ it("edits product and option prices with one optional image per colour", async (
   await screen.findByRole("heading", { name: "Edit Shirt" });
   expect(
     screen
+      .getByRole("heading", { name: "Edit Shirt" })
+      .closest("[data-selfx-admin-ui]"),
+  ).toBeTruthy();
+  expect(
+    screen
       .getByRole("heading", { name: "Basic information" })
       .closest('[data-slot="card"]'),
   ).toBeNull();
@@ -134,6 +139,21 @@ it("edits product and option prices with one optional image per colour", async (
     ),
   );
   expect(navigation.push).toHaveBeenCalledWith("/app/stores/store/products");
+});
+
+it("shows a larger main image without changing the product draft", async () => {
+  vi.mocked(getStoreProduct).mockResolvedValue({
+    ...product,
+    image: { url: "/synthetic-product.png", storageKey: null },
+  } as never);
+  render(<StoreProductEditor storeId="store" productId="test" />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Preview Shirt image" }),
+  );
+  expect(screen.getByRole("dialog").getAttribute("data-dialog-size")).toBe(
+    "wide",
+  );
+  expect(updateStoreProduct).not.toHaveBeenCalled();
 });
 it("validates stock before writing product details", async () => {
   render(<StoreProductEditor storeId="store" productId="test" />);

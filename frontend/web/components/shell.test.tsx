@@ -76,6 +76,46 @@ describe("SelfX shared shell", () => {
     expect(screen.getByText("pending activation")).toBeTruthy();
   });
 
+  it("scopes admin chrome and account portals without restyling page children", async () => {
+    renderWithUi(
+      <AppShell
+        appearance="admin"
+        organizations={[]}
+        activePath="/app/users"
+        navItems={[
+          {
+            label: "User Management",
+            children: [{ href: "/app/users", label: "Users" }],
+          },
+        ]}
+        user={{ email: "owner@example.test" }}
+      >
+        <h1>Unmigrated content</h1>
+      </AppShell>,
+    );
+    expect(
+      screen
+        .getByRole("heading", { name: "Unmigrated content" })
+        .closest("[data-selfx-admin-ui]"),
+    ).toBeNull();
+    expect(
+      screen
+        .getByRole("navigation", { name: "Primary" })
+        .closest("[data-selfx-admin-ui]"),
+    ).not.toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Collapse navigation" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "User Management" }));
+    expect(
+      screen.getByRole("button", { name: "Collapse navigation" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Users" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open account menu" }));
+    const menu = await screen.findByRole("menu");
+    expect(menu.hasAttribute("data-selfx-admin-ui")).toBe(true);
+  });
+
   it("renders SelfX provider and Shadcn-first common control primitives", () => {
     renderWithUi(
       <>

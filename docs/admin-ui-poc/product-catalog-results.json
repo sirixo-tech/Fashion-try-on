@@ -1,0 +1,80 @@
+[
+  {
+    "name": "garments-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "jewellery-light",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "editor-light",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "responsive-1440-light",
+    "result": "passed"
+  },
+  {
+    "name": "garments-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "jewellery-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast",
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "editor-dark",
+    "accessibilityExceptions": []
+  },
+  {
+    "name": "responsive-1440-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-375-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-390-dark",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-768-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1024-light",
+    "result": "passed"
+  },
+  {
+    "name": "responsive-1920-light",
+    "result": "passed"
+  },
+  {
+    "name": "search-status-bulk-recovery-pending-sync-uploads-create-stock-imported",
+    "result": "passed"
+  },
+  {
+    "name": "view-only-stock-dark",
+    "accessibilityExceptions": [
+      "retained orange/white button contrast"
+    ]
+  },
+  {
+    "name": "view-only-native-and-imported-boundaries",
+    "result": "passed"
+  }
+]

@@ -65,6 +65,30 @@ const baseAccess: NavigationAccess = {
   storeFeatureKeys: [],
   hasActiveStore: false,
 };
+it.each([
+  "/app/products/garments/new",
+  "/app/products/garments/product-1/edit",
+  "/app/products/jewellery/new",
+  "/app/products/jewellery/product-1/edit",
+])("inherits catalog view authority on nested product route %s", (href) => {
+  const merchant = {
+    ...baseAccess,
+    hasActiveStore: true,
+    storeResourcePermissions: ["stores.view"],
+  };
+  expect(canSeeHref(href, merchant)).toBe(true);
+  expect(canSeeHref(href, { ...merchant, storeResourcePermissions: [] })).toBe(
+    false,
+  );
+  expect(canSeeHref(href, { ...merchant, hasActiveStore: false })).toBe(false);
+  expect(
+    canSeeHref(href, {
+      ...merchant,
+      hasPlatformAccess: true,
+      isSuperadmin: true,
+    }),
+  ).toBe(false);
+});
 it("limits content reports to explicit platform permissions", () => {
   const href = "/app/platform/content-reports";
   expect(canSeeHref(href, baseAccess)).toBe(false);

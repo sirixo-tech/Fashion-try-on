@@ -15,6 +15,7 @@ import {
   updateStoreKioskConfiguration,
 } from "@/lib/stores";
 import { type KioskConfiguration, type KioskDevice } from "@/lib/kiosks";
+import { SafeApiError } from "@/lib/api";
 vi.mock("next/navigation", () => ({
   useParams: () => ({ deviceId: "device-a" }),
 }));
@@ -190,4 +191,41 @@ it("does not offer a name change when only configuration permission is granted",
   expect(
     ((await screen.findByLabelText("Kiosk Name")) as HTMLInputElement).disabled,
   ).toBe(true);
+});
+it("locks configuration fields during saving and retains a failed draft for retry", async () => {
+  let finish!: (value: KioskConfiguration) => void;
+  vi.mocked(updateStoreKioskConfiguration).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  render(<KioskEditPage />);
+  await screen.findByLabelText("Kiosk Name");
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Saved title" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(
+    (screen.getByLabelText("Title") as HTMLInputElement).matches(":disabled"),
+  ).toBe(true);
+  expect(
+    (screen.getByRole("combobox", { name: "Countdown" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  finish({ ...configuration, version: 4 });
+  await screen.findByText("Kiosk configuration saved successfully.");
+  vi.mocked(updateStoreKioskConfiguration).mockRejectedValueOnce(
+    new SafeApiError("CONFLICT", "Retry the configuration save."),
+  );
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Retained title" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Retry the configuration save.",
+  );
+  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe(
+    "Retained title",
+  );
 });

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ProductsPage from "../app/app/products/page";
@@ -15,6 +16,8 @@ import {
   requestStoreCatalogSync,
   listStoreProducts,
   updateStoreProduct,
+  setImportedProductsVtoEnabled,
+  deleteStoreProduct,
   type StoreProduct,
 } from "@/lib/stores";
 import { getPlatformVirtualTryOnSettings } from "@/lib/platform-settings";
@@ -39,6 +42,8 @@ vi.mock("@/lib/stores", async (original) => ({
   listStoreProducts: vi.fn(),
   requestStoreCatalogSync: vi.fn(),
   updateStoreProduct: vi.fn(),
+  setImportedProductsVtoEnabled: vi.fn(),
+  deleteStoreProduct: vi.fn(),
 }));
 const permissions = {
   storeId: "store-a",
@@ -102,7 +107,130 @@ beforeEach(() => {
     },
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it("keeps a failed deletion reviewable and locks its retry while pending", async () => {
+  let finish!: (value: StoreProduct) => void;
+  vi.mocked(deleteStoreProduct)
+    .mockRejectedValueOnce(
+      new SafeApiError("REQUEST_FAILED", "Deletion unavailable", 500),
+    )
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+  render(<ProductsPage />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Delete Migrated shirt" }),
+  );
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.getAttribute("data-dialog-size")).toBe("compact");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Delete Product" }),
+  );
+  expect(await within(dialog).findByRole("alert")).toHaveProperty(
+    "textContent",
+    "Deletion unavailable",
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Delete Product" }),
+  );
+  expect(
+    await within(dialog).findByRole("button", { name: "Deleting…" }),
+  ).toHaveProperty("disabled", true);
+  expect(within(dialog).getByRole("button", { name: "Close" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(deleteStoreProduct).toHaveBeenLastCalledWith(
+    "identity",
+    "store-a",
+    "migrated",
+  );
+  finish(product);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("uses scoped full-width search and opens a larger product preview", async () => {
+  vi.mocked(listStoreProducts).mockResolvedValue({
+    data: [
+      {
+        ...product,
+        image: { ...product.image, url: "/synthetic-product.png" },
+      },
+    ],
+    defaultCurrency: "INR",
+    pagination: {
+      page: 1,
+      pageSize: 25,
+      total: 1,
+      totalPages: 1,
+      hasMore: false,
+    },
+  });
+  render(<ProductsPage />);
+  await screen.findByText("Migrated shirt");
+  expect(
+    screen.getByLabelText("Search products").closest("[data-selfx-admin-ui]"),
+  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Garments" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Store Garments" })).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview Migrated shirt image" }),
+  );
+  expect(screen.getByRole("dialog").getAttribute("data-dialog-size")).toBe(
+    "wide",
+  );
+  expect(
+    within(screen.getByRole("dialog")).getByRole("img", {
+      name: "Migrated shirt",
+    }),
+  ).toBeTruthy();
+});
+it("keeps bulk imported updates in a compact confirmation and locks pending dismissal", async () => {
+  vi.stubGlobal("PointerEvent", MouseEvent);
+  let finish!: (value: never) => void;
+  vi.mocked(setImportedProductsVtoEnabled).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  render(<ProductsPage />);
+  await screen.findByText("Migrated shirt");
+  fireEvent.click(screen.getByRole("button", { name: "Imported products" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Enable Imported" }),
+  );
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.getAttribute("data-dialog-size")).toBe("compact");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Enable Try-On" }),
+  );
+  expect(within(dialog).getByRole("button", { name: "Close" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+  expect(setImportedProductsVtoEnabled).toHaveBeenCalledWith(
+    "identity",
+    "store-a",
+    { enabled: true, productVertical: "GARMENT" },
+  );
+  finish({
+    enabled: true,
+    updatedProducts: 1,
+    eligibleProducts: 1,
+    updatedDevices: 0,
+  } as never);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
 
 it("debounces search and reuses Store details and permissions while ignoring older results", async () => {
   render(<ProductsPage />);

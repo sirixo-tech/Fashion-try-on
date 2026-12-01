@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import StoreDashboardPage from "../app/app/stores/[storeId]/page";
@@ -19,6 +25,7 @@ import {
   listStores,
   pairStoreKiosk,
   startStoreImpersonation,
+  updateStore,
   updateStoreKioskConfiguration,
   updateStoreVirtualTryOnSettings,
 } from "@/lib/stores";
@@ -400,11 +407,29 @@ describe("STORE-1 web Store management", () => {
     } as never);
   });
 
+  it("shows Store loading without fabricated summary values", async () => {
+    vi.mocked(getStore).mockReturnValue(new Promise(() => {}));
+    render(<StoreDashboardPage />);
+    expect(await screen.findByText("Loading Store details")).toBeTruthy();
+    expect(screen.queryByText("Try-On Credits")).toBeNull();
+  });
+
+  it("offers retry when Store details cannot be loaded", async () => {
+    vi.mocked(getStore).mockRejectedValueOnce(new Error("unavailable"));
+    render(<StoreDashboardPage />);
+    expect(await screen.findByText("Store details unavailable")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.queryByText("Try-On Credits")).toBeNull();
+  });
+
   it("renders the Store directory with product Store terminology", async () => {
     render(<StoresPage />);
 
     expect(await screen.findByText("SelfX Demo Store")).toBeTruthy();
-    expect(screen.getByText("Store directory")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Stores" })).toHaveLength(1);
+    expect(
+      screen.queryByRole("heading", { name: "Store directory" }),
+    ).toBeNull();
     expect(screen.getByText("ops@example.com")).toBeTruthy();
     expect(screen.getByText("Bengaluru, KA, India")).toBeTruthy();
     expect(
@@ -412,7 +437,7 @@ describe("STORE-1 web Store management", () => {
     ).toBeTruthy();
     expect(
       screen
-        .getByRole("button", { name: /Impersonate Store owner/i })
+        .getByRole("button", { name: "View as Store" })
         .hasAttribute("disabled"),
     ).toBe(false);
     expect(screen.queryByText(/Organization/i)).toBeNull();
@@ -422,14 +447,14 @@ describe("STORE-1 web Store management", () => {
     render(<StoresPage />);
 
     await screen.findByText("SelfX Demo Store");
-    fireEvent.click(
-      screen.getByRole("button", { name: /Impersonate Store owner/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "View as Store" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter Store view" }));
 
     await waitFor(() =>
       expect(startStoreImpersonation).toHaveBeenCalledWith(
         "staff-token",
         "store-1",
+        "store-admin",
       ),
     );
     expect(pushMock).toHaveBeenCalledWith("/app/dashboard");
@@ -474,6 +499,15 @@ describe("STORE-1 web Store management", () => {
   });
 
   it("archives active Stores from the directory while retaining history", async () => {
+    vi.mocked(listStores)
+      .mockResolvedValueOnce({
+        data: [store],
+        pagination: { page: 1, pageSize: 25, total: 1, totalPages: 1 },
+      } as never)
+      .mockResolvedValue({
+        data: [],
+        pagination: { page: 1, pageSize: 25, total: 0, totalPages: 1 },
+      } as never);
     render(<StoresPage />);
 
     expect(await screen.findByText("SelfX Demo Store")).toBeTruthy();
@@ -492,6 +526,11 @@ describe("STORE-1 web Store management", () => {
   });
 
   it("requires the exact Store name before permanent deletion", async () => {
+    const archived = { ...store, status: "ARCHIVED" };
+    vi.mocked(listStores).mockResolvedValue({
+      data: [archived],
+      pagination: { page: 1, pageSize: 25, total: 1, totalPages: 1 },
+    } as never);
     render(<StoresPage />);
     fireEvent.click(
       await screen.findByRole("button", { name: "Delete permanently" }),
@@ -513,7 +552,7 @@ describe("STORE-1 web Store management", () => {
     await waitFor(() =>
       expect(permanentlyDeleteStore).toHaveBeenCalledWith(
         "staff-token",
-        store,
+        archived,
         store.name,
       ),
     );
@@ -530,6 +569,9 @@ describe("STORE-1 web Store management", () => {
     expect(screen.queryByRole("button", { name: "Assign plan" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: /Manage/i }));
+    expect(screen.getByRole("dialog").getAttribute("data-dialog-size")).toBe(
+      "wide",
+    );
 
     await waitFor(() =>
       expect(getStoreKioskConfiguration).toHaveBeenCalledWith(
@@ -562,6 +604,9 @@ describe("STORE-1 web Store management", () => {
       await screen.findByText(/No Store Admin account is linked/),
     ).toBeTruthy();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getByRole("dialog").getAttribute("data-dialog-size")).toBe(
+      "standard",
+    );
     expect(screen.getByLabelText("Contact Email")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Assign existing account" }),
@@ -583,6 +628,70 @@ describe("STORE-1 web Store management", () => {
     expect(
       screen.queryByRole("heading", { name: "Store Admin account" }),
     ).toBeNull();
+  });
+  it("keeps pairing open and its inputs locked until the request finishes", async () => {
+    let finish!: (value: never) => void;
+    vi.mocked(pairStoreKiosk).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<StoreDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pair Kiosk" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("data-dialog-size")).toBe("compact");
+    fireEvent.change(screen.getByLabelText("Pairing Code"), {
+      target: { value: "482731" },
+    });
+    fireEvent.change(screen.getByLabelText("Device Name"), {
+      target: { value: "Window Display" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pair" }));
+    expect(
+      await within(dialog).findByRole("button", { name: "Pairing…" }),
+    ).toHaveProperty("disabled", true);
+    expect(screen.getByLabelText("Pairing Code")).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toHaveProperty("disabled", true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(pairStoreKiosk).toHaveBeenCalledWith("staff-token", "store-1", {
+      pairingCode: "482731",
+      displayName: "Window Display",
+    });
+    finish(kiosk as never);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+  it("preserves the Store edit payload and draft after a failed save", async () => {
+    vi.mocked(updateStore).mockRejectedValueOnce(new Error("Save unavailable"));
+    render(<StoreDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Store" }));
+    fireEvent.change(screen.getByLabelText("Store Name *"), {
+      target: { value: "Updated Studio" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Store" }));
+    await waitFor(() =>
+      expect(updateStore).toHaveBeenCalledWith("staff-token", "store-1", {
+        name: "Updated Studio",
+        contactEmail: "ops@example.com",
+        timezone: "Asia/Kolkata",
+      }),
+    );
+    expect(
+      await screen.findByText("The Store request could not be completed."),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Store Name *")).toHaveProperty(
+      "value",
+      "Updated Studio",
+    );
+    expect(screen.getByRole("button", { name: "Save Store" })).toHaveProperty(
+      "disabled",
+      false,
+    );
   });
   it("hides products and kiosks in platform Store details without membership", async () => {
     vi.mocked(getEffectiveStorePermissions).mockResolvedValue({

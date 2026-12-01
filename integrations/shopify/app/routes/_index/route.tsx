@@ -1,7 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { redirect, Form, useLoaderData } from "react-router";
-
-import { login } from "../../shopify.server";
+import { redirect } from "react-router";
 
 import styles from "./styles.module.css";
 
@@ -12,46 +10,61 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
-  return { showForm: Boolean(login) };
+  return null;
 };
 
-export default function App() {
-  const { showForm } = useLoaderData<typeof loader>();
+export const meta = () => [
+  { title: "SelfX Virtual Try-On | Shopify" },
+  {
+    name: "description",
+    content: "Open SelfX from Shopify to manage virtual try-on for your store.",
+  },
+];
 
+export default function ShopifyEntryPage() {
   return (
-    <div className={styles.index}>
+    <main className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>A short heading about [your app]</h1>
+        <header>
+          <p className={styles.eyebrow}>SelfX for Shopify</p>
+          <h1 className={styles.heading}>SelfX Virtual Try-On</h1>
+          <p className={styles.text}>
+            Offer AI-powered virtual try-on for clothing and jewellery using
+            products from your Shopify catalog.
+          </p>
+        </header>
+        <section className={styles.instructions} aria-labelledby="open-selfx">
+          <h2 id="open-selfx">Open SelfX from Shopify</h2>
+          <ol>
+            <li>Sign in to Shopify Admin and select your store.</li>
+            <li>Open Apps and select SelfX Virtual Try-On.</li>
+            <li>
+              If prompted, sign in to SelfX and approve the Store connection.
+            </li>
+          </ol>
+          <p>
+            Shopify identifies your shop automatically when you open the app.
+          </p>
+        </section>
+        <div className={styles.actions}>
+          <a className={styles.button} href="https://admin.shopify.com">
+            Open Shopify Admin
+          </a>
+          <a href="https://selfxweb-production.up.railway.app/support">
+            Contact SelfX support
+          </a>
+        </div>
         <p className={styles.text}>
-          A tagline about [your app] that describes your value proposition.
+          New to SelfX? Start installation through Shopify. Contact support if
+          you need help finding the app.
         </p>
-        {showForm && (
-          <Form className={styles.form} method="post" action="/auth/login">
-            <label className={styles.label}>
-              <span>Shop domain</span>
-              <input className={styles.input} type="text" name="shop" />
-              <span>e.g: my-shop-domain.myshopify.com</span>
-            </label>
-            <button className={styles.button} type="submit">
-              Log in
-            </button>
-          </Form>
-        )}
-        <ul className={styles.list}>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
-          </li>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
-          </li>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
-          </li>
-        </ul>
+        <footer className={styles.footer}>
+          <a href="https://selfxweb-production.up.railway.app/privacy">
+            Privacy
+          </a>
+          <a href="https://selfxweb-production.up.railway.app/terms">Terms</a>
+        </footer>
       </div>
-    </div>
+    </main>
   );
 }

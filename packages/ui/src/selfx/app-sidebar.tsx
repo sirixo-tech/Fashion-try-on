@@ -1,6 +1,13 @@
 "use client";
 
-import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import {
   BadgeCheckIcon,
   BellIcon,
@@ -68,6 +75,10 @@ export function AppSidebar({
     [activePath, items],
   );
   const [openGroups, setOpenGroups] = useState<Set<string>>(initiallyOpen);
+  const navId = useId();
+  useEffect(() => {
+    setOpenGroups((current) => new Set([...current, ...initiallyOpen]));
+  }, [initiallyOpen]);
 
   function toggleGroup(label: string) {
     setOpenGroups((current) => {
@@ -82,7 +93,10 @@ export function AppSidebar({
   }
 
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+    <div
+      data-slot="app-sidebar"
+      className="flex h-full flex-col bg-sidebar text-sidebar-foreground"
+    >
       <div
         className={cn(
           "flex items-center py-4",
@@ -117,7 +131,7 @@ export function AppSidebar({
         )}
         aria-label="Primary"
       >
-        {items.map((item) => {
+        {items.map((item, index) => {
           const hasChildren = Boolean(item.children?.length);
           const active = isActive(item, activePath);
           const open = openGroups.has(item.label);
@@ -189,10 +203,21 @@ export function AppSidebar({
                   active={active}
                   collapsed={collapsed}
                   expanded={open}
-                  onClick={() => toggleGroup(item.label)}
+                  controls={`${navId}-${index}`}
+                  onClick={() => {
+                    if (collapsed && onToggleCollapsed) {
+                      onToggleCollapsed();
+                      setOpenGroups(
+                        (current) => new Set([...current, item.label]),
+                      );
+                    } else toggleGroup(item.label);
+                  }}
                 />
                 {!collapsed && open ? (
-                  <div className="ml-4 space-y-1 border-l border-sidebar-border pl-3">
+                  <div
+                    id={`${navId}-${index}`}
+                    className="ml-4 space-y-1 border-l border-sidebar-border pl-3"
+                  >
                     {item.children!.map((child) => (
                       <NavLink
                         key={child.href ?? child.label}
@@ -245,12 +270,14 @@ function NavButton({
   collapsed,
   expanded,
   onClick,
+  controls,
 }: {
   item: SelfxNavItem;
   active: boolean;
   collapsed: boolean;
   expanded: boolean;
   onClick: () => void;
+  controls: string;
 }) {
   const Icon = item.icon;
   return (
@@ -264,7 +291,10 @@ function NavButton({
     >
       <button
         type="button"
+        data-slot="sidebar-nav-item"
+        data-active={active}
         aria-expanded={expanded}
+        aria-controls={expanded && !collapsed ? controls : undefined}
         onClick={onClick}
         className={navItemClass(active, collapsed)}
       >
@@ -320,6 +350,7 @@ function NavLink({
       side="right"
     >
       <a
+        data-slot="sidebar-nav-item"
         href={item.disabled || !item.href ? undefined : item.href}
         aria-current={active ? "page" : undefined}
         aria-disabled={item.disabled ? true : undefined}
@@ -439,6 +470,7 @@ function SidebarAccount({
         </DropdownMenuTrigger>
       </ControlTooltip>
       <DropdownMenuContent
+        aria-label="Account menu"
         side="right"
         align="end"
         sideOffset={8}
@@ -511,6 +543,7 @@ function AccountMenuItem({
 }) {
   return (
     <DropdownMenuItem
+      variant={label === "Log out" ? "destructive" : "default"}
       disabled={disabled}
       onClick={onClick}
       className="min-h-11 cursor-pointer gap-3 px-3 font-sans text-[15px] font-medium leading-5 text-sidebar-foreground focus:bg-[color-mix(in_srgb,var(--selfx-primary),white_90%)] focus:text-sidebar-accent-foreground dark:focus:bg-[color-mix(in_srgb,var(--selfx-primary),black_76%)]"

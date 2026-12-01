@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { LoaderCircleIcon } from "lucide-react";
 import {
   Button,
+  AdminUiScope,
   PageContainer,
   CardContent,
   FormSection,
@@ -54,6 +56,8 @@ import {
   resolveImageInput,
 } from "@/lib/store-product-form";
 import { parseTaxRate } from "@/lib/shopping";
+import { ProductImagePreview } from "./product-image-preview";
+import styles from "./product-editor.module.css";
 
 type Row = {
   key: number;
@@ -409,564 +413,627 @@ export function StoreProductEditor({
       setSaving(false);
     }
   }
-  if (loading) return <LoadingState label="Loading product" />;
+  if (loading)
+    return (
+      <AdminUiScope>
+        <PageContainer width="wide">
+          <LoadingState label="Loading product" />
+        </PageContainer>
+      </AdminUiScope>
+    );
   if (external && product)
     return (
-      <PageContainer>
-        <PageHeader
-          title={product.name}
-          description="This product is managed on its original commerce website."
-          actions={
-            <Button variant="outline" onClick={() => router.push(back)}>
-              Products
-            </Button>
-          }
-        />
-        <section>
-          <CardContent className="space-y-4 p-0">
-            <p>{product.description}</p>
-            <p>
-              Use the Products list to manage SelfX Try-On availability. Product
-              details, options, pricing and purchases stay on the original
-              website.
-            </p>
-            {product.productUrl && /^https?:\/\//i.test(product.productUrl) ? (
-              <a
-                href={product.productUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline"
-              >
-                Original product page
-              </a>
-            ) : null}
-          </CardContent>
-        </section>
-      </PageContainer>
+      <AdminUiScope>
+        <PageContainer>
+          <PageHeader
+            title={product.name}
+            description="This product is managed on its original commerce website."
+            actions={
+              <Button variant="outline" onClick={() => router.push(back)}>
+                Products
+              </Button>
+            }
+          />
+          <section>
+            <CardContent className="space-y-4 p-0">
+              <p>{product.description}</p>
+              <p>
+                Use the Products list to manage SelfX Try-On availability.
+                Product details, options, pricing and purchases stay on the
+                original website.
+              </p>
+              {product.productUrl &&
+              /^https?:\/\//i.test(product.productUrl) ? (
+                <a
+                  href={product.productUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  Original product page
+                </a>
+              ) : null}
+            </CardContent>
+          </section>
+        </PageContainer>
+      </AdminUiScope>
     );
   if (!storeId)
-    return <ErrorState title="Product unavailable" description={error} />;
+    return (
+      <AdminUiScope>
+        <PageContainer>
+          <ErrorState
+            title="Product unavailable"
+            description={error}
+            action={{
+              label: "Retry",
+              onClick: () => setReload((old) => old + 1),
+            }}
+          />
+        </PageContainer>
+      </AdminUiScope>
+    );
   return (
-    <PageContainer>
-      <PageHeader
-        title={
-          product
-            ? canEdit
-              ? `Edit ${product.name}`
-              : product.name
-            : "Add Product"
-        }
-        description="Product information, images, pricing and available options."
-      />
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive p-3 text-destructive"
-        >
-          {error}
-        </p>
-      )}
-      {external && (
-        <p>
-          Product details, pricing and stock are managed by the connected shop.
-        </p>
-      )}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section>
-          <CardContent className="p-0">
-            <FormSection title="Basic information">
-              {!canEdit ? (
-                <dl className="grid gap-3">
-                  <div>
-                    <dt>Name</dt>
-                    <dd>{form.name}</dd>
-                  </div>
-                  <div>
-                    <dt>Type</dt>
-                    <dd>{form.categoryName}</dd>
-                  </div>
-                  <div>
-                    <dt>Audience</dt>
-                    <dd>{form.audience}</dd>
-                  </div>
-                  <div>
-                    <dt>Description</dt>
-                    <dd>{form.description || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Status</dt>
-                    <dd>
-                      {form.active ? "Active" : "Inactive"} · Try-On{" "}
-                      {form.vtoEnabled ? "enabled" : "disabled"}
-                    </dd>
-                  </div>
-                </dl>
-              ) : (
-                <fieldset disabled={saving} className="grid gap-4">
-                  <label>
-                    Name *
-                    <Input
-                      value={form.name}
-                      maxLength={180}
-                      onChange={(e) => {
-                        setForm({ ...form, name: e.target.value });
-                        change();
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Type
-                    <SelectMenu
-                      ariaLabel="Product type"
-                      value={
-                        form.productVertical === "JEWELLERY"
-                          ? form.jewelleryType
-                          : form.categoryName
-                      }
-                      options={
-                        form.productVertical === "JEWELLERY"
-                          ? productJewelleryTypes
-                          : productGarmentTypes
-                      }
-                      disabled={!canEdit || saving}
-                      onChange={(value) => {
-                        setForm(
-                          form.productVertical === "JEWELLERY"
-                            ? {
-                                ...form,
-                                jewelleryType:
-                                  value as typeof form.jewelleryType,
-                                categoryName:
-                                  jewelleryCategoryNameForType(value),
-                              }
-                            : { ...form, categoryName: value },
-                        );
-                        change();
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Audience
-                    <SelectMenu
-                      ariaLabel="Audience"
-                      value={form.audience}
-                      options={productAudiences}
-                      disabled={!canEdit || saving}
-                      onChange={(value) => {
-                        setForm({ ...form, audience: value });
-                        change();
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Description
-                    <Textarea
-                      value={form.description}
-                      maxLength={1000}
-                      onChange={(e) => {
-                        setForm({ ...form, description: e.target.value });
-                        change();
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Product URL
-                    <Input
-                      value={form.productUrl}
-                      onChange={(e) => {
-                        setForm({ ...form, productUrl: e.target.value });
-                        change();
-                      }}
-                    />
-                  </label>
-                  <div className="flex gap-5">
-                    <label className="flex items-center gap-2">
-                      <ProductToggleCheckbox
-                        checked={form.active}
-                        onChange={(value) => {
-                          setForm({ ...form, active: value });
-                          change();
-                        }}
-                      />
-                      Active
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <ProductToggleCheckbox
-                        checked={form.vtoEnabled}
-                        onChange={(value) => {
-                          setForm({ ...form, vtoEnabled: value });
-                          change();
-                        }}
-                      />
-                      Try-On enabled
-                    </label>
-                  </div>
-                </fieldset>
-              )}
-            </FormSection>
-          </CardContent>
-        </section>
-        <section>
-          <CardContent className="p-0">
-            <FormSection
-              title="Product image"
-              description="Main catalog and Try-On image. Colour images below are optional purchase previews."
+    <AdminUiScope>
+      <div className={styles.editor}>
+        <PageContainer width="wide">
+          <PageHeader
+            title={
+              product
+                ? canEdit
+                  ? `Edit ${product.name}`
+                  : product.name
+                : vertical === "JEWELLERY"
+                  ? "Add Jewellery"
+                  : "Add Garment"
+            }
+            description="Product information, images, pricing and available options."
+          />
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive p-3 text-destructive"
             >
-              {(preview || form.imageUrl || product?.image.url) && (
-                <Image
-                  unoptimized
-                  src={preview || form.imageUrl || product!.image.url!}
-                  width={600}
-                  height={700}
-                  alt="Product preview"
-                  className="max-h-72 w-full object-contain"
-                />
-              )}
-              {canEdit && (
-                <>
-                  <label>
-                    Upload main image
-                    <Input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={saving}
-                      onChange={(e) => {
-                        setFile(e.target.files?.[0] ?? null);
-                        change();
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Image URL
-                    <Input
-                      value={form.imageUrl}
-                      disabled={saving}
-                      onChange={(e) => {
-                        setForm({ ...form, imageUrl: e.target.value });
-                        change();
-                      }}
-                    />
-                  </label>
-                </>
-              )}
-            </FormSection>
-          </CardContent>
-        </section>
-      </div>
-      <div id="pricing" />
-      <section className="border-t pt-6">
-        <CardContent className="p-0">
-          <FormSection
-            title="Pricing & variants"
-            description="One product in the kiosk catalog. Customers select available options when buying."
-          >
-            <fieldset disabled={!canEdit || saving} className="grid gap-4">
-              {canEdit ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label>
-                    Base price
-                    <Input
-                      aria-label="Base price"
-                      inputMode="decimal"
-                      value={form.price}
-                      onChange={(e) => {
-                        setForm({ ...form, price: e.target.value });
-                        change();
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Currency
-                    <Input
-                      value={currency}
-                      maxLength={3}
-                      onChange={(e) => {
-                        setCurrency(e.target.value.toUpperCase());
-                        change();
-                      }}
-                    />
-                  </label>
-                </div>
-              ) : (
-                <p>
-                  Base price: {currency} {form.price || "Not set"}
-                </p>
-              )}
-              {canEdit && (
-                <label className="flex items-center gap-2">
-                  <ProductToggleCheckbox
-                    checked={track}
-                    disabled={saving || stock?.configured}
-                    onChange={(value) => {
-                      if (!value && stock?.configured) return;
-                      setTrack(value);
-                      change();
-                    }}
-                  />
-                  {stock?.configured
-                    ? "Purchase stock configured — set quantities to zero to stop purchases"
-                    : "Configure purchase stock"}
-                </label>
-              )}
-              {(track || !canEdit) && (
-                <>
-                  {canEdit && (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <SelectMenu
-                        ariaLabel="Product options"
-                        value={mode}
-                        disabled={!canEdit || saving}
-                        options={[
-                          { value: "SINGLE", label: "No size or colour" },
-                          { value: "SIZE", label: "Sizes only" },
-                          { value: "COLOR", label: "Colours only" },
-                          { value: "SIZE_COLOR", label: "Sizes and colours" },
-                        ]}
-                        onChange={(value) => {
-                          setMode(value);
-                          setRows([emptyRow(0)]);
-                          change();
-                        }}
-                      />
-                      <SelectMenu
-                        ariaLabel="Variant pricing"
-                        value={pricing}
-                        disabled={!canEdit || saving}
-                        options={[
-                          { value: "CONSTANT", label: "Same product price" },
-                          {
-                            value: "VARIANT",
-                            label: "Optional variant prices",
-                          },
-                        ]}
-                        onChange={(value) => {
-                          setPricing(value);
-                          change();
-                        }}
-                      />
-                    </div>
-                  )}
-                  {canEdit ? (
-                    rows.map((row, i) => (
-                      <div
-                        className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-5"
-                        key={row.key}
-                      >
-                        {hasSize && (
-                          <label>
-                            Size
-                            <Input
-                              aria-label={`Size ${i + 1}`}
-                              value={row.size}
-                              maxLength={80}
-                              onChange={(e) =>
-                                updateRow(row.key, { size: e.target.value })
-                              }
-                            />
-                          </label>
-                        )}
-                        {hasColor && (
-                          <label>
-                            Colour
-                            <Input
-                              aria-label={`Colour ${i + 1}`}
-                              value={row.color}
-                              maxLength={80}
-                              onChange={(e) =>
-                                updateRow(row.key, { color: e.target.value })
-                              }
-                            />
-                          </label>
-                        )}
-                        <label>
-                          Stock
-                          <Input
-                            aria-label={`Stock ${i + 1}`}
-                            type="number"
-                            min={0}
-                            step={1}
-                            value={row.quantity}
-                            onChange={(e) =>
-                              updateRow(row.key, { quantity: e.target.value })
-                            }
-                          />
-                        </label>
-                        {pricing === "VARIANT" && (
-                          <label>
-                            Variant price
-                            <Input
-                              aria-label={`Variant price ${i + 1}`}
-                              placeholder="Use base price"
-                              value={row.price}
-                              onChange={(e) =>
-                                updateRow(row.key, { price: e.target.value })
-                              }
-                            />
-                          </label>
-                        )}
-                        {mode !== "SINGLE" && (
-                          <Button
-                            variant="outline"
-                            aria-label={`Remove option ${i + 1}`}
-                            disabled={rows.length <= 1}
-                            onClick={() => {
-                              setRows(rows.filter((r) => r.key !== row.key));
-                              change();
-                            }}
-                          >
-                            Remove
-                          </Button>
-                        )}
+              {error}
+            </p>
+          )}
+          {external && (
+            <p>
+              Product details, pricing and stock are managed by the connected
+              shop.
+            </p>
+          )}
+          <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <section>
+              <CardContent className="p-0">
+                <FormSection title="Basic information">
+                  {!canEdit ? (
+                    <dl className="grid gap-3">
+                      <div>
+                        <dt>Name</dt>
+                        <dd>{form.name}</dd>
                       </div>
-                    ))
+                      <div>
+                        <dt>Type</dt>
+                        <dd>{form.categoryName}</dd>
+                      </div>
+                      <div>
+                        <dt>Audience</dt>
+                        <dd>{form.audience}</dd>
+                      </div>
+                      <div>
+                        <dt>Description</dt>
+                        <dd>{form.description || "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>Status</dt>
+                        <dd>
+                          {form.active ? "Active" : "Inactive"} · Try-On{" "}
+                          {form.vtoEnabled ? "enabled" : "disabled"}
+                        </dd>
+                      </div>
+                    </dl>
                   ) : (
-                    <div>
-                      {stock?.variants.map((v) => (
-                        <p key={v.id}>
-                          {[v.size, v.color].filter(Boolean).join(" / ") ||
-                            "Standard"}{" "}
-                          · {v.availableStockQuantity ?? v.stockQuantity}{" "}
-                          available · {currency}{" "}
-                          {v.effectivePriceAmountCents == null
-                            ? "Price not set"
-                            : (v.effectivePriceAmountCents / 100).toFixed(2)}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                  {canEdit && mode !== "SINGLE" && (
-                    <Button
-                      variant="outline"
-                      disabled={rows.length >= 100}
-                      onClick={() => {
-                        setRows([
-                          ...rows,
-                          emptyRow(Math.max(...rows.map((r) => r.key)) + 1),
-                        ]);
-                        change();
-                      }}
-                    >
-                      Add option
-                    </Button>
-                  )}
-                  {hasColor && (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {colors.map((color) => {
-                        const key = color.toLowerCase(),
-                          existing = images.find(
-                            (i) => i.color.toLowerCase() === key,
-                          );
-                        return (
-                          <div key={key} className="rounded-lg border p-3">
-                            <p className="font-medium">
-                              {color} image (optional)
-                            </p>
-                            {existing?.url && !colorFiles[key] && (
-                              <Image
-                                unoptimized
-                                src={existing.url}
-                                alt={color}
-                                width={160}
-                                height={180}
-                                className="h-32 w-full object-contain"
-                              />
-                            )}
-                            {colorFiles[key] && (
-                              <FilePreview
-                                file={colorFiles[key]}
-                                color={color}
-                              />
-                            )}
-                            {canEdit && (
-                              <>
-                                <Input
-                                  aria-label={`Image for ${color}`}
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  onChange={(e) => {
-                                    const selected = e.target.files?.[0];
-                                    if (selected)
-                                      setColorFiles({
-                                        ...colorFiles,
-                                        [key]: selected,
-                                      });
-                                    change();
-                                  }}
-                                />
-                                <Button
-                                  variant="outline"
-                                  onClick={() => {
-                                    setImages(
-                                      images.filter(
-                                        (i) => i.color.toLowerCase() !== key,
-                                      ),
-                                    );
-                                    setColorFiles((old) => {
-                                      const next = { ...old };
-                                      delete next[key];
-                                      return next;
-                                    });
-                                    change();
-                                  }}
-                                >
-                                  Remove {color} image
-                                </Button>
-                              </>
-                            )}
-                            <p className="text-sm text-muted-foreground">
-                              Uses the main image when no colour image is
-                              supplied.
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {canEdit && (
-                    <>
+                    <fieldset disabled={saving} className="grid gap-4">
                       <label>
-                        Tax override (%)
+                        Name *
                         <Input
-                          value={tax}
-                          placeholder="Store default"
+                          value={form.name}
+                          maxLength={180}
                           onChange={(e) => {
-                            setTax(e.target.value);
+                            setForm({ ...form, name: e.target.value });
                             change();
                           }}
                         />
                       </label>
                       <label>
-                        Reason for stock change
-                        <Input
-                          value={reason}
-                          maxLength={300}
+                        Type
+                        <SelectMenu
+                          ariaLabel="Product type"
+                          value={
+                            form.productVertical === "JEWELLERY"
+                              ? form.jewelleryType
+                              : form.categoryName
+                          }
+                          options={
+                            form.productVertical === "JEWELLERY"
+                              ? productJewelleryTypes
+                              : productGarmentTypes
+                          }
+                          disabled={!canEdit || saving}
+                          onChange={(value) => {
+                            setForm(
+                              form.productVertical === "JEWELLERY"
+                                ? {
+                                    ...form,
+                                    jewelleryType:
+                                      value as typeof form.jewelleryType,
+                                    categoryName:
+                                      jewelleryCategoryNameForType(value),
+                                  }
+                                : { ...form, categoryName: value },
+                            );
+                            change();
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Audience
+                        <SelectMenu
+                          ariaLabel="Audience"
+                          value={form.audience}
+                          options={productAudiences}
+                          disabled={!canEdit || saving}
+                          onChange={(value) => {
+                            setForm({ ...form, audience: value });
+                            change();
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Description
+                        <Textarea
+                          value={form.description}
+                          maxLength={1000}
                           onChange={(e) => {
-                            setReason(e.target.value);
+                            setForm({ ...form, description: e.target.value });
+                            change();
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Product URL
+                        <Input
+                          value={form.productUrl}
+                          onChange={(e) => {
+                            setForm({ ...form, productUrl: e.target.value });
+                            change();
+                          }}
+                        />
+                      </label>
+                      <div className="flex gap-5">
+                        <label className="flex items-center gap-2">
+                          <ProductToggleCheckbox
+                            checked={form.active}
+                            onChange={(value) => {
+                              setForm({ ...form, active: value });
+                              change();
+                            }}
+                          />
+                          Active
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <ProductToggleCheckbox
+                            checked={form.vtoEnabled}
+                            onChange={(value) => {
+                              setForm({ ...form, vtoEnabled: value });
+                              change();
+                            }}
+                          />
+                          Try-On enabled
+                        </label>
+                      </div>
+                    </fieldset>
+                  )}
+                </FormSection>
+              </CardContent>
+            </section>
+            <section>
+              <CardContent className="p-0">
+                <FormSection
+                  title="Product image"
+                  description="Main catalog and Try-On image. Colour images below are optional purchase previews."
+                >
+                  {(preview || form.imageUrl || product?.image.url) && (
+                    <ProductImagePreview
+                      src={preview || form.imageUrl || product!.image.url!}
+                      name={form.name.trim() || "Product"}
+                    />
+                  )}
+                  {!preview && !form.imageUrl && !product?.image.url ? (
+                    <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+                      {canEdit
+                        ? "Upload an image or enter an image URL to preview this product."
+                        : "No product image is available."}
+                    </div>
+                  ) : null}
+                  {canEdit && (
+                    <>
+                      <label>
+                        Upload main image
+                        <Input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={saving}
+                          onChange={(e) => {
+                            setFile(e.target.files?.[0] ?? null);
+                            change();
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Image URL
+                        <Input
+                          value={form.imageUrl}
+                          disabled={saving}
+                          onChange={(e) => {
+                            setForm({ ...form, imageUrl: e.target.value });
                             change();
                           }}
                         />
                       </label>
                     </>
                   )}
-                </>
+                </FormSection>
+              </CardContent>
+            </section>
+          </div>
+          <div id="pricing" />
+          <section className="border-t pt-6">
+            <CardContent className="p-0">
+              <FormSection
+                title="Pricing & variants"
+                description="One product in the kiosk catalog. Customers select available options when buying."
+              >
+                <fieldset disabled={!canEdit || saving} className="grid gap-4">
+                  {canEdit ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label>
+                        Base price
+                        <Input
+                          aria-label="Base price"
+                          inputMode="decimal"
+                          value={form.price}
+                          onChange={(e) => {
+                            setForm({ ...form, price: e.target.value });
+                            change();
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Currency
+                        <Input
+                          value={currency}
+                          maxLength={3}
+                          onChange={(e) => {
+                            setCurrency(e.target.value.toUpperCase());
+                            change();
+                          }}
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <p>
+                      Base price: {currency} {form.price || "Not set"}
+                    </p>
+                  )}
+                  {canEdit && (
+                    <label className="flex items-center gap-2">
+                      <ProductToggleCheckbox
+                        checked={track}
+                        disabled={saving || stock?.configured}
+                        onChange={(value) => {
+                          if (!value && stock?.configured) return;
+                          setTrack(value);
+                          change();
+                        }}
+                      />
+                      {stock?.configured
+                        ? "Purchase stock configured — set quantities to zero to stop purchases"
+                        : "Configure purchase stock"}
+                    </label>
+                  )}
+                  {(track || !canEdit) && (
+                    <>
+                      {canEdit && (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <SelectMenu
+                            ariaLabel="Product options"
+                            value={mode}
+                            disabled={!canEdit || saving}
+                            options={[
+                              { value: "SINGLE", label: "No size or colour" },
+                              { value: "SIZE", label: "Sizes only" },
+                              { value: "COLOR", label: "Colours only" },
+                              {
+                                value: "SIZE_COLOR",
+                                label: "Sizes and colours",
+                              },
+                            ]}
+                            onChange={(value) => {
+                              setMode(value);
+                              setRows([emptyRow(0)]);
+                              change();
+                            }}
+                          />
+                          <SelectMenu
+                            ariaLabel="Variant pricing"
+                            value={pricing}
+                            disabled={!canEdit || saving}
+                            options={[
+                              {
+                                value: "CONSTANT",
+                                label: "Same product price",
+                              },
+                              {
+                                value: "VARIANT",
+                                label: "Optional variant prices",
+                              },
+                            ]}
+                            onChange={(value) => {
+                              setPricing(value);
+                              change();
+                            }}
+                          />
+                        </div>
+                      )}
+                      {canEdit ? (
+                        rows.map((row, i) => (
+                          <div
+                            className="grid min-w-0 items-end gap-4 border-b pb-5 sm:grid-cols-2 xl:grid-cols-5"
+                            key={row.key}
+                          >
+                            {hasSize && (
+                              <label>
+                                Size
+                                <Input
+                                  aria-label={`Size ${i + 1}`}
+                                  value={row.size}
+                                  maxLength={80}
+                                  onChange={(e) =>
+                                    updateRow(row.key, { size: e.target.value })
+                                  }
+                                />
+                              </label>
+                            )}
+                            {hasColor && (
+                              <label>
+                                Colour
+                                <Input
+                                  aria-label={`Colour ${i + 1}`}
+                                  value={row.color}
+                                  maxLength={80}
+                                  onChange={(e) =>
+                                    updateRow(row.key, {
+                                      color: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            )}
+                            <label>
+                              Stock
+                              <Input
+                                aria-label={`Stock ${i + 1}`}
+                                type="number"
+                                min={0}
+                                step={1}
+                                value={row.quantity}
+                                onChange={(e) =>
+                                  updateRow(row.key, {
+                                    quantity: e.target.value,
+                                  })
+                                }
+                              />
+                            </label>
+                            {pricing === "VARIANT" && (
+                              <label>
+                                Variant price
+                                <Input
+                                  aria-label={`Variant price ${i + 1}`}
+                                  placeholder="Use base price"
+                                  value={row.price}
+                                  onChange={(e) =>
+                                    updateRow(row.key, {
+                                      price: e.target.value,
+                                    })
+                                  }
+                                />
+                              </label>
+                            )}
+                            {mode !== "SINGLE" && (
+                              <Button
+                                variant="outline"
+                                aria-label={`Remove option ${i + 1}`}
+                                disabled={rows.length <= 1}
+                                onClick={() => {
+                                  setRows(
+                                    rows.filter((r) => r.key !== row.key),
+                                  );
+                                  change();
+                                }}
+                              >
+                                Remove
+                              </Button>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div>
+                          {stock?.variants.map((v) => (
+                            <p key={v.id}>
+                              {[v.size, v.color].filter(Boolean).join(" / ") ||
+                                "Standard"}{" "}
+                              · {v.availableStockQuantity ?? v.stockQuantity}{" "}
+                              available · {currency}{" "}
+                              {v.effectivePriceAmountCents == null
+                                ? "Price not set"
+                                : (v.effectivePriceAmountCents / 100).toFixed(
+                                    2,
+                                  )}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                      {canEdit && mode !== "SINGLE" && (
+                        <Button
+                          variant="outline"
+                          disabled={rows.length >= 100}
+                          onClick={() => {
+                            setRows([
+                              ...rows,
+                              emptyRow(Math.max(...rows.map((r) => r.key)) + 1),
+                            ]);
+                            change();
+                          }}
+                        >
+                          Add option
+                        </Button>
+                      )}
+                      {hasColor && (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {colors.map((color) => {
+                            const key = color.toLowerCase(),
+                              existing = images.find(
+                                (i) => i.color.toLowerCase() === key,
+                              );
+                            return (
+                              <div
+                                key={key}
+                                className="min-w-0 space-y-3 border-t pt-4"
+                              >
+                                <p className="font-medium">
+                                  {color} image (optional)
+                                </p>
+                                {existing?.url && !colorFiles[key] && (
+                                  <Image
+                                    unoptimized
+                                    src={existing.url}
+                                    alt={color}
+                                    width={160}
+                                    height={180}
+                                    className="h-32 w-full object-contain"
+                                  />
+                                )}
+                                {colorFiles[key] && (
+                                  <FilePreview
+                                    file={colorFiles[key]}
+                                    color={color}
+                                  />
+                                )}
+                                {canEdit && (
+                                  <>
+                                    <Input
+                                      aria-label={`Image for ${color}`}
+                                      type="file"
+                                      accept="image/jpeg,image/png,image/webp"
+                                      onChange={(e) => {
+                                        const selected = e.target.files?.[0];
+                                        if (selected)
+                                          setColorFiles({
+                                            ...colorFiles,
+                                            [key]: selected,
+                                          });
+                                        change();
+                                      }}
+                                    />
+                                    <Button
+                                      variant="outline"
+                                      onClick={() => {
+                                        setImages(
+                                          images.filter(
+                                            (i) =>
+                                              i.color.toLowerCase() !== key,
+                                          ),
+                                        );
+                                        setColorFiles((old) => {
+                                          const next = { ...old };
+                                          delete next[key];
+                                          return next;
+                                        });
+                                        change();
+                                      }}
+                                    >
+                                      Remove {color} image
+                                    </Button>
+                                  </>
+                                )}
+                                <p className="text-sm text-muted-foreground">
+                                  Uses the main image when no colour image is
+                                  supplied.
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {canEdit && (
+                        <>
+                          <label>
+                            Tax override (%)
+                            <Input
+                              value={tax}
+                              placeholder="Store default"
+                              onChange={(e) => {
+                                setTax(e.target.value);
+                                change();
+                              }}
+                            />
+                          </label>
+                          <label>
+                            Reason for stock change
+                            <Input
+                              value={reason}
+                              maxLength={300}
+                              onChange={(e) => {
+                                setReason(e.target.value);
+                                change();
+                              }}
+                            />
+                          </label>
+                        </>
+                      )}
+                    </>
+                  )}
+                </fieldset>
+              </FormSection>
+            </CardContent>
+          </section>
+          <div className="sticky bottom-0 z-10 border-t bg-background px-0 py-4">
+            <FormActions>
+              <Button variant="outline" disabled={saving} onClick={leave}>
+                {canEdit ? "Cancel" : "Back"}
+              </Button>
+              {canEdit && (
+                <Button
+                  disabled={saving || !dirty}
+                  aria-busy={saving}
+                  onClick={() => void save()}
+                >
+                  {saving ? (
+                    <LoaderCircleIcon
+                      className="selfx-dialog-spinner"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {saving ? "Saving…" : "Save changes"}
+                </Button>
               )}
-            </fieldset>
-          </FormSection>
-        </CardContent>
-      </section>
-      <div className="sticky bottom-0 z-10 border-t bg-background p-4">
-        <FormActions>
-          <Button variant="outline" disabled={saving} onClick={leave}>
-            {canEdit ? "Cancel" : "Back"}
-          </Button>
-          {canEdit && (
-            <Button disabled={saving || !dirty} onClick={() => void save()}>
-              {saving ? "Saving…" : "Save changes"}
-            </Button>
-          )}
-        </FormActions>
+            </FormActions>
+          </div>
+        </PageContainer>
       </div>
-    </PageContainer>
+    </AdminUiScope>
   );
 }
 

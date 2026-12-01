@@ -1,0 +1,88 @@
+[
+  {
+    "name": "Roles-light",
+    "accessibility": [
+      "existing orange/white button contrast"
+    ]
+  },
+  {
+    "name": "Permission Registry-light",
+    "accessibility": []
+  },
+  {
+    "name": "Stores-light",
+    "accessibility": [
+      "existing orange/white button contrast"
+    ]
+  },
+  {
+    "name": "viewport-1440-light",
+    "result": "passed"
+  },
+  {
+    "name": "Roles-dark",
+    "accessibility": []
+  },
+  {
+    "name": "Permission Registry-dark",
+    "accessibility": []
+  },
+  {
+    "name": "Stores-dark",
+    "accessibility": [
+      "existing orange/white button contrast"
+    ]
+  },
+  {
+    "name": "viewport-1440-dark",
+    "result": "passed"
+  },
+  {
+    "name": "mobile-navigation-375-light",
+    "accessibility": [
+      "existing orange/white button contrast"
+    ]
+  },
+  {
+    "name": "viewport-375-light",
+    "result": "passed"
+  },
+  {
+    "name": "mobile-navigation-390-dark",
+    "accessibility": [
+      "existing orange/white button contrast"
+    ]
+  },
+  {
+    "name": "viewport-390-dark",
+    "result": "passed"
+  },
+  {
+    "name": "viewport-768-light",
+    "result": "passed"
+  },
+  {
+    "name": "viewport-1024-light",
+    "result": "passed"
+  },
+  {
+    "name": "viewport-1920-light",
+    "result": "passed"
+  },
+  {
+    "name": "excluded-/login",
+    "result": "passed"
+  },
+  {
+    "name": "excluded-/kiosk",
+    "result": "passed"
+  },
+  {
+    "name": "excluded-/try-on/commerce",
+    "result": "passed"
+  },
+  {
+    "name": "excluded-/upload/invalid-admin-fixture",
+    "result": "passed"
+  }
+]

@@ -15,10 +15,12 @@ import {
   SparklesIcon,
   StoreIcon,
   Trash2Icon,
+  SearchIcon,
 } from "lucide-react";
 
 import {
   Badge,
+  AdminUiScope,
   Button,
   Card,
   CardAction,
@@ -32,6 +34,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   EmptyState,
   ErrorState,
@@ -40,6 +43,8 @@ import {
   PageHeader,
   PageSection,
   SelectMenu,
+  Input,
+  StatusBadge,
   buttonVariants,
   useToast,
   ControlTooltip,
@@ -65,6 +70,7 @@ export default function PricingControlPage() {
   const accessToken =
     session.status === "authenticated" ? session.accessToken : null;
   const [plans, setPlans] = useState<PricingPlan[]>([]);
+  const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<PricingPlanStatus | "ALL">(
     "ALL",
   );
@@ -170,115 +176,166 @@ export default function PricingControlPage() {
     }
   }
 
+  const visiblePlans = plans.filter(
+    (plan) =>
+      (statusFilter === "ALL" || plan.status === statusFilter) &&
+      (!query.trim() ||
+        `${plan.name} ${plan.code}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())),
+  );
+
   if (accessLoading) {
-    return <LoadingState label="Checking pricing access" />;
+    return (
+      <AdminUiScope>
+        <PageContainer>
+          <LoadingState label="Checking pricing access" />
+        </PageContainer>
+      </AdminUiScope>
+    );
   }
 
   if (!canViewPricing) {
     return (
-      <div className="flex min-h-[calc(100dvh-3.75rem)] items-center justify-center p-4">
-        <ErrorState
-          title="Plans are platform-only"
-          description="Only SelfX platform roles can view or manage pricing plans."
-        />
-      </div>
+      <AdminUiScope>
+        <div className="flex min-h-[calc(100dvh-3.75rem)] items-center justify-center p-4">
+          <ErrorState
+            title="Plans are platform-only"
+            description="Only SelfX platform roles can view or manage pricing plans."
+          />
+        </div>
+      </AdminUiScope>
     );
   }
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="Platform"
-        title="Plans"
-        description="Central plan, credit and kiosk rental configuration."
-        status={<Badge variant="secondary">{plans.length} plans</Badge>}
-        actions={
-          <>
-            <Link
-              href="/app/platform/pricing/features"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <SparklesIcon aria-hidden="true" />
-              Feature labels
-            </Link>
-            <Button variant="outline" onClick={() => void loadPlans()}>
-              <RefreshCwIcon aria-hidden="true" />
-              Refresh
-            </Button>
-            {canManagePricing ? (
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="Platform"
+          title="Plans"
+          description="Central plan, credit and kiosk rental configuration."
+          status={
+            <Badge variant="secondary">
+              {loading ? "Loading…" : `${plans.length} plans`}
+            </Badge>
+          }
+          actions={
+            <>
               <Link
-                href="/app/platform/pricing/new"
-                className={buttonVariants({ variant: "default" })}
+                href="/app/platform/pricing/features"
+                className={buttonVariants({ variant: "outline" })}
               >
-                <PlusIcon aria-hidden="true" />
-                New plan
+                <SparklesIcon aria-hidden="true" />
+                Feature labels
               </Link>
-            ) : (
-              <Button variant="secondary" disabled>
-                <PlusIcon aria-hidden="true" />
-                New plan
+              <Button
+                variant="outline"
+                disabled={loading}
+                onClick={() => void loadPlans()}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                Refresh
               </Button>
-            )}
-          </>
-        }
-      />
+              {canManagePricing ? (
+                <Link
+                  href="/app/platform/pricing/new"
+                  className={buttonVariants({ variant: "default" })}
+                >
+                  <PlusIcon aria-hidden="true" />
+                  New plan
+                </Link>
+              ) : (
+                <Button variant="secondary" disabled>
+                  <PlusIcon aria-hidden="true" />
+                  New plan
+                </Button>
+              )}
+            </>
+          }
+        />
 
-      {error ? (
+        {error ? (
+          <PageSection>
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          </PageSection>
+        ) : null}
+
         <PageSection>
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            {error}
+          <div className="mb-5 flex w-full flex-wrap items-center gap-3">
+            <label className="relative min-w-0 flex-1 basis-64">
+              <span className="sr-only">Search plans</span>
+              <SearchIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                className="pl-9"
+                placeholder="Search plan name or code"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <SelectMenu
+              ariaLabel="Plan status"
+              value={statusFilter}
+              options={[
+                { value: "ALL", label: "All plans" },
+                { value: "ACTIVE", label: "Active" },
+                { value: "INACTIVE", label: "Inactive" },
+                { value: "ARCHIVED", label: "Archived" },
+              ]}
+              className="w-full sm:w-48"
+              onChange={setStatusFilter}
+            />
+            {query || statusFilter !== "ALL" ? (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setQuery("");
+                  setStatusFilter("ALL");
+                }}
+              >
+                Clear
+              </Button>
+            ) : null}
           </div>
-        </PageSection>
-      ) : null}
-
-      <PageSection>
-        <div className="mb-4 flex justify-end">
-          <SelectMenu
-            ariaLabel="Plan status"
-            value={statusFilter}
-            options={[
-              { value: "ALL", label: "All plans" },
-              { value: "ACTIVE", label: "Active" },
-              { value: "INACTIVE", label: "Inactive" },
-              { value: "ARCHIVED", label: "Archived" },
-            ]}
-            className="min-w-40"
-            onChange={setStatusFilter}
-          />
-        </div>
-        {loading ? (
-          <LoadingState label="Loading pricing plans" />
-        ) : plans.filter(
-            (plan) => statusFilter === "ALL" || plan.status === statusFilter,
-          ).length === 0 ? (
-          <EmptyState
-            title={
-              plans.length === 0
-                ? "No pricing plans yet"
-                : "No plans with this status"
-            }
-            description={
-              plans.length === 0
-                ? "Create the first plan to control Try-On credits, trial credits, supported channels and kiosk rental limits."
-                : "Choose another status to view existing plans."
-            }
-            action={
-              canManagePricing
-                ? {
-                    label: "New plan",
-                    href: "/app/platform/pricing/new",
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {plans
-              .filter(
-                (plan) =>
-                  statusFilter === "ALL" || plan.status === statusFilter,
-              )
-              .map((plan) => (
+          {loading ? (
+            <LoadingState label="Loading pricing plans" />
+          ) : error && plans.length === 0 ? (
+            <ErrorState
+              title="Plans unavailable"
+              description="Use Refresh to try loading the plan list again."
+            />
+          ) : visiblePlans.length === 0 ? (
+            <EmptyState
+              title={
+                plans.length === 0
+                  ? "No pricing plans yet"
+                  : "No matching plans"
+              }
+              description={
+                plans.length === 0
+                  ? "Create the first plan to control Try-On credits, trial credits, supported channels and kiosk rental limits."
+                  : "Change your search or status filter to view existing plans."
+              }
+              action={
+                canManagePricing
+                  ? {
+                      label: "New plan",
+                      href: "/app/platform/pricing/new",
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {visiblePlans.map((plan) => (
                 <PricingPlanCard
                   key={plan.id}
                   plan={plan}
@@ -289,10 +346,11 @@ export default function PricingControlPage() {
                   onReactivate={() => void changePlanStatus(plan, "ACTIVE")}
                 />
               ))}
-          </div>
-        )}
-      </PageSection>
-    </PageContainer>
+            </div>
+          )}
+        </PageSection>
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
@@ -328,16 +386,14 @@ function PricingPlanCard({
               <CreditCardIcon aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <CardTitle className="truncate text-lg">{plan.name}</CardTitle>
+              <CardTitle className="break-words text-lg">{plan.name}</CardTitle>
               <div className="truncate text-xs text-muted-foreground">
                 {plan.code}
               </div>
             </div>
           </div>
           <CardAction>
-            <Badge variant={plan.status === "ACTIVE" ? "default" : "secondary"}>
-              {plan.status}
-            </Badge>
+            <StatusBadge status={plan.status} label={plan.status} />
           </CardAction>
         </CardHeader>
 
@@ -377,7 +433,7 @@ function PricingPlanCard({
             ) : null}
           </div>
 
-          <div className="rounded-lg border bg-muted/30 p-3">
+          <div className="border-t pt-4">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <SparklesIcon size={16} aria-hidden="true" />
               Channels
@@ -391,7 +447,7 @@ function PricingPlanCard({
             </div>
           </div>
 
-          <div className="rounded-lg border bg-muted/30 p-3">
+          <div className="border-t pt-4">
             <div className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Included features
             </div>
@@ -409,7 +465,7 @@ function PricingPlanCard({
             {hiddenFeatureCount > 0 ? (
               <Button
                 type="button"
-                variant="link"
+                variant="ghost"
                 size="xs"
                 className="mt-2 h-auto px-0 text-xs"
                 onClick={() => setFeaturesOpen(true)}
@@ -450,6 +506,7 @@ function PricingPlanCard({
             </ControlTooltip>
             {archived ? (
               <ConfirmDialog
+                size="compact"
                 title="Reactivate plan?"
                 description={`${plan.name} will become available for new Store assignments again.`}
                 confirmLabel="Reactivate"
@@ -467,6 +524,7 @@ function PricingPlanCard({
               />
             ) : (
               <ConfirmDialog
+                size="compact"
                 title="Archive plan?"
                 description={`${plan.name} will be hidden from available plan lists, but kept for reporting and historical subscriptions.`}
                 confirmLabel="Archive"
@@ -491,14 +549,14 @@ function PricingPlanCard({
       </Card>
 
       <Dialog open={featuresOpen} onOpenChange={setFeaturesOpen}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent size="standard">
           <DialogHeader>
             <DialogTitle>{plan.name} features</DialogTitle>
             <DialogDescription>
               {number(featureItems.length)} features included on this plan.
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[55dvh] overflow-y-auto pr-1">
+          <DialogPanel>
             {featureItems.length === 0 ? (
               <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
                 No features assigned yet.
@@ -514,7 +572,7 @@ function PricingPlanCard({
                 ))}
               </ul>
             )}
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button
               type="button"
@@ -608,11 +666,11 @@ function PlanMetric({
   meta?: string;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-3">
+    <div className="min-w-0 border-l pl-3">
       <div className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </div>
-      <div className="mt-1 truncate text-lg font-semibold">{value}</div>
+      <div className="mt-1 break-words text-lg font-semibold">{value}</div>
       {meta ? (
         <div className="text-xs text-muted-foreground">{meta}</div>
       ) : null}

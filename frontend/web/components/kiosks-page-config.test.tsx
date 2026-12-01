@@ -15,6 +15,7 @@ import {
   pairStoreKiosk,
 } from "@/lib/stores";
 import { type KioskDevice } from "@/lib/kiosks";
+import { SafeApiError } from "@/lib/api";
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ status: "authenticated", accessToken: "identity" }),
@@ -212,5 +213,66 @@ describe("Store-only kiosk lifecycle", () => {
     render(<KiosksPage />);
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(listStoreKiosks).not.toHaveBeenCalled();
+  });
+  it("uses a compact pairing dialog and locks its close control until pairing finishes", async () => {
+    let finish!: (value: KioskDevice) => void;
+    vi.mocked(pairStoreKiosk).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<KiosksPage />);
+    await screen.findByText("Front Display");
+    fireEvent.click(screen.getByRole("button", { name: "Pair New Kiosk" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("data-dialog-size")).toBe("compact");
+    fireEvent.change(screen.getByLabelText("Pairing Code"), {
+      target: { value: "004281" },
+    });
+    fireEvent.change(screen.getByLabelText("Kiosk name"), {
+      target: { value: "Pending screen" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pair Kiosk" }));
+    expect(
+      (screen.getByRole("button", { name: "Close" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: "Pairing…" })
+        .getAttribute("aria-busy"),
+    ).toBe("true");
+    expect(
+      (screen.getByLabelText("Pairing Code") as HTMLInputElement).disabled,
+    ).toBe(true);
+    finish(device);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+  it("retains a failed unpair confirmation for an explicit retry", async () => {
+    vi.mocked(changeStoreKioskState).mockRejectedValueOnce(
+      new SafeApiError("DEVICE_BUSY", "Try unpairing again."),
+    );
+    render(<KiosksPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Unpair" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Unpair" }).at(-1)!);
+    await screen.findByText("Try unpairing again.");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("data-dialog-size")).toBe("compact");
+    expect(dialog.textContent).toContain("Try unpairing again.");
+    fireEvent.click(screen.getAllByRole("button", { name: "Unpair" }).at(-1)!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(changeStoreKioskState).toHaveBeenCalledTimes(2);
+  });
+  it("does not describe a failed load as an empty kiosk list", async () => {
+    vi.mocked(listStoreKiosks).mockRejectedValue(
+      new SafeApiError("UNAVAILABLE", "Kiosks are unavailable."),
+    );
+    render(<KiosksPage />);
+    await screen.findByRole("alert");
+    expect(screen.queryByText("No kiosks paired yet.")).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Kiosks unavailable" }),
+    ).toBeTruthy();
   });
 });

@@ -28,6 +28,7 @@ import {
 
 import {
   buttonVariants,
+  AdminUiScope,
   ControlTooltip,
   Button,
   Card,
@@ -42,6 +43,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   Input,
   PageContainer,
@@ -269,222 +271,228 @@ export default function StoresPage() {
   }
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="Platform"
-        title="Stores"
-        description="Create and manage merchant Store accounts and subscriptions."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void load()}>
-              <RefreshCwIcon aria-hidden="true" />
-              Refresh
-            </Button>
-            <Button onClick={() => router.push("/app/stores/create")}>
-              <PlusIcon aria-hidden="true" />
-              Add Store
-            </Button>
-          </div>
-        }
-        status={<StatusBadge status="ACTIVE" label={`${activeCount} active`} />}
-      />
-
-      <PageSection>
-        <div className="space-y-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold tracking-tight">
-              Store directory
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {total} merchant Store accounts found.
-            </p>
-          </div>
-
-          <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end">
-            <label className="flex flex-1 flex-col gap-2 text-sm">
-              <span className="font-medium">Search</span>
-              <div className="relative">
-                <SearchIcon
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  size={16}
-                  aria-hidden="true"
-                />
-                <Input
-                  className="pl-9"
-                  value={search}
-                  placeholder="Search Store name or slug"
-                  onChange={(event) => {
-                    setPage(1);
-                    setSearch(event.target.value);
-                  }}
-                />
-              </div>
-            </label>
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium">Status</span>
-              <SelectMenu
-                ariaLabel="Status"
-                value={status}
-                options={statusOptions.map((option) => ({
-                  value: option,
-                  label: statusLabels[option],
-                }))}
-                className="min-w-40"
-                onChange={(value) => {
-                  setPage(1);
-                  setStatus(value);
-                }}
-              />
-            </label>
-          </div>
-
-          {error ? (
-            <div className="mb-4 flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-              <ShieldAlertIcon size={18} aria-hidden="true" />
-              {error}
-            </div>
-          ) : null}
-
-          {loading ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }, (_, index) => (
-                <div
-                  key={index}
-                  className="h-72 animate-pulse rounded-xl border bg-card"
-                />
-              ))}
-            </div>
-          ) : stores.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-lg border border-dashed bg-background p-8 text-muted-foreground">
-              <StoreIcon size={20} aria-hidden="true" />
-              {total === 0 && status === "ALL" && !search
-                ? "No Stores yet. Create your first merchant Store account."
-                : "No Stores match this search or status."}
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {stores.map((store) => (
-                <StoreDirectoryCard
-                  key={store.id}
-                  store={store}
-                  deleting={deletingStoreId === store.id}
-                  statusChanging={statusStoreId === store.id}
-                  impersonating={impersonatingStoreId === store.id}
-                  canImpersonate={canImpersonate}
-                  onDelete={() => void removeStore(store.id)}
-                  onPermanentDelete={
-                    canPurge && store.status === "ARCHIVED"
-                      ? () => setPurgingStore(store)
-                      : undefined
-                  }
-                  onChangeStatus={() => void changeStoreStatus(store)}
-                  onImpersonate={() => {
-                    setImpersonationRole("store-admin");
-                    setImpersonationStore(store);
-                  }}
-                  onManagePlan={() => openPlanDialog(store)}
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>Page {page}</span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page === 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-              >
-                Previous
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="Platform"
+          title="Stores"
+          description="Create and manage merchant Store accounts and subscriptions."
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void load()}>
+                <RefreshCwIcon aria-hidden="true" />
+                Refresh
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page * 25 >= total}
-                onClick={() => setPage((current) => current + 1)}
-              >
-                Next
+              <Button onClick={() => router.push("/app/stores/create")}>
+                <PlusIcon aria-hidden="true" />
+                Add Store
               </Button>
             </div>
-          </div>
-        </div>
-      </PageSection>
-
-      {purgingStore && accessToken ? (
-        <PermanentStoreDialog
-          store={purgingStore}
-          onClose={() => setPurgingStore(null)}
-          onDelete={async (confirmation) => {
-            await permanentlyDeleteStore(
-              accessToken,
-              purgingStore,
-              confirmation,
-            );
-            await load();
-          }}
-        />
-      ) : null}
-      <StorePlanDialog
-        store={planDialogStore}
-        plans={pricingPlans}
-        loading={pricingPlansLoading}
-        assigning={planDialogStore?.id === planStoreId}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPlanDialogStore(null);
           }
-        }}
-        onReloadPlans={loadPricingPlanOptions}
-        onAssign={assignPlan}
-      />
-      <Dialog
-        open={Boolean(impersonationStore)}
-        onOpenChange={(open) => {
-          if (!open) setImpersonationStore(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>View as Store</DialogTitle>
-            <DialogDescription>
-              Open {impersonationStore?.name} with one of its application-wide
-              Store roles for up to 30 minutes.
-            </DialogDescription>
-          </DialogHeader>
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="font-medium">Store role</span>
-            <SelectMenu
-              ariaLabel="Store role"
-              value={impersonationRole}
-              options={[
-                { value: "store-admin", label: "Store Admin" },
-                { value: "staff", label: "Store Staff" },
-              ]}
-              onChange={setImpersonationRole}
-            />
-          </label>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setImpersonationStore(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={Boolean(impersonatingStoreId)}
-              onClick={() => {
-                if (impersonationStore)
-                  void impersonateStore(impersonationStore);
-              }}
-            >
-              Enter Store view
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </PageContainer>
+          status={
+            <StatusBadge status="ACTIVE" label={`${activeCount} active`} />
+          }
+        />
+
+        <PageSection>
+          <div className="space-y-5">
+            <div className="flex flex-col gap-1">
+              <p className="text-sm text-muted-foreground">
+                {total} merchant Store accounts found.
+              </p>
+            </div>
+
+            <div className="selfx-stores-toolbar mb-4 flex w-full flex-col gap-3 md:flex-row md:items-end">
+              <label className="flex flex-1 flex-col gap-2 text-sm">
+                <span className="font-medium">Search</span>
+                <div className="relative">
+                  <SearchIcon
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  <Input
+                    className="pl-9"
+                    value={search}
+                    placeholder="Search Store name or slug"
+                    onChange={(event) => {
+                      setPage(1);
+                      setSearch(event.target.value);
+                    }}
+                  />
+                </div>
+              </label>
+              <label className="flex flex-col gap-2 text-sm">
+                <span className="font-medium">Status</span>
+                <SelectMenu
+                  ariaLabel="Status"
+                  value={status}
+                  options={statusOptions.map((option) => ({
+                    value: option,
+                    label: statusLabels[option],
+                  }))}
+                  className="min-w-40"
+                  onChange={(value) => {
+                    setPage(1);
+                    setStatus(value);
+                  }}
+                />
+              </label>
+            </div>
+
+            {error ? (
+              <div className="mb-4 flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+                <ShieldAlertIcon size={18} aria-hidden="true" />
+                {error}
+              </div>
+            ) : null}
+
+            {loading ? (
+              <div className="selfx-store-directory grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="h-72 animate-pulse rounded-xl border bg-card"
+                  />
+                ))}
+              </div>
+            ) : stores.length === 0 ? (
+              <div className="flex items-center gap-3 rounded-lg border border-dashed bg-background p-8 text-muted-foreground">
+                <StoreIcon size={20} aria-hidden="true" />
+                {total === 0 && status === "ALL" && !search
+                  ? "No Stores yet. Create your first merchant Store account."
+                  : "No Stores match this search or status."}
+              </div>
+            ) : (
+              <div className="selfx-store-directory grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {stores.map((store) => (
+                  <StoreDirectoryCard
+                    key={store.id}
+                    store={store}
+                    deleting={deletingStoreId === store.id}
+                    statusChanging={statusStoreId === store.id}
+                    impersonating={impersonatingStoreId === store.id}
+                    canImpersonate={canImpersonate}
+                    onDelete={() => void removeStore(store.id)}
+                    onPermanentDelete={
+                      canPurge && store.status === "ARCHIVED"
+                        ? () => setPurgingStore(store)
+                        : undefined
+                    }
+                    onChangeStatus={() => void changeStoreStatus(store)}
+                    onImpersonate={() => {
+                      setImpersonationRole("store-admin");
+                      setImpersonationStore(store);
+                    }}
+                    onManagePlan={() => openPlanDialog(store)}
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+              <span>Page {page}</span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page === 1}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page * 25 >= total}
+                  onClick={() => setPage((current) => current + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </div>
+        </PageSection>
+
+        {purgingStore && accessToken ? (
+          <PermanentStoreDialog
+            store={purgingStore}
+            onClose={() => setPurgingStore(null)}
+            onDelete={async (confirmation) => {
+              await permanentlyDeleteStore(
+                accessToken,
+                purgingStore,
+                confirmation,
+              );
+              await load();
+            }}
+          />
+        ) : null}
+        <StorePlanDialog
+          store={planDialogStore}
+          plans={pricingPlans}
+          loading={pricingPlansLoading}
+          assigning={planDialogStore?.id === planStoreId}
+          onOpenChange={(open) => {
+            if (!open) {
+              setPlanDialogStore(null);
+            }
+          }}
+          onReloadPlans={loadPricingPlanOptions}
+          onAssign={assignPlan}
+        />
+        <Dialog
+          open={Boolean(impersonationStore)}
+          onOpenChange={(open) => {
+            if (!open) setImpersonationStore(null);
+          }}
+        >
+          <DialogContent
+            size="compact"
+            closeDisabled={Boolean(impersonatingStoreId)}
+          >
+            <DialogHeader>
+              <DialogTitle>View as Store</DialogTitle>
+              <DialogDescription>
+                Open {impersonationStore?.name} with one of its application-wide
+                Store roles for up to 30 minutes.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogPanel>
+              <label className="flex flex-col gap-2 text-sm">
+                <span className="font-medium">Store role</span>
+                <SelectMenu
+                  ariaLabel="Store role"
+                  value={impersonationRole}
+                  options={[
+                    { value: "store-admin", label: "Store Admin" },
+                    { value: "staff", label: "Store Staff" },
+                  ]}
+                  onChange={setImpersonationRole}
+                />
+              </label>
+            </DialogPanel>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setImpersonationStore(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={Boolean(impersonatingStoreId)}
+                onClick={() => {
+                  if (impersonationStore)
+                    void impersonateStore(impersonationStore);
+                }}
+              >
+                Enter Store view
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
@@ -519,20 +527,17 @@ function StoreDirectoryCard({
   const currentPlan = subscription?.subscription?.pricingPlan ?? null;
 
   return (
-    <Card
-      className={
-        active
-          ? "border-t-4 border-t-emerald-500"
-          : "border-t-4 border-t-amber-500"
-      }
-    >
+    <Card className="selfx-store-directory-card">
       <CardHeader className="gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-primary text-base font-bold text-primary-foreground shadow-sm">
             {storeInitials(store.name)}
           </div>
           <div className="min-w-0 flex-1">
-            <CardTitle className="truncate text-lg font-semibold">
+            <CardTitle
+              className="line-clamp-2 break-words text-lg font-semibold"
+              title={store.name}
+            >
               {store.name}
             </CardTitle>
             <div className="truncate text-xs text-muted-foreground">
@@ -555,7 +560,7 @@ function StoreDirectoryCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="rounded-lg border bg-muted/30 p-3">
+        <div className="border-y py-3">
           <div className="flex min-w-0 items-center gap-2">
             <CreditCardIcon
               size={16}
@@ -600,6 +605,7 @@ function StoreDirectoryCard({
           {archived ? (
             <>
               <ConfirmDialog
+                size="compact"
                 title="Reactivate Store?"
                 description="The Store will become active again. Archived integration connections stay disconnected and must be authorized again."
                 confirmLabel="Reactivate"
@@ -652,6 +658,7 @@ function StoreDirectoryCard({
               </ControlTooltip>
 
               <ConfirmDialog
+                size="compact"
                 title={active ? "Suspend Store?" : "Reactivate Store?"}
                 description={
                   active
@@ -694,6 +701,7 @@ function StoreDirectoryCard({
               ) : null}
 
               <ConfirmDialog
+                size="compact"
                 title="Archive Store?"
                 description="This removes the Store from normal Store management. Kiosk records, settings, products and audit history are retained for later review."
                 confirmLabel="Archive"
@@ -753,7 +761,7 @@ function PermanentStoreDialog({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent size="compact" closeDisabled={busy}>
         <DialogHeader>
           <DialogTitle>Permanently delete {store.name}?</DialogTitle>
           <DialogDescription>
@@ -764,21 +772,23 @@ function PermanentStoreDialog({
             snapshots remain. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        {error ? (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        ) : null}
-        <label className="flex flex-col gap-2">
-          Type {store.name} to confirm
-          <Input
-            aria-label="Confirm Store name"
-            autoComplete="off"
-            value={confirmation}
-            disabled={busy}
-            onChange={(event) => setConfirmation(event.target.value)}
-          />
-        </label>
+        <DialogPanel className="space-y-4">
+          {error ? (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <label className="flex flex-col gap-2">
+            Type {store.name} to confirm
+            <Input
+              aria-label="Confirm Store name"
+              autoComplete="off"
+              value={confirmation}
+              disabled={busy}
+              onChange={(event) => setConfirmation(event.target.value)}
+            />
+          </label>
+        </DialogPanel>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Cancel
@@ -873,7 +883,7 @@ function StorePlanDialog({
 
   return (
     <Dialog open={Boolean(store)} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="standard" closeDisabled={assigning}>
         <DialogHeader>
           <DialogTitle>Change plan</DialogTitle>
           <DialogDescription>
@@ -882,85 +892,87 @@ function StorePlanDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : null}
+        <DialogPanel className="space-y-4">
+          {error ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              {error}
+            </div>
+          ) : null}
 
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <PlanSummaryTile
-              label="Current plan"
-              value={currentPlan?.name ?? "No plan assigned"}
-              detail={
-                store.subscription?.postpaid
-                  ? "Pay as you go · no credit limit"
-                  : `${formatNumber(
-                      store.subscription?.availableCredits ?? 0,
-                    )} credits available`
-              }
-            />
-            <PlanSummaryTile
-              label="Selected plan"
-              value={selectedPlan?.name ?? "Choose a plan"}
-              detail={
-                selectedPlan ? planDetail(selectedPlan) : "Ready to assign"
-              }
-            />
-          </div>
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <PlanSummaryTile
+                label="Current plan"
+                value={currentPlan?.name ?? "No plan assigned"}
+                detail={
+                  store.subscription?.postpaid
+                    ? "Pay as you go · no credit limit"
+                    : `${formatNumber(
+                        store.subscription?.availableCredits ?? 0,
+                      )} credits available`
+                }
+              />
+              <PlanSummaryTile
+                label="Selected plan"
+                value={selectedPlan?.name ?? "Choose a plan"}
+                detail={
+                  selectedPlan ? planDetail(selectedPlan) : "Ready to assign"
+                }
+              />
+            </div>
 
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="font-medium">Plan</span>
-            <SelectMenu
-              ariaLabel="Plan"
-              value={selectedPlanId}
-              placeholder="Select a plan"
-              disabled={loading || assigning}
-              options={[
-                {
-                  value: "",
-                  label: loading ? "Loading plans..." : "Select a plan",
-                  disabled: true,
-                },
-                ...activePlans.map((plan) => ({
-                  value: plan.id,
-                  label:
-                    plan.billingMode === "POSTPAID_PAYG"
-                      ? `${plan.name} - pay as you go`
-                      : `${plan.name} - ${formatNumber(
-                          plan.includedCredits,
-                        )} credits`,
-                })),
-              ]}
-              onChange={setSelectedPlanId}
-            />
-          </label>
+            <label className="flex flex-col gap-2 text-sm">
+              <span className="font-medium">Plan</span>
+              <SelectMenu
+                ariaLabel="Plan"
+                value={selectedPlanId}
+                placeholder="Select a plan"
+                disabled={loading || assigning}
+                options={[
+                  {
+                    value: "",
+                    label: loading ? "Loading plans..." : "Select a plan",
+                    disabled: true,
+                  },
+                  ...activePlans.map((plan) => ({
+                    value: plan.id,
+                    label:
+                      plan.billingMode === "POSTPAID_PAYG"
+                        ? `${plan.name} - pay as you go`
+                        : `${plan.name} - ${formatNumber(
+                            plan.includedCredits,
+                          )} credits`,
+                  })),
+                ]}
+                onChange={setSelectedPlanId}
+              />
+            </label>
 
-          {selectedPlan ? (
-            <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-              <div className="font-medium">{planDetail(selectedPlan)}</div>
-              <div className="mt-1 text-muted-foreground">
-                Channels: {selectedPlan.channels.join(", ") || "None"}
+            {selectedPlan ? (
+              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                <div className="font-medium">{planDetail(selectedPlan)}</div>
+                <div className="mt-1 text-muted-foreground">
+                  Channels: {selectedPlan.channels.join(", ") || "None"}
+                </div>
+                {selectedPlan.billingMode === "POSTPAID_PAYG" ? (
+                  <p className="mt-2 text-muted-foreground">
+                    Switching includes verifiable, previously uncharged
+                    successes from the current cycle at the selected price.
+                    Existing postpaid cycle rates stay fixed until the next
+                    cycle.
+                  </p>
+                ) : null}
               </div>
-              {selectedPlan.billingMode === "POSTPAID_PAYG" ? (
-                <p className="mt-2 text-muted-foreground">
-                  Switching includes verifiable, previously uncharged successes
-                  from the current cycle at the selected price. Existing
-                  postpaid cycle rates stay fixed until the next cycle.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+            ) : null}
 
-          {activePlans.length === 0 && !loading ? (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-              No active pricing plans are available. Create or activate a plan
-              in the pricing control center first.
-            </div>
-          ) : null}
-        </div>
-
+            {activePlans.length === 0 && !loading ? (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                No active pricing plans are available. Create or activate a plan
+                in the pricing control center first.
+              </div>
+            ) : null}
+          </div>
+        </DialogPanel>
         <DialogFooter>
           <Button
             type="button"

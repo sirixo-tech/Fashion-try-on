@@ -47,6 +47,160 @@
   font-size: 0.875rem;
   line-height: 1.5;
 }
+.selfx-admin-ui-chrome {
+  display: contents;
+}
+.selfx-admin-ui-chrome,
+[data-selfx-admin-ui][data-slot="sheet-content"],
+[data-selfx-admin-ui][data-slot="dropdown-menu-content"] {
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-muted: var(--muted-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+}
+.selfx-admin-skip-link {
+  position: fixed;
+  inset: 0.75rem auto auto 0.75rem;
+  z-index: 60;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  transform: translateY(-200%);
+}
+.selfx-admin-skip-link:focus {
+  transform: none;
+}
+[data-selfx-admin-ui] [data-slot="app-sidebar"] nav {
+  padding-inline: 0.625rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+[data-selfx-admin-ui]
+  [data-slot="app-sidebar"]
+  nav
+  :is(a, [data-slot="sidebar-nav-item"]) {
+  min-height: 2.5rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+[data-selfx-admin-ui] [data-slot="sidebar-nav-item"]:focus-visible,
+[data-selfx-admin-ui] [data-slot="app-sidebar"] nav a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+[data-selfx-admin-ui] [data-slot="app-sidebar"] nav a[aria-current="page"] {
+  border: 0;
+  background: var(--accent);
+  color: var(--foreground);
+}
+[data-selfx-admin-ui]
+  [data-slot="app-sidebar"]
+  nav
+  a[aria-current="page"]::before {
+  display: block;
+}
+.selfx-admin-shell > div > aside {
+  border-right-color: var(--border);
+}
+[data-selfx-admin-ui] [data-slot="sidebar-nav-item"][aria-expanded] {
+  background: transparent;
+}
+[data-selfx-admin-ui] [data-slot="sidebar-nav-item"][data-active="true"] {
+  color: var(--foreground);
+}
+[data-selfx-admin-ui] [data-slot="sidebar-nav-item"][aria-expanded]::before {
+  display: none;
+}
+[data-selfx-admin-ui] [data-slot="app-header"] {
+  background: var(--card);
+  border-color: var(--border);
+}
+[data-selfx-admin-ui][data-slot="sheet-content"] {
+  width: min(18rem, calc(100vw - 2rem));
+  max-width: none;
+  gap: 0;
+  background: var(--card);
+}
+[data-selfx-admin-ui][data-slot="sheet-overlay"] {
+  background: rgb(12 12 18 / 40%);
+  backdrop-filter: blur(3px);
+}
+[data-selfx-admin-ui][data-slot="dropdown-menu-content"] {
+  max-width: calc(100vw - 1.5rem);
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: 0.75rem;
+}
+[data-selfx-admin-ui][data-slot="dropdown-menu-content"]
+  [data-slot="dropdown-menu-item"]:is([data-highlighted], :focus):not(
+    [data-variant="destructive"]
+  ):not([data-disabled]) {
+  background: oklch(0.78 0.14 165);
+  color: oklch(0.16 0.035 180);
+}
+.dark
+  [data-selfx-admin-ui][data-slot="dropdown-menu-content"]
+  [data-slot="dropdown-menu-item"]:is([data-highlighted], :focus):not(
+    [data-variant="destructive"]
+  ):not([data-disabled]) {
+  background: oklch(0.72 0.13 165);
+  color: oklch(0.13 0.03 180);
+}
+[data-selfx-admin-ui] .selfx-role-registry [aria-pressed] {
+  border-width: 1px;
+  box-shadow: none;
+}
+[data-selfx-admin-ui] .selfx-role-registry [aria-pressed="true"] {
+  background: var(--accent);
+}
+[data-selfx-admin-ui] .selfx-role-editor {
+  overflow-wrap: anywhere;
+}
+[data-selfx-admin-ui] .selfx-role-actions {
+  background: var(--background);
+}
+[data-selfx-admin-ui] .selfx-stores-toolbar > label:last-child {
+  min-width: 12rem;
+}
+[data-selfx-admin-ui] .selfx-store-directory-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  box-shadow: var(--selfx-admin-shadow);
+  transform: none;
+  transition: border-color 150ms ease-out;
+}
+[data-selfx-admin-ui] .selfx-store-directory-card:hover {
+  border-color: var(--input);
+  scale: 1;
+  translate: none;
+}
+[data-selfx-admin-ui] .selfx-store-directory-card [data-slot="card-content"] {
+  flex: 1;
+}
+[data-selfx-admin-ui] .selfx-store-directory-card [data-slot="card-footer"] {
+  flex-wrap: wrap;
+  background: var(--muted);
+}
+@media (min-width: 64rem) {
+  [data-selfx-admin-ui] .selfx-role-registry {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selfx-admin-shell aside,
+  [data-selfx-admin-ui] .selfx-store-directory-card {
+    transition: none;
+  }
+}
 [data-selfx-admin-ui] :is(button, input, textarea) {
   font-size: 0.875rem;
 }
@@ -236,6 +390,10 @@
   padding: 1.25rem 3rem 1rem 1.25rem;
   border-bottom: 1px solid var(--border);
   overflow-wrap: anywhere;
+}
+[data-selfx-admin-ui][data-dialog-size]:not(:has([data-slot="dialog-panel"]))
+  > [data-slot="dialog-header"] {
+  border-bottom: 0;
 }
 [data-selfx-admin-ui][data-dialog-size] [data-slot="dialog-panel"] {
   padding: 1.25rem;

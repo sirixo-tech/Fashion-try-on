@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoaderCircleIcon } from "lucide-react";
 import {
   Alert,
   AlertDescription,
@@ -10,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   Input,
   Label,
@@ -203,10 +205,7 @@ export function ProductStockDialog({
         if (!open && !saving) onClose();
       }}
     >
-      <DialogContent
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl"
-        showCloseButton={!saving}
-      >
+      <DialogContent size="wide" closeDisabled={saving}>
         <DialogHeader>
           <DialogTitle>Stock &amp; Pricing — {product.name}</DialogTitle>
           <DialogDescription>
@@ -214,297 +213,311 @@ export function ProductStockDialog({
             remain available for Try-On.
           </DialogDescription>
         </DialogHeader>
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {loading ? (
-          <p role="status">Loading stock…</p>
-        ) : !stock ? (
-          <Button
-            variant="outline"
-            onClick={() => setReload((value) => value + 1)}
-          >
-            Retry
-          </Button>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Product price: {priceLabel}.
-              {canEdit &&
-                " Change the base price and currency in Edit Product."}{" "}
-              {!stock.configured &&
-                (canEdit
-                  ? "Stock has not been configured yet; saving starts stock tracking."
-                  : "Stock has not been configured yet.")}
-            </p>
-            {stock.basePriceAmountCents === null && (
+        <DialogPanel className="space-y-4">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          {loading ? (
+            <p role="status">Loading stock…</p>
+          ) : !stock ? (
+            <Button
+              variant="outline"
+              onClick={() => setReload((value) => value + 1)}
+            >
+              Retry
+            </Button>
+          ) : (
+            <>
               <p className="text-sm text-muted-foreground">
-                Stock can be configured without a price. A valid price will be
-                required before purchasing is enabled.
+                Product price: {priceLabel}.
+                {canEdit &&
+                  " Change the base price and currency in Edit Product."}{" "}
+                {!stock.configured &&
+                  (canEdit
+                    ? "Stock has not been configured yet; saving starts stock tracking."
+                    : "Stock has not been configured yet.")}
               </p>
-            )}
-            {canEdit ? (
-              <fieldset
-                disabled={saving || conflict}
-                className="min-w-0 space-y-4"
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
+              {stock.basePriceAmountCents === null && (
+                <p className="text-sm text-muted-foreground">
+                  Stock can be configured without a price. A valid price will be
+                  required before purchasing is enabled.
+                </p>
+              )}
+              {canEdit ? (
+                <fieldset
+                  disabled={saving || conflict}
+                  className="min-w-0 space-y-4"
+                >
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Product options</Label>
+                      <SelectMenu
+                        ariaLabel="Product options"
+                        value={optionMode}
+                        options={[
+                          { value: "SINGLE", label: "No size or colour" },
+                          { value: "SIZE", label: "Sizes only" },
+                          { value: "COLOR", label: "Colours only" },
+                          { value: "SIZE_COLOR", label: "Sizes and colours" },
+                        ]}
+                        disabled={saving || conflict}
+                        onChange={(value) => {
+                          setOptionMode(value);
+                          setSaved(false);
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Pricing</Label>
+                      <SelectMenu
+                        ariaLabel="Pricing"
+                        value={pricingMode}
+                        options={[
+                          {
+                            value: "CONSTANT",
+                            label: "Same product price for every option",
+                          },
+                          { value: "VARIANT", label: "Allow variant prices" },
+                        ]}
+                        disabled={saving || conflict}
+                        onChange={(value) => {
+                          setPricingMode(value);
+                          setSaved(false);
+                        }}
+                      />
+                    </div>
+                  </div>
                   <div className="space-y-2">
-                    <Label>Product options</Label>
-                    <SelectMenu
-                      ariaLabel="Product options"
-                      value={optionMode}
-                      options={[
-                        { value: "SINGLE", label: "No size or colour" },
-                        { value: "SIZE", label: "Sizes only" },
-                        { value: "COLOR", label: "Colours only" },
-                        { value: "SIZE_COLOR", label: "Sizes and colours" },
-                      ]}
-                      disabled={saving || conflict}
-                      onChange={(value) => {
-                        setOptionMode(value);
+                    <Label htmlFor="product-tax-rate">
+                      Product tax rate override (%)
+                    </Label>
+                    <Input
+                      id="product-tax-rate"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      placeholder="Use Store default"
+                      value={taxRate}
+                      onChange={(event) => {
+                        setTaxRate(event.target.value);
                         setSaved(false);
                       }}
                     />
+                    <p className="text-sm text-muted-foreground">
+                      Blank uses the Store default; 0 makes this product
+                      tax-free. The Store chooses whether tax is included, added
+                      or switched off.
+                    </p>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Pricing</Label>
-                    <SelectMenu
-                      ariaLabel="Pricing"
-                      value={pricingMode}
-                      options={[
-                        {
-                          value: "CONSTANT",
-                          label: "Same product price for every option",
-                        },
-                        { value: "VARIANT", label: "Allow variant prices" },
-                      ]}
-                      disabled={saving || conflict}
-                      onChange={(value) => {
-                        setPricingMode(value);
-                        setSaved(false);
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="product-tax-rate">
-                    Product tax rate override (%)
-                  </Label>
-                  <Input
-                    id="product-tax-rate"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step="0.01"
-                    placeholder="Use Store default"
-                    value={taxRate}
-                    onChange={(event) => {
-                      setTaxRate(event.target.value);
-                      setSaved(false);
-                    }}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Blank uses the Store default; 0 makes this product tax-free.
-                    The Store chooses whether tax is included, added or switched
-                    off.
-                  </p>
-                </div>
-                {stock.totalReservedStockQuantity !== undefined && (
-                  <p className="text-sm">
-                    On hand: {stock.totalStockQuantity} · Reserved:{" "}
-                    {stock.totalReservedStockQuantity} · Available:{" "}
-                    {stock.totalAvailableStockQuantity}
-                  </p>
-                )}
-                {pricingMode === "VARIANT" && (
-                  <p className="text-sm text-muted-foreground">
-                    Leave a variant price blank to use the product price. All
-                    prices use {stock.priceCurrency ?? "the product currency"}.
-                  </p>
-                )}
-                <div className="overflow-x-auto">
-                  <Table
-                    className={
-                      hasSize || hasColor ? "min-w-[640px]" : "min-w-[420px]"
-                    }
-                  >
-                    <TableHeader>
-                      <TableRow>
-                        {hasSize && <TableHead>Size</TableHead>}
-                        {hasColor && <TableHead>Colour</TableHead>}
-                        {!hasSize && !hasColor && <TableHead>Option</TableHead>}
-                        <TableHead>Stock quantity</TableHead>
-                        {pricingMode === "VARIANT" && (
-                          <TableHead>Variant price</TableHead>
-                        )}
-                        <TableHead>Availability</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rows.map((row, index) => (
-                        <TableRow key={row.key}>
-                          {hasSize && (
-                            <TableCell>
-                              <Input
-                                aria-label={`Size ${index + 1}`}
-                                maxLength={80}
-                                value={row.size}
-                                onChange={(event) =>
-                                  changeRow(row.key, {
-                                    size: event.target.value,
-                                  })
-                                }
-                              />
-                            </TableCell>
-                          )}
-                          {hasColor && (
-                            <TableCell>
-                              <Input
-                                aria-label={`Colour ${index + 1}`}
-                                maxLength={80}
-                                value={row.color}
-                                onChange={(event) =>
-                                  changeRow(row.key, {
-                                    color: event.target.value,
-                                  })
-                                }
-                              />
-                            </TableCell>
-                          )}
+                  {stock.totalReservedStockQuantity !== undefined && (
+                    <p className="text-sm">
+                      On hand: {stock.totalStockQuantity} · Reserved:{" "}
+                      {stock.totalReservedStockQuantity} · Available:{" "}
+                      {stock.totalAvailableStockQuantity}
+                    </p>
+                  )}
+                  {pricingMode === "VARIANT" && (
+                    <p className="text-sm text-muted-foreground">
+                      Leave a variant price blank to use the product price. All
+                      prices use {stock.priceCurrency ?? "the product currency"}
+                      .
+                    </p>
+                  )}
+                  <div className="overflow-x-auto">
+                    <Table
+                      className={
+                        hasSize || hasColor ? "min-w-[640px]" : "min-w-[420px]"
+                      }
+                    >
+                      <TableHeader>
+                        <TableRow>
+                          {hasSize && <TableHead>Size</TableHead>}
+                          {hasColor && <TableHead>Colour</TableHead>}
                           {!hasSize && !hasColor && (
-                            <TableCell>Standard</TableCell>
+                            <TableHead>Option</TableHead>
                           )}
-                          <TableCell>
-                            <Input
-                              aria-label={`Stock quantity ${index + 1}`}
-                              type="number"
-                              min={0}
-                              max={1000000}
-                              step={1}
-                              value={row.quantity}
-                              onChange={(event) =>
-                                changeRow(row.key, {
-                                  quantity: event.target.value,
-                                })
-                              }
-                            />
-                          </TableCell>
+                          <TableHead>Stock quantity</TableHead>
                           {pricingMode === "VARIANT" && (
+                            <TableHead>Variant price</TableHead>
+                          )}
+                          <TableHead>Availability</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {rows.map((row, index) => (
+                          <TableRow key={row.key}>
+                            {hasSize && (
+                              <TableCell>
+                                <Input
+                                  aria-label={`Size ${index + 1}`}
+                                  maxLength={80}
+                                  value={row.size}
+                                  onChange={(event) =>
+                                    changeRow(row.key, {
+                                      size: event.target.value,
+                                    })
+                                  }
+                                />
+                              </TableCell>
+                            )}
+                            {hasColor && (
+                              <TableCell>
+                                <Input
+                                  aria-label={`Colour ${index + 1}`}
+                                  maxLength={80}
+                                  value={row.color}
+                                  onChange={(event) =>
+                                    changeRow(row.key, {
+                                      color: event.target.value,
+                                    })
+                                  }
+                                />
+                              </TableCell>
+                            )}
+                            {!hasSize && !hasColor && (
+                              <TableCell>Standard</TableCell>
+                            )}
                             <TableCell>
                               <Input
-                                aria-label={`Variant price ${index + 1}`}
+                                aria-label={`Stock quantity ${index + 1}`}
                                 type="number"
                                 min={0}
                                 max={1000000}
-                                step="0.01"
-                                placeholder="Product price"
-                                value={row.price}
+                                step={1}
+                                value={row.quantity}
                                 onChange={(event) =>
                                   changeRow(row.key, {
-                                    price: event.target.value,
+                                    quantity: event.target.value,
                                   })
                                 }
                               />
                             </TableCell>
-                          )}
-                          <TableCell>
-                            {/^\d+$/.test(row.quantity)
-                              ? Number(row.quantity) === 0
-                                ? "Out of stock"
-                                : "In stock"
-                              : "Check quantity"}
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              aria-label={`Remove option ${index + 1}`}
-                              disabled={rows.length <= 1}
-                              onClick={() => {
-                                setRows((current) =>
-                                  current.filter(
-                                    (item) => item.key !== row.key,
-                                  ),
-                                );
-                                setSaved(false);
-                              }}
-                            >
-                              Remove
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {optionMode !== "SINGLE" && (
-                  <Button
-                    variant="outline"
-                    disabled={rows.length >= 100}
-                    onClick={() => {
-                      setRows((current) => [
-                        ...current,
-                        emptyRow(
-                          Math.max(-1, ...current.map((row) => row.key)) + 1,
-                        ),
-                      ]);
-                      setSaved(false);
-                    }}
-                  >
-                    Add option
-                  </Button>
-                )}
-                <div className="space-y-2">
-                  <Label htmlFor="stock-change-reason">Reason for change</Label>
-                  <Input
-                    id="stock-change-reason"
-                    maxLength={300}
-                    value={reason}
-                    placeholder="For example: delivery received or stock count correction"
-                    onChange={(event) => {
-                      setReason(event.target.value);
-                      setSaved(false);
-                    }}
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Saving replaces the listed quantities. Removed options are
-                  archived. Switching to constant pricing clears saved variant
-                  price overrides.
+                            {pricingMode === "VARIANT" && (
+                              <TableCell>
+                                <Input
+                                  aria-label={`Variant price ${index + 1}`}
+                                  type="number"
+                                  min={0}
+                                  max={1000000}
+                                  step="0.01"
+                                  placeholder="Product price"
+                                  value={row.price}
+                                  onChange={(event) =>
+                                    changeRow(row.key, {
+                                      price: event.target.value,
+                                    })
+                                  }
+                                />
+                              </TableCell>
+                            )}
+                            <TableCell>
+                              {/^\d+$/.test(row.quantity)
+                                ? Number(row.quantity) === 0
+                                  ? "Out of stock"
+                                  : "In stock"
+                                : "Check quantity"}
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Remove option ${index + 1}`}
+                                disabled={rows.length <= 1}
+                                onClick={() => {
+                                  setRows((current) =>
+                                    current.filter(
+                                      (item) => item.key !== row.key,
+                                    ),
+                                  );
+                                  setSaved(false);
+                                }}
+                              >
+                                Remove
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {optionMode !== "SINGLE" && (
+                    <Button
+                      variant="outline"
+                      disabled={rows.length >= 100}
+                      onClick={() => {
+                        setRows((current) => [
+                          ...current,
+                          emptyRow(
+                            Math.max(-1, ...current.map((row) => row.key)) + 1,
+                          ),
+                        ]);
+                        setSaved(false);
+                      }}
+                    >
+                      Add option
+                    </Button>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="stock-change-reason">
+                      Reason for change
+                    </Label>
+                    <Input
+                      id="stock-change-reason"
+                      maxLength={300}
+                      value={reason}
+                      placeholder="For example: delivery received or stock count correction"
+                      onChange={(event) => {
+                        setReason(event.target.value);
+                        setSaved(false);
+                      }}
+                    />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Saving replaces the listed quantities. Removed options are
+                    archived. Switching to constant pricing clears saved variant
+                    price overrides.
+                  </p>
+                </fieldset>
+              ) : (
+                <StockDetails stock={stock} />
+              )}
+              {saved && (
+                <p role="status">
+                  Stock and pricing saved. Total stock:{" "}
+                  {stock.totalStockQuantity}.
                 </p>
-              </fieldset>
-            ) : (
-              <StockDetails stock={stock} />
-            )}
-            {saved && (
-              <p role="status">
-                Stock and pricing saved. Total stock: {stock.totalStockQuantity}
-                .
-              </p>
-            )}
-            {conflict && canEdit && (
-              <Button
-                variant="outline"
-                onClick={() => setReload((value) => value + 1)}
-              >
-                Discard edits and reload latest stock
-              </Button>
-            )}
-          </>
-        )}
+              )}
+              {conflict && canEdit && (
+                <Button
+                  variant="outline"
+                  onClick={() => setReload((value) => value + 1)}
+                >
+                  Discard edits and reload latest stock
+                </Button>
+              )}
+            </>
+          )}
+        </DialogPanel>
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onClose}>
             Close
           </Button>
           {stock && canEdit && (
             <Button
+              aria-busy={saving}
               disabled={loading || saving || conflict}
               onClick={() => void save()}
             >
+              {saving ? (
+                <LoaderCircleIcon
+                  className="selfx-dialog-spinner"
+                  aria-hidden="true"
+                />
+              ) : null}
               {saving ? "Saving…" : "Save stock & pricing"}
             </Button>
           )}

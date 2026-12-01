@@ -27,11 +27,15 @@ import {
 
 import {
   Badge,
+  AdminUiScope,
   Button,
   PageContainer,
   PageHeader,
   PageSection,
   SelectMenu,
+  LoadingState,
+  ErrorState,
+  StatusBadge,
   StatCard,
   StatGrid,
   Table,
@@ -264,179 +268,200 @@ export default function BillingPage() {
     : (billingStore?.subscription.subscription?.status ?? "Store billing");
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow={canChooseStoreScope ? "Platform billing" : "Your billing"}
-        title="Billing"
-        description={
-          canChooseStoreScope
-            ? "Review client plans, credit balances and usage from one place."
-            : "See your current plan, Try-On credit balance, billing history and available upgrades."
-        }
-        status={<Badge variant="secondary">{pageStatus}</Badge>}
-        actions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              void loadBilling();
-              void loadSummary();
-            }}
-          >
-            <RefreshCwIcon aria-hidden="true" />
-            Refresh
-          </Button>
-        }
-      />
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow={canChooseStoreScope ? "Platform billing" : "Your billing"}
+          title="Billing"
+          description={
+            canChooseStoreScope
+              ? "Review client plans, credit balances and usage from one place."
+              : "Review your plan, credit balance, billing history and available credit packs."
+          }
+          status={<Badge variant="secondary">{pageStatus}</Badge>}
+          actions={
+            <Button
+              variant="outline"
+              disabled={loading || billingLoading}
+              onClick={() => {
+                void loadBilling();
+                void loadSummary();
+              }}
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              Refresh
+            </Button>
+          }
+        />
 
-      {error ? (
+        {error ? (
+          <PageSection>
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          </PageSection>
+        ) : null}
+
         <PageSection>
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            {error}
-          </div>
-        </PageSection>
-      ) : null}
-
-      <PageSection>
-        <div className="grid gap-3 rounded-lg border bg-card p-4 md:grid-cols-[12rem_minmax(0,18rem)_1fr]">
-          <label className="grid gap-2 text-sm font-medium">
-            Date range
-            <SelectMenu
-              ariaLabel="Date range"
-              value={range}
-              options={ranges}
-              className="h-10"
-              onChange={setRange}
-            />
-          </label>
-          {canChooseStoreScope ? (
+          <div className="grid w-full items-end gap-4 border-b pb-5 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_minmax(16rem,1.5fr)_minmax(0,1fr)]">
             <label className="grid gap-2 text-sm font-medium">
-              Client
+              Date range
               <SelectMenu
-                ariaLabel="Client"
-                value={storeId}
-                disabled={storeOptions.length === 0}
-                options={[
-                  ...(hasPlatformUsageAccess
-                    ? [{ value: "", label: "All clients" }]
-                    : []),
-                  ...storeOptions.map((store) => ({
-                    value: store.id,
-                    label: store.name,
-                  })),
-                ]}
+                ariaLabel="Date range"
+                value={range}
+                options={ranges}
                 className="h-10"
-                onChange={setStoreId}
+                onChange={setRange}
               />
             </label>
-          ) : (
-            <div className="grid gap-2 text-sm font-medium">
-              SelfX account
-              <div className="flex h-10 items-center rounded-md border bg-muted/25 px-3 text-sm font-normal">
-                {billingStore?.name ?? currentStore?.name ?? "Your Store"}
-              </div>
-            </div>
-          )}
-          <div className="flex items-end text-sm text-muted-foreground">
-            {summary ? (
-              <>
-                {formatDate(summary.range.from)} to{" "}
-                {formatDate(summary.range.to)}
-              </>
+            {canChooseStoreScope ? (
+              <label className="grid gap-2 text-sm font-medium">
+                Client
+                <SelectMenu
+                  ariaLabel="Client"
+                  value={storeId}
+                  disabled={storeOptions.length === 0}
+                  options={[
+                    ...(hasPlatformUsageAccess
+                      ? [{ value: "", label: "All clients" }]
+                      : []),
+                    ...storeOptions.map((store) => ({
+                      value: store.id,
+                      label: store.name,
+                    })),
+                  ]}
+                  className="h-10"
+                  onChange={setStoreId}
+                />
+              </label>
             ) : (
-              "Usage and credit events come from SelfX billing ledgers."
+              <div className="grid gap-2 text-sm font-medium">
+                SelfX account
+                <div className="flex h-10 items-center rounded-md border bg-muted/25 px-3 text-sm font-normal">
+                  {billingStore?.name ?? currentStore?.name ?? "Your Store"}
+                </div>
+              </div>
             )}
+            <div className="flex items-end text-sm text-muted-foreground">
+              {summary ? (
+                <>
+                  {formatDate(summary.range.from)} to{" "}
+                  {formatDate(summary.range.to)}
+                </>
+              ) : (
+                "Usage and credit events come from SelfX billing ledgers."
+              )}
+            </div>
           </div>
-        </div>
-      </PageSection>
-
-      {canChooseStoreScope ? (
-        <PageSection>
-          <ClientBillingTable stores={clientStores} loading={billingLoading} />
         </PageSection>
-      ) : (
-        <MerchantBilling
-          accessToken={accessToken}
-          onPlanChanged={() => void loadBilling()}
-          store={billingStore}
-          diagnostics={creditDiagnostics}
-          plans={availablePlans}
-          features={planFeatures}
-          loading={billingLoading}
-        />
-      )}
 
-      <PageSection>
-        <StatGrid>
-          <StatCard
-            label="Sessions"
-            value={displayNumber(summary?.totals.sessionsStarted)}
-            secondaryValue={`${displayNumber(summary?.totals.sessionsCompleted)} completed`}
-            icon={<ActivityIcon size={18} aria-hidden="true" />}
+        {canChooseStoreScope ? (
+          <PageSection>
+            <ClientBillingTable
+              stores={clientStores}
+              loading={billingLoading}
+            />
+          </PageSection>
+        ) : (
+          <MerchantBilling
+            accessToken={accessToken}
+            onPlanChanged={() => void loadBilling()}
+            store={billingStore}
+            diagnostics={creditDiagnostics}
+            plans={availablePlans}
+            features={planFeatures}
+            loading={billingLoading}
           />
-          <StatCard
-            label="Generated Looks"
-            value={displayNumber(summary?.totals.tryOnsGenerated)}
-            secondaryValue="Successful Try-On outputs"
-            icon={<SparklesIcon size={18} aria-hidden="true" />}
-          />
-          <StatCard
-            label="Downloads"
-            value={displayNumber(summary?.totals.downloadsCompleted)}
-            secondaryValue={`${displayPercent(summary?.totals.downloadRate)} download rate`}
-            icon={<DownloadIcon size={18} aria-hidden="true" />}
-          />
-          <StatCard
-            label="Idle Returns"
-            value={displayNumber(summary?.totals.sessionsIdleExpired)}
-            secondaryValue="Sessions reset by inactivity"
-            icon={<TimerResetIcon size={18} aria-hidden="true" />}
-          />
-        </StatGrid>
-      </PageSection>
+        )}
 
-      <PageSection>
-        <div
-          className={
-            showStoreComparison ? "grid gap-4 xl:grid-cols-2" : "grid gap-4"
-          }
-        >
-          {showStoreComparison ? (
+        <PageSection>
+          <StatGrid>
+            <StatCard
+              label="Sessions"
+              value={
+                loading ? "—" : displayNumber(summary?.totals.sessionsStarted)
+              }
+              secondaryValue={`${displayNumber(summary?.totals.sessionsCompleted)} completed`}
+              icon={<ActivityIcon size={18} aria-hidden="true" />}
+            />
+            <StatCard
+              label="Generated Looks"
+              value={
+                loading ? "—" : displayNumber(summary?.totals.tryOnsGenerated)
+              }
+              secondaryValue="Successful Try-On outputs"
+              icon={<SparklesIcon size={18} aria-hidden="true" />}
+            />
+            <StatCard
+              label="Downloads"
+              value={
+                loading
+                  ? "—"
+                  : displayNumber(summary?.totals.downloadsCompleted)
+              }
+              secondaryValue={`${displayPercent(summary?.totals.downloadRate)} download rate`}
+              icon={<DownloadIcon size={18} aria-hidden="true" />}
+            />
+            <StatCard
+              label="Idle Returns"
+              value={
+                loading
+                  ? "—"
+                  : displayNumber(summary?.totals.sessionsIdleExpired)
+              }
+              secondaryValue="Sessions reset by inactivity"
+              icon={<TimerResetIcon size={18} aria-hidden="true" />}
+            />
+          </StatGrid>
+        </PageSection>
+
+        <PageSection>
+          <div
+            className={
+              showStoreComparison ? "grid gap-4 xl:grid-cols-2" : "grid gap-4"
+            }
+          >
+            {showStoreComparison ? (
+              <UsageTable
+                title="Top Stores"
+                icon={<BarChart3Icon size={18} aria-hidden="true" />}
+                empty="No Store usage in this range."
+                loading={loading}
+                headers={["Store", "Sessions", "Looks", "Downloads"]}
+                rows={(summary?.stores ?? []).map((row) => [
+                  row.storeName,
+                  displayNumber(row.sessionsStarted),
+                  displayNumber(row.tryOnsGenerated),
+                  displayNumber(row.downloadsCompleted),
+                ])}
+              />
+            ) : null}
             <UsageTable
-              title="Top Stores"
-              icon={<BarChart3Icon size={18} aria-hidden="true" />}
-              empty="No Store usage in this range."
+              title={hasPlatformUsageAccess ? "Top Kiosks" : "Your Kiosks"}
+              icon={<MonitorIcon size={18} aria-hidden="true" />}
+              empty="No kiosk usage in this range."
               loading={loading}
-              headers={["Store", "Sessions", "Looks", "Downloads"]}
-              rows={(summary?.stores ?? []).map((row) => [
-                row.storeName,
-                displayNumber(row.sessionsStarted),
+              headers={
+                showStoreComparison
+                  ? ["Kiosk", "Store", "Looks", "Downloads"]
+                  : ["Kiosk", "Looks", "Downloads"]
+              }
+              rows={(summary?.kiosks ?? []).map((row) => [
+                row.displayName,
+                ...(showStoreComparison
+                  ? [row.storeName ?? "Platform fleet"]
+                  : []),
                 displayNumber(row.tryOnsGenerated),
                 displayNumber(row.downloadsCompleted),
               ])}
             />
-          ) : null}
-          <UsageTable
-            title={hasPlatformUsageAccess ? "Top Kiosks" : "Your Kiosks"}
-            icon={<MonitorIcon size={18} aria-hidden="true" />}
-            empty="No kiosk usage in this range."
-            loading={loading}
-            headers={
-              showStoreComparison
-                ? ["Kiosk", "Store", "Looks", "Downloads"]
-                : ["Kiosk", "Looks", "Downloads"]
-            }
-            rows={(summary?.kiosks ?? []).map((row) => [
-              row.displayName,
-              ...(showStoreComparison
-                ? [row.storeName ?? "Platform fleet"]
-                : []),
-              displayNumber(row.tryOnsGenerated),
-              displayNumber(row.downloadsCompleted),
-            ])}
-          />
-        </div>
-      </PageSection>
-    </PageContainer>
+          </div>
+        </PageSection>
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
@@ -464,12 +489,28 @@ function MerchantBilling({
   const currentPlanName =
     plan?.name ?? (status === "TRIALING" ? "Free trial" : "No plan assigned");
 
+  if (loading && !store)
+    return (
+      <PageSection>
+        <LoadingState label="Loading Store billing" />
+      </PageSection>
+    );
+  if (!store)
+    return (
+      <PageSection>
+        <ErrorState
+          title="Store billing unavailable"
+          description="Use Refresh to load the current Store’s billing details."
+        />
+      </PageSection>
+    );
+
   return (
     <>
       <PageSection>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
-          <div className="rounded-lg border bg-card">
-            <div className="flex items-start justify-between gap-4 border-b p-5">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(18rem,0.75fr)]">
+          <div className="min-w-0 border-y py-5">
+            <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
                 <div className="grid size-11 place-items-center rounded-lg bg-primary/10 text-primary">
                   <SparklesIcon size={22} aria-hidden="true" />
@@ -482,11 +523,9 @@ function MerchantBilling({
                   </p>
                 </div>
               </div>
-              <Badge variant={status === "ACTIVE" ? "default" : "secondary"}>
-                {statusLabel(status)}
-              </Badge>
+              <StatusBadge status={status} label={statusLabel(status)} />
             </div>
-            <div className="grid gap-4 p-5 sm:grid-cols-3">
+            <div className="mt-5 grid gap-5 sm:grid-cols-3">
               <BillingMetric
                 label="Plan"
                 value={loading ? "Loading..." : currentPlanName}
@@ -518,7 +557,7 @@ function MerchantBilling({
           {postpaid ? (
             <PostpaidBillingSummary summary={postpaid} />
           ) : (
-            <div className="rounded-lg border bg-card p-5">
+            <div className="min-w-0 border-t pt-5 xl:border-t-0 xl:border-l xl:pl-6">
               <div className="mb-4 flex items-center gap-3">
                 <div className="grid size-10 place-items-center rounded-lg bg-amber-100 text-amber-700">
                   <CreditCardIcon size={20} aria-hidden="true" />
@@ -550,9 +589,9 @@ function MerchantBilling({
       </PageSection>
 
       <PageSection>
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
           {postpaid ? (
-            <div className="rounded-lg border bg-card p-5">
+            <div className="min-w-0 border-t pt-5">
               <h2 className="font-semibold">Cycle estimate</h2>
               <p className="mt-2 text-sm">
                 {postpaid.billableCredits.toLocaleString()} successful credits ×{" "}
@@ -595,7 +634,7 @@ function ClientBillingTable({
       title="Client Billing"
       actions={<CreditCardIcon size={18} aria-hidden="true" />}
     >
-      <Table>
+      <Table aria-label="Client billing">
         <TableHeader>
           <TableRow>
             <TableHead>Client</TableHead>
@@ -627,13 +666,7 @@ function ClientBillingTable({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        store.status === "ACTIVE" ? "default" : "secondary"
-                      }
-                    >
-                      {store.status}
-                    </Badge>
+                    <StatusBadge status={store.status} label={store.status} />
                   </TableCell>
                   <TableCell>{plan?.name ?? "No plan assigned"}</TableCell>
                   <TableCell>
@@ -669,7 +702,7 @@ function BillingHistoryTable({
       title="Billing History"
       actions={<TimerResetIcon size={18} aria-hidden="true" />}
     >
-      <Table>
+      <Table aria-label="Credit billing history">
         <TableHeader>
           <TableRow>
             <TableHead>Event</TableHead>
@@ -727,8 +760,8 @@ function AvailablePlansPanel({
 }) {
   const controls = useStorePlanSelection(accessToken, storeId, onPlanChanged);
   return (
-    <div className="rounded-lg border bg-card">
-      <div className="border-b p-5">
+    <div className="min-w-0 border-t pt-5">
+      <div className="pb-4">
         <h2 className="text-lg font-semibold">Available plans</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Buy non-expiring credits or enable Pay as you go. Verified purchases
@@ -736,7 +769,7 @@ function AvailablePlansPanel({
         </p>
       </div>
       <StorePlanPayments controls={controls} />
-      <div className="grid gap-3 p-5">
+      <div className="grid gap-4 pt-4">
         {plans.length === 0 ? (
           <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
             No active plans are available right now.
@@ -768,7 +801,7 @@ function AvailablePlansPanel({
                     </div>
                   </div>
                   {plan.id === currentPlanId ? (
-                    <Badge variant="default">Current</Badge>
+                    <StatusBadge status="ACTIVE" label="Current" />
                   ) : (
                     <Badge variant="secondary">
                       {plan.channels.join(", ")}
@@ -850,7 +883,7 @@ function UsageTable({
       title={title}
       actions={<div className="text-primary">{icon}</div>}
     >
-      <Table>
+      <Table aria-label={title}>
         <TableHeader>
           <TableRow>
             {headers.map((header) => (
@@ -897,11 +930,11 @@ function BillingMetric({
   detail: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border bg-muted/20 p-4">
+    <div className="min-w-0 border-l pl-4">
       <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </div>
-      <div className="mt-2 text-xl font-semibold">{value}</div>
+      <div className="mt-2 break-words text-xl font-semibold">{value}</div>
       <div className="mt-1 text-sm text-muted-foreground">{detail}</div>
     </div>
   );

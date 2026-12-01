@@ -130,6 +130,7 @@ describe("Create Store page", () => {
     const summary = await screen.findByRole("complementary", {
       name: "Onboarding summary",
     });
+    expect(summary.closest("[data-selfx-admin-ui]")).not.toBeNull();
     expect(
       screen
         .getByRole("heading", { name: "Store name" })

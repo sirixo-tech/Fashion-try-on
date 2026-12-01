@@ -1,24 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircleIcon, RefreshCwIcon, ShieldAlertIcon } from "lucide-react";
+import {
+  CheckCircleIcon,
+  LoaderCircleIcon,
+  RefreshCwIcon,
+  ShieldAlertIcon,
+} from "lucide-react";
 
 import {
   Button,
+  AdminUiScope,
+  Checkbox,
+  ErrorState,
   Input,
   Label,
+  LoadingState,
   PageContainer,
   PageHeader,
   PageSection,
-  TableContainer,
+  SelectMenu,
   Textarea,
 } from "@selfx/ui";
 
-import {
-  platformCurrencyOptions,
-  ProductSelectMenu,
-  ProductToggleCheckbox,
-} from "@/components/product-form-controls";
+import { platformCurrencyOptions } from "@/components/product-form-controls";
 import { SafeApiError } from "@/lib/api";
 import {
   getLoginPageSettings,
@@ -33,6 +38,7 @@ import {
   type PlatformVirtualTryOnSettings,
 } from "@/lib/platform-settings";
 import { useSession } from "@/lib/session";
+import styles from "./settings.module.css";
 
 export default function SettingsPage() {
   const session = useSession();
@@ -50,6 +56,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const controlsDisabled = loading || saving;
 
   useEffect(() => {
     if (!successMessage) {
@@ -88,7 +95,7 @@ export default function SettingsPage() {
   }, [load]);
 
   async function setGarmentPreviewEnabled(enabled: boolean) {
-    if (!accessToken || !settings) {
+    if (!accessToken || !settings || controlsDisabled) {
       return;
     }
     setSaving(true);
@@ -109,7 +116,7 @@ export default function SettingsPage() {
   }
 
   async function setDefaultCurrency(defaultCurrency: string) {
-    if (!accessToken || !settings) {
+    if (!accessToken || !settings || controlsDisabled) {
       return;
     }
     setSaving(true);
@@ -130,7 +137,7 @@ export default function SettingsPage() {
   }
 
   async function saveLoginSettings() {
-    if (!accessToken || !loginSettings) {
+    if (!accessToken || !loginSettings || controlsDisabled) {
       return;
     }
     setSaving(true);
@@ -154,7 +161,7 @@ export default function SettingsPage() {
       "captureImageMaxMb" | "presentationImageMaxMb" | "presentationVideoMaxMb"
     >,
   ) {
-    if (!accessToken || !mediaSettings) {
+    if (!accessToken || !mediaSettings || controlsDisabled) {
       return;
     }
     setSaving(true);
@@ -179,311 +186,423 @@ export default function SettingsPage() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader
-        eyebrow="Platform Settings"
-        title="Settings"
-        description="Platform-wide SelfX controls."
-        actions={
-          <Button variant="outline" onClick={() => void load()}>
-            <RefreshCwIcon aria-hidden="true" />
-            Refresh
-          </Button>
-        }
-      />
+    <AdminUiScope>
+      <PageContainer>
+        <PageHeader
+          eyebrow="Platform Settings"
+          title="Settings"
+          description="Platform-wide SelfX controls."
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              disabled={controlsDisabled}
+              onClick={() => void load()}
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              Refresh
+            </Button>
+          }
+        />
 
-      {successMessage ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed right-6 top-6 z-50 flex max-w-sm items-center gap-3 rounded-lg bg-[#FF7119] px-4 py-3 text-sm font-semibold text-white shadow-lg"
-        >
-          <CheckCircleIcon size={18} aria-hidden="true" />
-          {successMessage}
-        </div>
-      ) : null}
-
-      {error ? (
-        <PageSection>
-          <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            <ShieldAlertIcon size={18} aria-hidden="true" />
-            {error}
+        {saving || successMessage ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3 text-sm"
+          >
+            {saving ? (
+              <LoaderCircleIcon
+                size={18}
+                aria-hidden="true"
+                className="selfx-dialog-spinner shrink-0"
+              />
+            ) : (
+              <CheckCircleIcon
+                size={18}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+            )}
+            {saving ? "Saving settings…" : successMessage}
           </div>
-        </PageSection>
-      ) : null}
+        ) : null}
 
-      <PageSection>
-        <TableContainer
-          title="Virtual Try-On"
-          description="Global controls for SelfX Virtual Try-On behavior."
-        >
-          {loading ? (
-            <div className="py-8 text-sm text-muted-foreground">
-              Loading Platform settings...
+        {error ? (
+          <PageSection>
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              <ShieldAlertIcon
+                size={18}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              {error}
             </div>
-          ) : settings ? (
-            <div className="space-y-4">
-              <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
-                <ProductToggleCheckbox
-                  checked={settings.garmentPreviewEnabled}
-                  disabled={saving}
-                  onChange={(checked) => void setGarmentPreviewEnabled(checked)}
-                />
-                <span>
-                  <span className="block font-medium">
-                    Captured Garment Preview
-                  </span>
-                  <span className="block text-muted-foreground">
-                    Allow garment extraction previews across the platform.
-                    Turning this off disables captured-garment preview for all
-                    Stores.
-                  </span>
-                </span>
-              </label>
-              <div className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
-                <div>
-                  <div className="font-medium">Default Currency</div>
-                  <div className="text-muted-foreground">
-                    Used by product pricing throughout Store and Platform
-                    catalog management.
+          </PageSection>
+        ) : null}
+
+        {loading ? (
+          <PageSection>
+            <LoadingState label="Loading Platform settings" />
+          </PageSection>
+        ) : !settings || !mediaSettings || !loginSettings ? (
+          <PageSection>
+            <ErrorState
+              title="Settings unavailable"
+              description="Use Refresh to load the Platform settings again."
+            />
+          </PageSection>
+        ) : (
+          <>
+            <PageSection>
+              <section
+                aria-labelledby="try-on-settings"
+                className={styles.section}
+              >
+                <div className="space-y-2">
+                  <h2 id="try-on-settings" className="text-lg font-semibold">
+                    Virtual Try-On
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Global controls for SelfX Virtual Try-On behavior. Changes
+                    save immediately.
+                  </p>
+                </div>
+                <div className="min-w-0 space-y-5">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      id="garment-preview"
+                      checked={settings.garmentPreviewEnabled}
+                      className="mt-0.5 shrink-0"
+                      disabled={controlsDisabled}
+                      onCheckedChange={(checked) =>
+                        void setGarmentPreviewEnabled(checked === true)
+                      }
+                    />
+                    <Label
+                      htmlFor="garment-preview"
+                      className="block leading-6"
+                    >
+                      <span className="block font-medium">
+                        Captured Garment Preview
+                      </span>
+                      <span className="block text-muted-foreground">
+                        Allow garment extraction previews across the platform.
+                        Turning this off disables captured-garment preview for
+                        all Stores.
+                      </span>
+                    </Label>
                   </div>
-                </div>
-                <ProductSelectMenu
-                  ariaLabel="Select default currency"
-                  value={settings.defaultCurrency}
-                  options={platformCurrencyOptions}
-                  onChange={(value) => void setDefaultCurrency(value)}
-                />
-              </div>
-            </div>
-          ) : null}
-        </TableContainer>
-      </PageSection>
-
-      <PageSection>
-        <TableContainer
-          title="Media Upload Limits"
-          description="Active platform limits for kiosk capture and managed kiosk media."
-        >
-          {loading ? (
-            <div className="py-8 text-sm text-muted-foreground">
-              Loading media upload limits...
-            </div>
-          ) : mediaSettings ? (
-            <div className="grid gap-4 lg:grid-cols-3">
-              <LimitSelect
-                title="Live capture images"
-                description={`Person and garment captures sent from kiosk apps. Server ceiling ${formatMb(mediaSettings.imageHardMaxBytes)}.`}
-                value={mediaSettings.captureImageMaxMb}
-                options={imageLimitOptions}
-                disabled={saving}
-                onChange={(captureImageMaxMb) =>
-                  void saveMediaSettings({
-                    captureImageMaxMb,
-                    presentationImageMaxMb:
-                      mediaSettings.presentationImageMaxMb,
-                    presentationVideoMaxMb:
-                      mediaSettings.presentationVideoMaxMb,
-                  })
-                }
-              />
-              <LimitSelect
-                title="Presentation images"
-                description={`Managed start-screen images for kiosks. Server ceiling ${formatMb(mediaSettings.imageHardMaxBytes)}.`}
-                value={mediaSettings.presentationImageMaxMb}
-                options={imageLimitOptions}
-                disabled={saving}
-                onChange={(presentationImageMaxMb) =>
-                  void saveMediaSettings({
-                    captureImageMaxMb: mediaSettings.captureImageMaxMb,
-                    presentationImageMaxMb,
-                    presentationVideoMaxMb:
-                      mediaSettings.presentationVideoMaxMb,
-                  })
-                }
-              />
-              <LimitSelect
-                title="Presentation videos"
-                description={`Managed start-screen MP4 videos for kiosks. Server ceiling ${formatMb(mediaSettings.videoHardMaxBytes)}.`}
-                value={mediaSettings.presentationVideoMaxMb}
-                options={videoLimitOptions}
-                disabled={saving}
-                onChange={(presentationVideoMaxMb) =>
-                  void saveMediaSettings({
-                    captureImageMaxMb: mediaSettings.captureImageMaxMb,
-                    presentationImageMaxMb:
-                      mediaSettings.presentationImageMaxMb,
-                    presentationVideoMaxMb,
-                  })
-                }
-              />
-            </div>
-          ) : null}
-        </TableContainer>
-      </PageSection>
-
-      <PageSection>
-        <TableContainer
-          title="Login Page"
-          description="Public sign-in media and copy shown on the SelfX login page."
-        >
-          {loading ? (
-            <div className="py-8 text-sm text-muted-foreground">
-              Loading login page settings...
-            </div>
-          ) : loginSettings ? (
-            <div className="space-y-5">
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-                <label className="flex flex-col gap-2 text-sm">
-                  <span>Media URL</span>
-                  <Input
-                    value={loginSettings.mediaUrl}
-                    maxLength={2048}
-                    placeholder="/kiosk/default-start-screen.mp4"
-                    onChange={(event) =>
-                      updateLoginDraft({ mediaUrl: event.target.value })
-                    }
-                  />
-                </label>
-                <div className="flex flex-col gap-2 text-sm">
-                  <Label>Media Type</Label>
-                  <ProductSelectMenu
-                    ariaLabel="Select login page media type"
-                    value={loginSettings.mediaType}
-                    options={loginMediaTypeOptions}
-                    onChange={(value) => updateLoginDraft({ mediaType: value })}
-                  />
-                </div>
-              </div>
-              <label className="flex flex-col gap-2 text-sm">
-                <span>Video Poster URL</span>
-                <Input
-                  value={loginSettings.mediaPosterUrl ?? ""}
-                  maxLength={2048}
-                  placeholder="Optional poster image for video"
-                  onChange={(event) =>
-                    updateLoginDraft({
-                      mediaPosterUrl: event.target.value || null,
-                    })
-                  }
-                />
-              </label>
-              <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
-                <ProductToggleCheckbox
-                  checked={loginSettings.mediaMuted === false}
-                  disabled={saving || loginSettings.mediaType !== "VIDEO"}
-                  onChange={(checked) =>
-                    updateLoginDraft({ mediaMuted: !checked })
-                  }
-                />
-                <span>
-                  <span className="block font-medium">Login Video Sound</span>
-                  <span className="block text-muted-foreground">
-                    Keep off for reliable autoplay. Turn on only when the login
-                    video should play with sound.
-                  </span>
-                </span>
-              </label>
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
-                <label className="flex flex-col gap-2 text-sm">
-                  <span>Eyebrow</span>
-                  <Input
-                    value={loginSettings.eyebrow}
-                    maxLength={80}
-                    onChange={(event) =>
-                      updateLoginDraft({ eyebrow: event.target.value })
-                    }
-                  />
-                </label>
-                <label className="flex flex-col gap-2 text-sm">
-                  <span>Headline</span>
-                  <Input
-                    value={loginSettings.headline}
-                    maxLength={120}
-                    onChange={(event) =>
-                      updateLoginDraft({ headline: event.target.value })
-                    }
-                  />
-                </label>
-              </div>
-              <label className="flex flex-col gap-2 text-sm">
-                <span>Body</span>
-                <Textarea
-                  value={loginSettings.body}
-                  maxLength={260}
-                  rows={3}
-                  onChange={(event) =>
-                    updateLoginDraft({ body: event.target.value })
-                  }
-                />
-              </label>
-              <div className="grid gap-4 lg:grid-cols-2">
-                {loginSettings.cards.slice(0, 2).map((card, index) => (
-                  <div key={index} className="space-y-3 rounded-lg border p-4">
-                    <div className="text-sm font-medium">
-                      Feature Card {index + 1}
+                  <div className={`${styles.row} border-t text-sm`}>
+                    <div>
+                      <Label htmlFor="default-currency">Default Currency</Label>
+                      <div className="text-muted-foreground">
+                        Used by product pricing throughout Store and Platform
+                        catalog management.
+                      </div>
                     </div>
-                    <Input
-                      value={card.title}
-                      maxLength={48}
-                      onChange={(event) =>
-                        updateLoginDraft({
-                          cards: loginSettings.cards.map((entry, cardIndex) =>
-                            cardIndex === index
-                              ? { ...entry, title: event.target.value }
-                              : entry,
-                          ),
-                        })
-                      }
-                    />
-                    <Textarea
-                      value={card.description}
-                      maxLength={120}
-                      rows={3}
-                      onChange={(event) =>
-                        updateLoginDraft({
-                          cards: loginSettings.cards.map((entry, cardIndex) =>
-                            cardIndex === index
-                              ? {
-                                  ...entry,
-                                  description: event.target.value,
-                                }
-                              : entry,
-                          ),
-                        })
-                      }
+                    <SelectMenu
+                      id="default-currency"
+                      disabled={controlsDisabled}
+                      ariaLabel="Select default currency"
+                      value={settings.defaultCurrency}
+                      options={platformCurrencyOptions}
+                      onChange={(value) => void setDefaultCurrency(value)}
                     />
                   </div>
-                ))}
-              </div>
-              <label className="flex flex-col gap-2 text-sm">
-                <span>Bullets</span>
-                <Textarea
-                  value={loginSettings.bullets.join("\n")}
-                  rows={4}
-                  onChange={(event) =>
-                    updateLoginDraft({
-                      bullets: event.target.value
-                        .split("\n")
-                        .map((entry) => entry.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                />
-              </label>
-              <div className="flex justify-end">
-                <Button
-                  disabled={saving}
-                  onClick={() => void saveLoginSettings()}
-                >
-                  Save Login Page
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </TableContainer>
-      </PageSection>
-    </PageContainer>
+                </div>
+              </section>
+            </PageSection>
+
+            <PageSection>
+              <section
+                aria-labelledby="media-settings"
+                className={styles.section}
+              >
+                <div className="space-y-2">
+                  <h2 id="media-settings" className="text-lg font-semibold">
+                    Media Upload Limits
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Active platform limits for kiosk capture and managed kiosk
+                    media. Changes save immediately.
+                  </p>
+                </div>
+                <div className={styles.limits}>
+                  <LimitSelect
+                    title="Live capture images"
+                    description={`Person and garment captures sent from kiosk apps. Server ceiling ${formatMb(mediaSettings.imageHardMaxBytes)}.`}
+                    value={mediaSettings.captureImageMaxMb}
+                    options={imageLimitOptions}
+                    disabled={controlsDisabled}
+                    onChange={(captureImageMaxMb) =>
+                      void saveMediaSettings({
+                        captureImageMaxMb,
+                        presentationImageMaxMb:
+                          mediaSettings.presentationImageMaxMb,
+                        presentationVideoMaxMb:
+                          mediaSettings.presentationVideoMaxMb,
+                      })
+                    }
+                  />
+                  <LimitSelect
+                    title="Presentation images"
+                    description={`Managed start-screen images for kiosks. Server ceiling ${formatMb(mediaSettings.imageHardMaxBytes)}.`}
+                    value={mediaSettings.presentationImageMaxMb}
+                    options={imageLimitOptions}
+                    disabled={controlsDisabled}
+                    onChange={(presentationImageMaxMb) =>
+                      void saveMediaSettings({
+                        captureImageMaxMb: mediaSettings.captureImageMaxMb,
+                        presentationImageMaxMb,
+                        presentationVideoMaxMb:
+                          mediaSettings.presentationVideoMaxMb,
+                      })
+                    }
+                  />
+                  <LimitSelect
+                    title="Presentation videos"
+                    description={`Managed start-screen MP4 videos for kiosks. Server ceiling ${formatMb(mediaSettings.videoHardMaxBytes)}.`}
+                    value={mediaSettings.presentationVideoMaxMb}
+                    options={videoLimitOptions}
+                    disabled={controlsDisabled}
+                    onChange={(presentationVideoMaxMb) =>
+                      void saveMediaSettings({
+                        captureImageMaxMb: mediaSettings.captureImageMaxMb,
+                        presentationImageMaxMb:
+                          mediaSettings.presentationImageMaxMb,
+                        presentationVideoMaxMb,
+                      })
+                    }
+                  />
+                </div>
+              </section>
+            </PageSection>
+
+            <PageSection>
+              <section
+                aria-labelledby="login-settings"
+                className={styles.section}
+              >
+                <div className="space-y-2">
+                  <h2 id="login-settings" className="text-lg font-semibold">
+                    Login Page
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Public sign-in media and copy shown on the SelfX login page.
+                    Edits apply when you select Save Login Page.
+                  </p>
+                </div>
+                <div className={styles.loginForm}>
+                  <div className={styles.mediaFields}>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Media URL</span>
+                      <Input
+                        disabled={controlsDisabled}
+                        type="text"
+                        value={loginSettings.mediaUrl}
+                        maxLength={2048}
+                        placeholder="/kiosk/default-start-screen.mp4"
+                        onChange={(event) =>
+                          updateLoginDraft({ mediaUrl: event.target.value })
+                        }
+                      />
+                    </label>
+                    <div className="flex flex-col gap-2 text-sm">
+                      <Label htmlFor="login-media-type">Media Type</Label>
+                      <SelectMenu
+                        id="login-media-type"
+                        disabled={controlsDisabled}
+                        ariaLabel="Select login page media type"
+                        value={loginSettings.mediaType}
+                        options={loginMediaTypeOptions}
+                        onChange={(value) =>
+                          updateLoginDraft({ mediaType: value })
+                        }
+                      />
+                    </div>
+                    <label
+                      className={`${styles.posterField} flex flex-col gap-2 text-sm`}
+                    >
+                      <span>Video Poster URL</span>
+                      <Input
+                        disabled={controlsDisabled}
+                        type="text"
+                        value={loginSettings.mediaPosterUrl ?? ""}
+                        maxLength={2048}
+                        placeholder="Optional poster image for video"
+                        onChange={(event) =>
+                          updateLoginDraft({
+                            mediaPosterUrl: event.target.value || null,
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="flex items-start gap-3 border-y py-4 text-sm">
+                    <Checkbox
+                      id="login-video-sound"
+                      className="mt-0.5 shrink-0"
+                      checked={loginSettings.mediaMuted === false}
+                      disabled={
+                        controlsDisabled || loginSettings.mediaType !== "VIDEO"
+                      }
+                      onCheckedChange={(checked) =>
+                        updateLoginDraft({ mediaMuted: checked !== true })
+                      }
+                    />
+                    <Label
+                      htmlFor="login-video-sound"
+                      className="block leading-6"
+                    >
+                      <span className="block font-medium">
+                        Login Video Sound
+                      </span>
+                      <span className="block text-muted-foreground">
+                        Keep off for reliable autoplay. Turn on only when the
+                        login video should play with sound.
+                      </span>
+                    </Label>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Eyebrow</span>
+                      <Input
+                        disabled={controlsDisabled}
+                        type="text"
+                        value={loginSettings.eyebrow}
+                        maxLength={80}
+                        onChange={(event) =>
+                          updateLoginDraft({ eyebrow: event.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Headline</span>
+                      <Input
+                        disabled={controlsDisabled}
+                        type="text"
+                        value={loginSettings.headline}
+                        maxLength={120}
+                        onChange={(event) =>
+                          updateLoginDraft({ headline: event.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className={styles.pairedFields}>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Body</span>
+                      <Textarea
+                        disabled={controlsDisabled}
+                        value={loginSettings.body}
+                        maxLength={260}
+                        rows={4}
+                        onChange={(event) =>
+                          updateLoginDraft({ body: event.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Bullets</span>
+                      <Textarea
+                        disabled={controlsDisabled}
+                        value={loginSettings.bullets.join("\n")}
+                        rows={4}
+                        onChange={(event) =>
+                          updateLoginDraft({
+                            bullets: event.target.value
+                              .split("\n")
+                              .map((entry) => entry.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className={styles.pairedFields}>
+                    {loginSettings.cards.slice(0, 2).map((card, index) => (
+                      <fieldset
+                        key={index}
+                        className="min-w-0 space-y-3 border-l pl-4"
+                      >
+                        <legend className="text-sm font-medium">
+                          Feature Card {index + 1}
+                        </legend>
+                        <Label htmlFor={`login-card-${index}-title`}>
+                          Title
+                        </Label>
+                        <Input
+                          disabled={controlsDisabled}
+                          type="text"
+                          id={`login-card-${index}-title`}
+                          aria-label={`Feature card ${index + 1} title`}
+                          value={card.title}
+                          maxLength={48}
+                          onChange={(event) =>
+                            updateLoginDraft({
+                              cards: loginSettings.cards.map(
+                                (entry, cardIndex) =>
+                                  cardIndex === index
+                                    ? { ...entry, title: event.target.value }
+                                    : entry,
+                              ),
+                            })
+                          }
+                        />
+                        <Label htmlFor={`login-card-${index}-description`}>
+                          Description
+                        </Label>
+                        <Textarea
+                          disabled={controlsDisabled}
+                          id={`login-card-${index}-description`}
+                          aria-label={`Feature card ${index + 1} description`}
+                          value={card.description}
+                          maxLength={120}
+                          rows={3}
+                          onChange={(event) =>
+                            updateLoginDraft({
+                              cards: loginSettings.cards.map(
+                                (entry, cardIndex) =>
+                                  cardIndex === index
+                                    ? {
+                                        ...entry,
+                                        description: event.target.value,
+                                      }
+                                    : entry,
+                              ),
+                            })
+                          }
+                        />
+                      </fieldset>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap justify-end border-t pt-4">
+                    <Button
+                      type="button"
+                      disabled={controlsDisabled}
+                      aria-busy={saving}
+                      onClick={() => void saveLoginSettings()}
+                    >
+                      {saving ? (
+                        <LoaderCircleIcon
+                          aria-hidden="true"
+                          className="selfx-dialog-spinner"
+                        />
+                      ) : null}
+                      {saving ? "Saving…" : "Save Login Page"}
+                    </Button>
+                  </div>
+                </div>
+              </section>
+            </PageSection>
+          </>
+        )}
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
@@ -522,12 +641,13 @@ function LimitSelect({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-lg border p-4 text-sm">
+    <div className={`${styles.row} text-sm`}>
       <div>
         <div className="font-medium">{title}</div>
         <div className="mt-1 text-muted-foreground">{description}</div>
       </div>
-      <ProductSelectMenu
+      <SelectMenu
+        disabled={disabled}
         ariaLabel={`Select ${title.toLowerCase()} limit`}
         value={String(value)}
         options={options}

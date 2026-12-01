@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftIcon,
@@ -16,16 +15,24 @@ import {
   SearchIcon,
   ShieldAlertIcon,
   Trash2Icon,
+  ChevronDownIcon,
+  LoaderCircleIcon,
 } from "lucide-react";
 
 import {
   Button,
+  AdminUiScope,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   PageContainer,
   PageHeader,
@@ -55,6 +62,7 @@ import {
 import { SafeApiError } from "@/lib/api";
 import { clearApiReadCache } from "@/lib/api-read-cache";
 import { ProductStockDialog } from "@/components/product-stock-dialog";
+import { ProductImagePreview } from "@/components/product-image-preview";
 import { useSession } from "@/lib/session";
 import { hasStoreResourcePermission } from "@/lib/current-store";
 import {
@@ -347,444 +355,478 @@ export function StoreProductsCatalog({
   }
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="Store Catalog"
-        title="Products"
-        description={
-          store
-            ? `${store.name} garment and jewellery catalog products for kiosk Try-On.`
-            : "Store garment and jewellery catalog products for kiosk Try-On."
-        }
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              render={
-                <Link
-                  href={
-                    merchantWorkspace
-                      ? "/app/dashboard"
-                      : `/app/stores/${storeId}`
-                  }
-                />
-              }
-              variant="outline"
-            >
-              <ArrowLeftIcon aria-hidden="true" />
-              {merchantWorkspace ? "Dashboard" : "Store"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                clearApiReadCache();
-                setAccessVersion((value) => value + 1);
-              }}
-            >
-              <RefreshCwIcon aria-hidden="true" />
-              Refresh
-            </Button>
-            {canUpdateProducts && (
-              <>
-                <Button
-                  variant="outline"
-                  disabled={syncBusy}
-                  onClick={() => void syncCatalogToKiosks()}
-                >
-                  <CloudDownloadIcon aria-hidden="true" />
-                  {syncBusy ? "Syncing..." : "Sync to Kiosks"}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={bulkVtoBusy}
-                  onClick={() => setBulkVtoAction(true)}
-                >
-                  <CheckCircleIcon aria-hidden="true" />
-                  Enable Imported
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={bulkVtoBusy}
-                  onClick={() => setBulkVtoAction(false)}
-                >
-                  <CircleOffIcon aria-hidden="true" />
-                  Disable Imported
-                </Button>
-                <Button
-                  render={
-                    <Link
-                      href={`${productBase}/new?vertical=${productVertical}`}
-                    />
-                  }
-                >
-                  <PlusIcon aria-hidden="true" />
-                  Add{" "}
-                  {productVertical === "JEWELLERY" ? "Jewellery" : "Garment"}
-                </Button>
-              </>
-            )}
-          </div>
-        }
-        status={
-          <StatusBadge
-            status="ACTIVE"
-            label={`${activeCount} active ${verticalItemLabel}`}
-          />
-        }
-      />
-
-      {error ? (
-        <PageSection>
-          <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            <ShieldAlertIcon size={18} aria-hidden="true" />
-            {error}
-          </div>
-        </PageSection>
-      ) : null}
-
-      {syncMessage ? (
-        <PageSection>
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-800"
-          >
-            <CheckCircleIcon size={18} aria-hidden="true" />
-            {syncMessage}
-          </div>
-        </PageSection>
-      ) : null}
-
-      <PageSection>
-        <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)_12rem]">
-          <div className="flex rounded-lg border bg-background p-1">
-            {productVerticals.map((option) => (
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="Store Catalog"
+          title={verticalLabel}
+          description={
+            store
+              ? `${store.name} ${verticalItemLabel} for SelfX Try-On.`
+              : `Manage Store ${verticalItemLabel} for SelfX Try-On.`
+          }
+          actions={
+            <div className="flex flex-wrap gap-2">
               <Button
-                key={option.value}
-                type="button"
-                variant={productVertical === option.value ? "default" : "ghost"}
-                size="sm"
+                render={
+                  <Link
+                    href={
+                      merchantWorkspace
+                        ? "/app/dashboard"
+                        : `/app/stores/${storeId}`
+                    }
+                  />
+                }
+                variant="outline"
+              >
+                <ArrowLeftIcon aria-hidden="true" />
+                {merchantWorkspace ? "Dashboard" : "Store"}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={loading}
                 onClick={() => {
-                  setPage(1);
-                  setProductVertical(option.value);
+                  clearApiReadCache();
+                  setAccessVersion((value) => value + 1);
                 }}
               >
-                {option.label}
+                <RefreshCwIcon aria-hidden="true" />
+                Refresh
               </Button>
-            ))}
-          </div>
-          <label className="relative block">
-            <SearchIcon
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              className="pl-9"
-              value={searchDraft}
-              placeholder={`Search ${verticalItemLabel}...`}
-              onChange={(event) => {
-                setSearchDraft(event.target.value);
-              }}
-            />
-          </label>
-          <ProductSelectMenu
-            ariaLabel="Filter products by status"
-            value={status}
-            options={productStatuses}
-            onChange={(value) => {
-              setPage(1);
-              setStatus(value);
-            }}
-          />
-        </div>
-      </PageSection>
-
-      <PageSection>
-        <TableContainer
-          title={`Store ${verticalLabel}`}
-          description={
-            productVertical === "JEWELLERY"
-              ? "Manage jewellery products and their ornament types for SelfX Try-On."
-              : "Garments shown here are the Store catalog used by assigned kiosks."
-          }
-          footer={
-            <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-              <span>
-                {pagination.total} {verticalItemLabel}, page {pagination.page}{" "}
-                of {pagination.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!pagination.hasMore}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Next
-                </Button>
-              </div>
+              {canUpdateProducts && (
+                <>
+                  <Button
+                    variant="outline"
+                    disabled={syncBusy}
+                    onClick={() => void syncCatalogToKiosks()}
+                  >
+                    <CloudDownloadIcon aria-hidden="true" />
+                    {syncBusy ? "Syncing..." : "Sync to Kiosks"}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button variant="outline" disabled={bulkVtoBusy} />
+                      }
+                    >
+                      Imported products
+                      <ChevronDownIcon aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setError(null);
+                          setBulkVtoAction(true);
+                        }}
+                      >
+                        <CheckCircleIcon aria-hidden="true" />
+                        Enable Imported
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setError(null);
+                          setBulkVtoAction(false);
+                        }}
+                      >
+                        <CircleOffIcon aria-hidden="true" />
+                        Disable Imported
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button
+                    render={
+                      <Link
+                        href={`${productBase}/new?vertical=${productVertical}`}
+                      />
+                    }
+                  >
+                    <PlusIcon aria-hidden="true" />
+                    Add{" "}
+                    {productVertical === "JEWELLERY" ? "Jewellery" : "Garment"}
+                  </Button>
+                </>
+              )}
             </div>
           }
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>
-                  {productVertical === "JEWELLERY"
-                    ? "Jewellery Type"
-                    : "Garment Type"}
-                </TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Try-On</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+          status={
+            !loading ? (
+              <StatusBadge
+                status="ACTIVE"
+                label={`${activeCount} active on this page`}
+              />
+            ) : undefined
+          }
+        />
+
+        {error ? (
+          <PageSection>
+            <div
+              role="alert"
+              className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              <ShieldAlertIcon size={18} aria-hidden="true" />
+              {error}
+            </div>
+          </PageSection>
+        ) : null}
+
+        {syncMessage ? (
+          <PageSection>
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-800"
+            >
+              <CheckCircleIcon size={18} aria-hidden="true" />
+              {syncMessage}
+            </div>
+          </PageSection>
+        ) : null}
+
+        <PageSection>
+          <div className="flex w-full flex-wrap items-center gap-3">
+            <div
+              role="group"
+              aria-label="Product category"
+              className="flex gap-1"
+            >
+              {productVerticals.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  variant={
+                    productVertical === option.value ? "default" : "ghost"
+                  }
+                  size="sm"
+                  aria-pressed={productVertical === option.value}
+                  onClick={() => {
+                    setPage(1);
+                    setProductVertical(option.value);
+                  }}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+            <label className="relative min-w-0 flex-1 basis-64">
+              <span className="sr-only">Search products</span>
+              <SearchIcon
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                className="pl-9"
+                value={searchDraft}
+                placeholder={`Search ${verticalItemLabel}...`}
+                onChange={(event) => {
+                  setSearchDraft(event.target.value);
+                }}
+              />
+            </label>
+            <ProductSelectMenu
+              className="w-full sm:w-48"
+              ariaLabel="Filter products by status"
+              value={status}
+              options={productStatuses}
+              onChange={(value) => {
+                setPage(1);
+                setStatus(value);
+              }}
+            />
+          </div>
+        </PageSection>
+
+        <PageSection>
+          <TableContainer
+            footer={
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+                <span>
+                  {pagination.total} {verticalItemLabel}, page {pagination.page}{" "}
+                  of {pagination.totalPages}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={pagination.page <= 1}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasMore}
+                    onClick={() => setPage((current) => current + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            }
+          >
+            <Table aria-label={`${verticalLabel} catalog`}>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={6}>Loading products...</TableCell>
+                  <TableHead>Product</TableHead>
+                  <TableHead>
+                    {productVertical === "JEWELLERY"
+                      ? "Jewellery Type"
+                      : "Garment Type"}
+                  </TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Try-On</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ) : products.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <div className="flex items-center gap-3 py-10 text-muted-foreground">
-                      <PackageIcon size={20} aria-hidden="true" />
-                      No {verticalItemLabel} match this view.
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                products.map((product) => (
-                  <TableRow key={product.id}>
-                    <TableCell>
-                      <div className="flex min-w-0 items-center gap-3">
-                        <ProductThumb product={product} />
-                        <div className="min-w-0">
-                          <div className="font-semibold">{product.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {product.catalogSource === "SHOPIFY"
-                              ? "Shopify"
-                              : product.catalogSource === "WOOCOMMERCE"
-                                ? "WooCommerce"
-                                : "SelfX"}
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {product.description || product.slug}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="min-w-40 max-w-52">
-                        {!canUpdateProducts ? (
-                          <span>
-                            {product.productVertical === "JEWELLERY"
-                              ? productJewelleryTypes.find(
-                                  (type) =>
-                                    type.value ===
-                                    normalizedJewelleryTypeFor(
-                                      product.jewelleryType,
-                                    ),
-                                )?.label
-                              : normalizedProductTypeFor(
-                                  product.categoryName,
-                                  product.garmentIntent,
-                                )}
-                          </span>
-                        ) : product.productVertical === "JEWELLERY" ? (
-                          <ProductSelectMenu
-                            ariaLabel={`Change jewellery type for ${product.name}`}
-                            value={normalizedJewelleryTypeFor(
-                              product.jewelleryType,
-                            )}
-                            options={productJewelleryTypes}
-                            disabled={updatingProductId === product.id}
-                            onChange={(value) =>
-                              void updateProductInline(product, {
-                                jewelleryType: value,
-                              })
-                            }
-                          />
-                        ) : (
-                          <ProductSelectMenu
-                            ariaLabel={`Change garment type for ${product.name}`}
-                            value={normalizedProductTypeFor(
-                              product.categoryName,
-                              product.garmentIntent,
-                            )}
-                            options={productGarmentTypes}
-                            disabled={updatingProductId === product.id}
-                            onChange={(value) =>
-                              void updateProductInline(product, {
-                                categoryName: value,
-                              })
-                            }
-                          />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {isImported(product)
-                        ? "Managed on website"
-                        : formatPrice(product)}
-                    </TableCell>
-                    <TableCell>
-                      {canUpdateProducts && !isImported(product) ? (
-                        <ProductStatusToggle
-                          active={product.active}
-                          disabled={updatingProductId === product.id}
-                          onChange={(active) =>
-                            void updateProductInline(product, { active })
-                          }
-                        />
-                      ) : (
-                        <StatusBadge
-                          status={product.active ? "ACTIVE" : "INACTIVE"}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        status={product.vtoEnabled ? "ACTIVE" : "INACTIVE"}
-                        label={product.vtoEnabled ? "Enabled" : "Disabled"}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        {isImported(product) ? (
-                          <>
-                            {canUpdateProducts ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={updatingProductId === product.id}
-                                onClick={() =>
-                                  void updateProductInline(product, {
-                                    vtoEnabled: !product.vtoEnabled,
-                                  })
-                                }
-                              >
-                                {product.vtoEnabled
-                                  ? "Disable Try-On"
-                                  : "Enable Try-On"}
-                              </Button>
-                            ) : null}
-                            {product.productUrl &&
-                            /^https?:\/\//i.test(product.productUrl) ? (
-                              <a
-                                className="self-center text-sm underline"
-                                href={product.productUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Original product
-                              </a>
-                            ) : null}
-                          </>
-                        ) : (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              render={
-                                canUpdateProducts ? (
-                                  <Link
-                                    href={`${productBase}/${product.id}/edit#pricing`}
-                                  />
-                                ) : undefined
-                              }
-                              onClick={
-                                canUpdateProducts
-                                  ? undefined
-                                  : () => setStockProduct(product)
-                              }
-                            >
-                              <PackageIcon aria-hidden="true" />
-                              {canUpdateProducts
-                                ? "Stock & Pricing"
-                                : "View Stock & Pricing"}
-                            </Button>
-                            {canUpdateProducts && (
-                              <>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  render={
-                                    <Link
-                                      href={`${productBase}/${product.id}/edit`}
-                                    />
-                                  }
-                                >
-                                  <Edit3Icon aria-hidden="true" />
-                                  Edit
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  aria-label={`Delete ${product.name}`}
-                                  onClick={() => setDeleting(product)}
-                                >
-                                  <Trash2Icon aria-hidden="true" />
-                                  Delete
-                                </Button>
-                              </>
-                            )}
-                          </>
-                        )}
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={6}>Loading products...</TableCell>
+                  </TableRow>
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6}>
+                      <div className="flex items-center gap-3 py-10 text-muted-foreground">
+                        <PackageIcon size={20} aria-hidden="true" />
+                        No {verticalItemLabel} match this view.
                       </div>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </PageSection>
+                ) : (
+                  products.map((product) => (
+                    <TableRow key={product.id}>
+                      <TableCell>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <ProductThumb product={product} />
+                          <div className="min-w-0">
+                            <div className="font-semibold">{product.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {product.catalogSource === "SHOPIFY"
+                                ? "Shopify"
+                                : product.catalogSource === "WOOCOMMERCE"
+                                  ? "WooCommerce"
+                                  : "SelfX"}
+                            </div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {product.description || product.slug}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="min-w-40 max-w-52">
+                          {!canUpdateProducts ? (
+                            <span>
+                              {product.productVertical === "JEWELLERY"
+                                ? productJewelleryTypes.find(
+                                    (type) =>
+                                      type.value ===
+                                      normalizedJewelleryTypeFor(
+                                        product.jewelleryType,
+                                      ),
+                                  )?.label
+                                : normalizedProductTypeFor(
+                                    product.categoryName,
+                                    product.garmentIntent,
+                                  )}
+                            </span>
+                          ) : product.productVertical === "JEWELLERY" ? (
+                            <ProductSelectMenu
+                              ariaLabel={`Change jewellery type for ${product.name}`}
+                              value={normalizedJewelleryTypeFor(
+                                product.jewelleryType,
+                              )}
+                              options={productJewelleryTypes}
+                              disabled={updatingProductId === product.id}
+                              onChange={(value) =>
+                                void updateProductInline(product, {
+                                  jewelleryType: value,
+                                })
+                              }
+                            />
+                          ) : (
+                            <ProductSelectMenu
+                              ariaLabel={`Change garment type for ${product.name}`}
+                              value={normalizedProductTypeFor(
+                                product.categoryName,
+                                product.garmentIntent,
+                              )}
+                              options={productGarmentTypes}
+                              disabled={updatingProductId === product.id}
+                              onChange={(value) =>
+                                void updateProductInline(product, {
+                                  categoryName: value,
+                                })
+                              }
+                            />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {isImported(product)
+                          ? "Managed on website"
+                          : formatPrice(product)}
+                      </TableCell>
+                      <TableCell>
+                        {canUpdateProducts && !isImported(product) ? (
+                          <ProductStatusToggle
+                            active={product.active}
+                            disabled={updatingProductId === product.id}
+                            onChange={(active) =>
+                              void updateProductInline(product, { active })
+                            }
+                          />
+                        ) : (
+                          <StatusBadge
+                            status={product.active ? "ACTIVE" : "INACTIVE"}
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          status={product.vtoEnabled ? "ACTIVE" : "INACTIVE"}
+                          label={product.vtoEnabled ? "Enabled" : "Disabled"}
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          {isImported(product) ? (
+                            <>
+                              {canUpdateProducts ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={updatingProductId === product.id}
+                                  onClick={() =>
+                                    void updateProductInline(product, {
+                                      vtoEnabled: !product.vtoEnabled,
+                                    })
+                                  }
+                                >
+                                  {product.vtoEnabled
+                                    ? "Disable Try-On"
+                                    : "Enable Try-On"}
+                                </Button>
+                              ) : null}
+                              {product.productUrl &&
+                              /^https?:\/\//i.test(product.productUrl) ? (
+                                <a
+                                  className="self-center text-sm underline"
+                                  href={product.productUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  Original product
+                                </a>
+                              ) : null}
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                render={
+                                  canUpdateProducts ? (
+                                    <Link
+                                      href={`${productBase}/${product.id}/edit#pricing`}
+                                    />
+                                  ) : undefined
+                                }
+                                onClick={
+                                  canUpdateProducts
+                                    ? undefined
+                                    : () => setStockProduct(product)
+                                }
+                              >
+                                <PackageIcon aria-hidden="true" />
+                                {canUpdateProducts
+                                  ? "Stock & Pricing"
+                                  : "View Stock & Pricing"}
+                              </Button>
+                              {canUpdateProducts && (
+                                <>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    render={
+                                      <Link
+                                        href={`${productBase}/${product.id}/edit`}
+                                      />
+                                    }
+                                  >
+                                    <Edit3Icon aria-hidden="true" />
+                                    Edit
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`Delete ${product.name}`}
+                                    onClick={() => {
+                                      setError(null);
+                                      setDeleting(product);
+                                    }}
+                                  >
+                                    <Trash2Icon aria-hidden="true" />
+                                    Delete
+                                  </Button>
+                                </>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </PageSection>
 
-      {stockProduct && accessToken && (
-        <ProductStockDialog
-          key={stockProduct.id}
-          accessToken={accessToken}
-          storeId={storeId}
-          product={stockProduct}
-          canEdit={canUpdateProducts}
-          onPermissionDenied={revokeProductAccess}
-          onClose={() => setStockProduct(null)}
+        {stockProduct && accessToken && (
+          <ProductStockDialog
+            key={stockProduct.id}
+            accessToken={accessToken}
+            storeId={storeId}
+            product={stockProduct}
+            canEdit={canUpdateProducts}
+            onPermissionDenied={revokeProductAccess}
+            onClose={() => setStockProduct(null)}
+          />
+        )}
+        <DeleteProductDialog
+          error={error}
+          product={canUpdateProducts ? deleting : null}
+          deleting={deleteBusy}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => void confirmDeleteProduct()}
         />
-      )}
-      <DeleteProductDialog
-        product={canUpdateProducts ? deleting : null}
-        deleting={deleteBusy}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => void confirmDeleteProduct()}
-      />
-      <BulkImportedVtoDialog
-        enabled={canUpdateProducts ? bulkVtoAction : null}
-        busy={bulkVtoBusy}
-        verticalLabel={verticalLabel}
-        onCancel={() => setBulkVtoAction(null)}
-        onConfirm={() => void applyImportedVtoChange()}
-      />
-    </PageContainer>
+        <BulkImportedVtoDialog
+          error={error}
+          enabled={canUpdateProducts ? bulkVtoAction : null}
+          busy={bulkVtoBusy}
+          verticalLabel={verticalLabel}
+          onCancel={() => setBulkVtoAction(null)}
+          onConfirm={() => void applyImportedVtoChange()}
+        />
+      </PageContainer>
+    </AdminUiScope>
   );
 }
 
 function BulkImportedVtoDialog({
+  error,
   enabled,
   busy,
   verticalLabel,
   onCancel,
   onConfirm,
 }: {
+  error: string | null;
   enabled: boolean | null;
   busy: boolean;
   verticalLabel: string;
@@ -795,9 +837,9 @@ function BulkImportedVtoDialog({
   return (
     <Dialog
       open={enabled !== null}
-      onOpenChange={(open) => !open && onCancel()}
+      onOpenChange={(open) => !open && !busy && onCancel()}
     >
-      <DialogContent>
+      <DialogContent size="compact" closeDisabled={busy}>
         <DialogHeader>
           <DialogTitle>
             {enabling
@@ -811,6 +853,13 @@ function BulkImportedVtoDialog({
             {verticalLabel} on the connected website will not be changed.
           </DialogDescription>
         </DialogHeader>
+        {error ? (
+          <DialogPanel>
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          </DialogPanel>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onCancel}>
             Cancel
@@ -818,6 +867,7 @@ function BulkImportedVtoDialog({
           <Button
             variant={enabling ? "default" : "destructive"}
             disabled={busy}
+            aria-busy={busy}
             onClick={onConfirm}
           >
             {busy
@@ -833,11 +883,13 @@ function BulkImportedVtoDialog({
 }
 
 function DeleteProductDialog({
+  error,
   product,
   deleting,
   onCancel,
   onConfirm,
 }: {
+  error: string | null;
   product: StoreProduct | null;
   deleting: boolean;
   onCancel: () => void;
@@ -846,9 +898,9 @@ function DeleteProductDialog({
   return (
     <Dialog
       open={product !== null}
-      onOpenChange={(open) => !open && onCancel()}
+      onOpenChange={(open) => !open && !deleting && onCancel()}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="compact" closeDisabled={deleting}>
         <DialogHeader>
           <DialogTitle>Delete Product</DialogTitle>
           <DialogDescription>
@@ -857,13 +909,32 @@ function DeleteProductDialog({
               : "Delete this product?"}
           </DialogDescription>
         </DialogHeader>
+        {error ? (
+          <DialogPanel>
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          </DialogPanel>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" disabled={deleting} onClick={onCancel}>
             Cancel
           </Button>
-          <Button disabled={deleting} onClick={onConfirm}>
-            <Trash2Icon aria-hidden="true" />
-            Delete Product
+          <Button
+            variant="destructive"
+            disabled={deleting}
+            aria-busy={deleting}
+            onClick={onConfirm}
+          >
+            {deleting ? (
+              <LoaderCircleIcon
+                aria-hidden="true"
+                className="selfx-dialog-spinner"
+              />
+            ) : (
+              <Trash2Icon aria-hidden="true" />
+            )}
+            {deleting ? "Deleting…" : "Delete Product"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -872,20 +943,17 @@ function DeleteProductDialog({
 }
 
 function ProductThumb({ product }: { product: StoreProduct }) {
+  if (product.image.url)
+    return (
+      <ProductImagePreview
+        src={product.image.url}
+        name={product.name}
+        thumbnail
+      />
+    );
   return (
     <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted/30">
-      {product.image.url ? (
-        <Image
-          src={product.image.url}
-          alt=""
-          width={56}
-          height={56}
-          unoptimized
-          className="h-full w-full object-contain"
-        />
-      ) : (
-        <ImageIcon size={20} aria-hidden="true" />
-      )}
+      <ImageIcon size={20} aria-hidden="true" />
     </div>
   );
 }

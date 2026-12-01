@@ -29,9 +29,15 @@ const permission = (code: string, label: string) => ({
   id: code,
   code,
   label,
-  module: "Operations",
+  module: code.startsWith("STORES_")
+    ? "Stores"
+    : code.startsWith("roles.")
+      ? "Staff access"
+      : code.startsWith("kiosks.")
+        ? "Kiosks"
+        : "Operations",
   description: label,
-  action: "manage",
+  action: code.endsWith("_VIEW") ? "view" : "manage",
   applicability: "STORE" as const,
   isSystem: true,
   granted: true,
@@ -165,7 +171,7 @@ it("switches the selected border and checkboxes between role types", async () =>
   ).toBeTruthy();
   expect(
     screen
-      .getByRole("checkbox", { name: "Manage products" })
+      .getByRole("checkbox", { name: "Manage Products & stock" })
       .getAttribute("aria-checked"),
   ).toBe("true");
   expect(screen.queryByRole("checkbox", { name: "View Stores" })).toBeNull();
@@ -179,7 +185,7 @@ it("saves Store Staff globally by system code and refreshes authorization", asyn
   window.addEventListener("selfx:permissions-changed", changed);
   render(<RolesWorkspace />);
   fireEvent.click(await screen.findByRole("button", { name: /^Store Staff/ }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "Update kiosks" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Manage Kiosks" }));
   fireEvent.click(screen.getByRole("button", { name: "Save permissions" }));
   await waitFor(() =>
     expect(replaceGlobalStoreRolePermissions).toHaveBeenCalledWith(
@@ -221,7 +227,9 @@ it("keeps required Store Admin permissions while clearing editable permissions",
 it("allows all Store permissions for Staff even with an old restricted compatibility list", async () => {
   render(<RolesWorkspace />);
   fireEvent.click(await screen.findByRole("button", { name: /^Store Staff/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Select routine access" }),
+  );
   expect(
     screen
       .getByRole("checkbox", { name: "Manage Staff access" })
@@ -229,7 +237,7 @@ it("allows all Store permissions for Staff even with an old restricted compatibi
   ).toBe("true");
   expect(
     screen
-      .getByRole("checkbox", { name: "Update kiosks" })
+      .getByRole("checkbox", { name: "Manage Kiosks" })
       .getAttribute("aria-checked"),
   ).toBe("true");
   fireEvent.change(screen.getByLabelText("Search permissions"), {
@@ -237,7 +245,7 @@ it("allows all Store permissions for Staff even with an old restricted compatibi
   });
   expect(screen.getAllByRole("checkbox")).toHaveLength(1);
   expect(
-    screen.getByRole("checkbox", { name: "Manage products" }),
+    screen.getByRole("checkbox", { name: "Manage Products & stock" }),
   ).toBeTruthy();
 });
 
@@ -276,7 +284,7 @@ it("shows shared Store roles read-only to merchant viewers without cross-Store u
   expect(screen.queryByRole("button", { name: "Save permissions" })).toBeNull();
   expect(
     screen
-      .getByRole("checkbox", { name: "Manage products" })
+      .getByRole("checkbox", { name: "Manage Products & stock" })
       .getAttribute("aria-disabled"),
   ).toBe("true");
   expect(screen.queryByText(/\d+ assigned users/)).toBeNull();
@@ -288,12 +296,14 @@ it("preserves failed global drafts and displays stale-save guidance", async () =
   );
   render(<RolesWorkspace />);
   fireEvent.click(await screen.findByRole("button", { name: /^Store Staff/ }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "Manage products" }));
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "Manage Products & stock" }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Save permissions" }));
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(
     screen
-      .getByRole("checkbox", { name: "Manage products" })
+      .getByRole("checkbox", { name: "Manage Products & stock" })
       .getAttribute("aria-checked"),
   ).toBe("false");
   expect(screen.queryByRole("status")).toBeNull();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -11,12 +11,16 @@ import {
   ShieldAlertIcon,
   UploadIcon,
   Volume2Icon,
+  LoaderCircleIcon,
 } from "lucide-react";
 
 import {
   Button,
+  AdminUiScope,
+  ErrorState,
   Input,
   Label,
+  LoadingState,
   PageContainer,
   PageHeader,
   PageSection,
@@ -25,6 +29,7 @@ import {
 } from "@selfx/ui";
 
 import { SafeApiError } from "@/lib/api";
+import styles from "./kiosk-editor.module.css";
 import {
   type KioskConfiguration,
   type KioskConfigurationAssetType,
@@ -177,7 +182,7 @@ export default function KioskEditPage() {
   }, [load]);
 
   async function save() {
-    if (!device || !accessToken) {
+    if (!device || !accessToken || saving || uploading) {
       return;
     }
     const validationError = validateConfigurationForm(form);
@@ -246,7 +251,7 @@ export default function KioskEditPage() {
   }
 
   async function uploadPresentationAssets(fileList: FileList) {
-    if (!device || !accessToken) {
+    if (!device || !accessToken || saving || uploading) {
       return;
     }
     const selectedFiles = Array.from(fileList);
@@ -323,343 +328,401 @@ export default function KioskEditPage() {
     device?.assignment.organizationName ?? device?.assignment.storeName ?? null;
 
   return (
-    <PageContainer width="wide">
-      <PageHeader
-        eyebrow="Store kiosk"
-        title={device ? `Edit ${device.displayName}` : "Edit Kiosk"}
-        description={`Configure kiosk runtime settings. Current version ${version}.`}
-        actions={
-          <Button render={<Link href="/app/kiosks" />} variant="outline">
-            <ArrowLeftIcon aria-hidden="true" />
-            Back to Kiosks
-          </Button>
-        }
-        status={
-          device ? (
-            <StatusBadge status={device.status} label={device.status} />
-          ) : undefined
-        }
-      />
+    <AdminUiScope>
+      <PageContainer width="wide">
+        <PageHeader
+          eyebrow="Store kiosk"
+          title={device ? `Edit ${device.displayName}` : "Edit Kiosk"}
+          description={
+            device
+              ? `Configure kiosk runtime settings. Current version ${version}.`
+              : "Configure this Store’s kiosk display, capture and experience."
+          }
+          actions={
+            <Button
+              render={<Link href="/app/kiosks" />}
+              variant="outline"
+              disabled={saving || uploading}
+            >
+              <ArrowLeftIcon aria-hidden="true" />
+              Back to Kiosks
+            </Button>
+          }
+          status={
+            device ? (
+              <StatusBadge status={device.status} label={device.status} />
+            ) : undefined
+          }
+        />
 
-      <PageSection>
-        {successMessage ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed right-6 top-6 z-50 flex max-w-sm items-center gap-3 rounded-lg bg-[#FF7119] px-4 py-3 text-sm font-semibold text-white shadow-lg"
-          >
-            <CheckCircleIcon size={18} aria-hidden="true" />
-            {successMessage}
-          </div>
-        ) : null}
-        <div className="space-y-4">
-          {error ? (
-            <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-              <ShieldAlertIcon size={18} aria-hidden="true" />
-              {error}
+        <PageSection>
+          {successMessage ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3 text-sm"
+            >
+              <CheckCircleIcon size={18} aria-hidden="true" />
+              {successMessage}
             </div>
           ) : null}
-          {loading ? (
-            <div className="py-8 text-sm text-muted-foreground">
-              Loading kiosk configuration...
-            </div>
-          ) : device ? (
-            <>
-              <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-                <fieldset className="rounded-lg border bg-card/70 p-4 shadow-sm lg:col-span-2">
-                  <legend className="px-1 text-sm font-semibold">
-                    Kiosk Details
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2 text-sm">
-                      <Label htmlFor="configure-kiosk-name">Kiosk Name</Label>
-                      <Input
-                        id="configure-kiosk-name"
-                        disabled={!canRename || saving}
-                        value={displayName}
-                        maxLength={160}
-                        onChange={(event) => setDisplayName(event.target.value)}
-                      />
+          <div className={`${styles.editor} space-y-4`}>
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+              >
+                <ShieldAlertIcon size={18} aria-hidden="true" />
+                {error}
+              </div>
+            ) : null}
+            {loading ? (
+              <LoadingState label="Loading kiosk configuration" />
+            ) : device ? (
+              <>
+                <fieldset
+                  aria-label="Kiosk configuration"
+                  disabled={saving || uploading}
+                  className={styles.sections}
+                >
+                  <fieldset className={`${styles.section} ${styles.full}`}>
+                    <legend className="px-1 text-sm font-semibold">
+                      Kiosk Details
+                    </legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-2 text-sm">
+                        <Label htmlFor="configure-kiosk-name">Kiosk Name</Label>
+                        <Input
+                          id="configure-kiosk-name"
+                          disabled={!canRename || saving || uploading}
+                          value={displayName}
+                          maxLength={160}
+                          onChange={(event) =>
+                            setDisplayName(event.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="flex flex-col gap-2 text-sm">
+                        <span className="font-medium">Store</span>
+                        <p className="text-sm">
+                          {currentStoreName ?? "Current Store"}
+                        </p>{" "}
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-2 text-sm">
-                      <Label>Store</Label>
-                      <p className="text-sm">
-                        {currentStoreName ?? "Current Store"}
-                      </p>{" "}
-                    </div>
-                  </div>
-                </fieldset>
+                  </fieldset>
 
-                <fieldset className="space-y-3 rounded-lg border bg-card/70 p-4 shadow-sm">
-                  <legend className="px-1 text-sm font-semibold">
-                    Display
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2 text-sm">
-                      <Label>Idle Mode</Label>
-                      <SelectMenu
-                        ariaLabel="Idle mode"
-                        value={form.idleMode}
-                        options={[
-                          { value: "STATIC", label: "Static" },
-                          { value: "SLIDESHOW", label: "Slideshow" },
-                        ]}
-                        onChange={(value) =>
-                          setForm((current) => ({
-                            ...current,
-                            idleMode: value,
-                          }))
-                        }
-                      />
-                    </div>
-                    <label className="flex flex-col gap-2 text-sm">
-                      <span>Slide Duration</span>
-                      <Input
-                        type="number"
-                        min={3}
-                        max={60}
-                        value={form.slideDurationSeconds}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            slideDurationSeconds: Number(event.target.value),
-                          }))
-                        }
-                      />
-                    </label>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="flex flex-col gap-2 text-sm">
-                      <span>Title</span>
-                      <Input
-                        value={form.title}
-                        maxLength={120}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            title: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                    <label className="flex flex-col gap-2 text-sm">
-                      <span>CTA Label</span>
-                      <Input
-                        value={form.ctaLabel}
-                        maxLength={40}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            ctaLabel: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                  </div>
-                  <label className="flex flex-col gap-2 text-sm">
-                    <span>Subtitle</span>
-                    <Input
-                      value={form.subtitle}
-                      maxLength={180}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          subtitle: event.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                </fieldset>
-
-                <fieldset className="space-y-3 rounded-lg border bg-card/70 p-4 shadow-sm">
-                  <legend className="px-1 text-sm font-semibold">
-                    Capture
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2 text-sm">
-                      <Label>Countdown</Label>
-                      <SelectMenu
-                        ariaLabel="Countdown"
-                        value={String(form.countdownSeconds)}
-                        options={[
-                          { value: "5", label: "5 seconds" },
-                          { value: "10", label: "10 seconds" },
-                          { value: "15", label: "15 seconds" },
-                        ]}
-                        onChange={(value) =>
-                          setForm((current) => ({
-                            ...current,
-                            countdownSeconds: Number(value),
-                          }))
-                        }
-                      />
-                    </div>
-                    <div className="flex flex-col gap-2 text-sm">
-                      <Label>Sound Profile</Label>
-                      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <fieldset className={`${styles.section} space-y-3`}>
+                    <legend className="px-1 text-sm font-semibold">
+                      Display
+                    </legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-2 text-sm">
+                        <Label htmlFor="kiosk-idle-mode">Idle Mode</Label>
                         <SelectMenu
-                          ariaLabel="Sound profile"
-                          value={form.soundProfile}
-                          options={soundProfiles.map((profile) => ({
-                            value: profile,
-                            label: profileLabel(profile),
-                          }))}
+                          id="kiosk-idle-mode"
+                          disabled={saving || uploading}
+                          ariaLabel="Idle mode"
+                          value={form.idleMode}
+                          options={[
+                            { value: "STATIC", label: "Static" },
+                            { value: "SLIDESHOW", label: "Slideshow" },
+                          ]}
                           onChange={(value) =>
                             setForm((current) => ({
                               ...current,
-                              soundProfile: value,
-                              soundEnabled:
-                                value === "MUTED"
-                                  ? false
-                                  : current.soundEnabled,
+                              idleMode: value,
                             }))
                           }
                         />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          aria-label="Sound preview unavailable"
-                          title="Sound preview is unavailable until web-served kiosk sound assets are added."
-                          disabled
-                        >
-                          <Volume2Icon aria-hidden="true" />
-                        </Button>
+                      </div>
+                      <label className="flex flex-col gap-2 text-sm">
+                        <span>Slide Duration</span>
+                        <Input
+                          type="number"
+                          min={3}
+                          max={60}
+                          value={form.slideDurationSeconds}
+                          onChange={(event) =>
+                            setForm((current) => ({
+                              ...current,
+                              slideDurationSeconds: Number(event.target.value),
+                            }))
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="flex flex-col gap-2 text-sm">
+                        <span>Title</span>
+                        <Input
+                          value={form.title}
+                          maxLength={120}
+                          onChange={(event) =>
+                            setForm((current) => ({
+                              ...current,
+                              title: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label className="flex flex-col gap-2 text-sm">
+                        <span>CTA Label</span>
+                        <Input
+                          value={form.ctaLabel}
+                          maxLength={40}
+                          onChange={(event) =>
+                            setForm((current) => ({
+                              ...current,
+                              ctaLabel: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                    </div>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Subtitle</span>
+                      <Input
+                        value={form.subtitle}
+                        maxLength={180}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            subtitle: event.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                  </fieldset>
+
+                  <fieldset className={`${styles.section} space-y-3`}>
+                    <legend className="px-1 text-sm font-semibold">
+                      Capture
+                    </legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-2 text-sm">
+                        <Label htmlFor="kiosk-countdown">Countdown</Label>
+                        <SelectMenu
+                          id="kiosk-countdown"
+                          disabled={saving || uploading}
+                          ariaLabel="Countdown"
+                          value={String(form.countdownSeconds)}
+                          options={[
+                            { value: "5", label: "5 seconds" },
+                            { value: "10", label: "10 seconds" },
+                            { value: "15", label: "15 seconds" },
+                          ]}
+                          onChange={(value) =>
+                            setForm((current) => ({
+                              ...current,
+                              countdownSeconds: Number(value),
+                            }))
+                          }
+                        />
+                      </div>
+                      <div className="flex flex-col gap-2 text-sm">
+                        <Label htmlFor="kiosk-sound-profile">
+                          Sound Profile
+                        </Label>
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                          <SelectMenu
+                            id="kiosk-sound-profile"
+                            disabled={saving || uploading}
+                            ariaLabel="Sound profile"
+                            value={form.soundProfile}
+                            options={soundProfiles.map((profile) => ({
+                              value: profile,
+                              label: profileLabel(profile),
+                            }))}
+                            onChange={(value) =>
+                              setForm((current) => ({
+                                ...current,
+                                soundProfile: value,
+                                soundEnabled:
+                                  value === "MUTED"
+                                    ? false
+                                    : current.soundEnabled,
+                              }))
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Sound preview unavailable"
+                            title="Sound preview is unavailable until web-served kiosk sound assets are added."
+                            disabled
+                          >
+                            <Volume2Icon aria-hidden="true" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.soundEnabled}
-                      disabled={form.soundProfile === "MUTED"}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          soundEnabled: event.target.checked,
-                        }))
-                      }
-                    />
-                    Capture sounds enabled
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.guidanceAudioEnabled}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          guidanceAudioEnabled: event.target.checked,
-                        }))
-                      }
-                    />
-                    Guidance audio enabled
-                  </label>
-                </fieldset>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.soundEnabled}
+                        disabled={form.soundProfile === "MUTED"}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            soundEnabled: event.target.checked,
+                          }))
+                        }
+                      />
+                      Capture sounds enabled
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.guidanceAudioEnabled}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            guidanceAudioEnabled: event.target.checked,
+                          }))
+                        }
+                      />
+                      Guidance audio enabled
+                    </label>
+                  </fieldset>
 
-                <fieldset className="space-y-3 rounded-lg border bg-card/70 p-4 shadow-sm lg:col-span-2">
-                  <legend className="px-1 text-sm font-semibold">
-                    Experience
-                  </legend>
-                  <div className="flex flex-wrap gap-3">
-                    {garmentIntents.map((intent) => (
-                      <label
-                        key={intent}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={form.enabledGarmentIntents.includes(intent)}
-                          onChange={() => toggleIntent(intent)}
-                        />
-                        {intentLabel(intent)}
-                      </label>
-                    ))}
-                  </div>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="mt-1"
-                      checked={form.multiGarmentSelectionEnabled}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          multiGarmentSelectionEnabled: event.target.checked,
-                        }))
-                      }
-                    />
-                    <span>
-                      <span className="font-medium">
-                        Multi-garment selection
+                  <fieldset
+                    className={`${styles.section} ${styles.full} space-y-3`}
+                  >
+                    <legend className="px-1 text-sm font-semibold">
+                      Experience
+                    </legend>
+                    <div className="flex flex-wrap gap-3">
+                      {garmentIntents.map((intent) => (
+                        <label
+                          key={intent}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.enabledGarmentIntents.includes(
+                              intent,
+                            )}
+                            onChange={() => toggleIntent(intent)}
+                          />
+                          {intentLabel(intent)}
+                        </label>
+                      ))}
+                    </div>
+                    <label className="flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={form.multiGarmentSelectionEnabled}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            multiGarmentSelectionEnabled: event.target.checked,
+                          }))
+                        }
+                      />
+                      <span>
+                        <span className="font-medium">
+                          Multi-garment selection
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          Let customers add several garments to My Picks before
+                          generating looks one at a time.
+                        </span>
                       </span>
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Max Try-On Picks</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={form.maxTryOnPicks}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            maxTryOnPicks: Number(event.target.value),
+                          }))
+                        }
+                      />
                       <span className="block text-xs text-muted-foreground">
-                        Let customers add several garments to My Picks before
-                        generating looks one at a time.
+                        Limits how many garments customers can keep in My Picks.
                       </span>
-                    </span>
-                  </label>
-                  <label className="flex flex-col gap-2 text-sm">
-                    <span>Max Try-On Picks</span>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={form.maxTryOnPicks}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          maxTryOnPicks: Number(event.target.value),
-                        }))
-                      }
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span>Session Idle Timeout</span>
+                      <Input
+                        type="number"
+                        min={30}
+                        max={900}
+                        value={form.sessionIdleTimeoutSeconds}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            sessionIdleTimeoutSeconds: Number(
+                              event.target.value,
+                            ),
+                          }))
+                        }
+                      />
+                    </label>
+                  </fieldset>
+
+                  <fieldset className={`${styles.section} ${styles.full}`}>
+                    <legend className="px-1 text-sm font-semibold">
+                      Presentation Media
+                    </legend>
+                    <PresentationAssetUploader
+                      assets={form.presentationAssets}
+                      idleMode={form.idleMode}
+                      uploading={uploading}
+                      disabled={saving || uploading}
+                      onUpload={(files) => void uploadPresentationAssets(files)}
                     />
-                    <span className="block text-xs text-muted-foreground">
-                      Limits how many garments customers can keep in My Picks.
-                    </span>
-                  </label>
-                  <label className="flex flex-col gap-2 text-sm">
-                    <span>Session Idle Timeout</span>
-                    <Input
-                      type="number"
-                      min={30}
-                      max={900}
-                      value={form.sessionIdleTimeoutSeconds}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          sessionIdleTimeoutSeconds: Number(event.target.value),
-                        }))
-                      }
-                    />
-                  </label>
+                  </fieldset>
                 </fieldset>
 
-                <fieldset className="rounded-lg border bg-card/70 p-4 shadow-sm lg:col-span-2">
-                  <legend className="px-1 text-sm font-semibold">
-                    Presentation Media
-                  </legend>
-                  <PresentationAssetUploader
-                    assets={form.presentationAssets}
-                    idleMode={form.idleMode}
-                    uploading={uploading}
-                    onUpload={(files) => void uploadPresentationAssets(files)}
-                  />
-                </fieldset>
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <Button render={<Link href="/app/kiosks" />} variant="outline">
-                  Cancel
-                </Button>
-                <Button disabled={saving || uploading} onClick={save}>
-                  <SaveIcon aria-hidden="true" />
-                  Save Changes
-                </Button>
-              </div>
-            </>
-          ) : null}
-        </div>
-      </PageSection>
-    </PageContainer>
+                <div className={styles.actions}>
+                  <Button
+                    render={<Link href="/app/kiosks" />}
+                    variant="outline"
+                    disabled={saving || uploading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={saving || uploading}
+                    aria-busy={saving || uploading}
+                    onClick={save}
+                  >
+                    {saving || uploading ? (
+                      <LoaderCircleIcon
+                        aria-hidden="true"
+                        className="selfx-dialog-spinner"
+                      />
+                    ) : (
+                      <SaveIcon aria-hidden="true" />
+                    )}
+                    {saving
+                      ? "Saving…"
+                      : uploading
+                        ? "Uploading…"
+                        : "Save Changes"}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <ErrorState
+                title="Kiosk configuration unavailable"
+                description="Retry loading the current Store’s kiosk configuration."
+                action={{ label: "Retry", onClick: () => void load() }}
+              />
+            )}
+          </div>
+        </PageSection>
+      </PageContainer>
+    </AdminUiScope>
   );
 
   function toggleIntent(intent: KioskConfigurationGarmentIntent) {
@@ -680,14 +743,17 @@ function PresentationAssetUploader({
   assets,
   idleMode,
   uploading,
+  disabled,
   onUpload,
 }: {
   assets: PresentationAssetFormItem[];
   idleMode: KioskIdleMode;
   uploading: boolean;
+  disabled: boolean;
   onUpload: (files: FileList) => void;
 }) {
   const inputId = "presentation-asset-upload";
+  const inputRef = useRef<HTMLInputElement>(null);
   const currentAsset = assets[0] ?? null;
   const currentPreviewUrl = presentationPreviewUrl(currentAsset);
   const currentMediaKind = presentationMediaKind(currentAsset);
@@ -699,20 +765,23 @@ function PresentationAssetUploader({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor={inputId}>Current start screen media</Label>
-        <label
-          htmlFor={inputId}
-          className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
         >
           <UploadIcon size={16} aria-hidden="true" />
           {uploading ? "Uploading" : "Upload / Replace Media"}
-        </label>
+        </Button>
         <input
           id={inputId}
+          ref={inputRef}
           className="sr-only"
           type="file"
           accept={presentationMediaTypes.join(",")}
           multiple={idleMode === "SLIDESHOW"}
-          disabled={uploading}
+          disabled={disabled}
           onChange={(event) => {
             const files = event.currentTarget.files;
             if (files) {
@@ -722,7 +791,7 @@ function PresentationAssetUploader({
           }}
         />
       </div>
-      <div className="max-w-xl rounded-lg border bg-background p-2">
+      <div className="max-w-md min-w-0 border-t pt-3">
         <div className="relative aspect-video overflow-hidden rounded-md border bg-muted">
           {currentMediaKind === "video" && currentPreviewUrl ? (
             <video
