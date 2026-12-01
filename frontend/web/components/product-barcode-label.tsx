@@ -81,8 +81,8 @@ function ean13Bars(value: string): { bars: BarcodeBar[]; width: number } {
   let x = quietZoneModules;
   const bars: BarcodeBar[] = [];
   const append = (pattern: string, guard = false) => {
-    for (const module of pattern) {
-      if (module === "1") bars.push({ x, width: 1, height: guard ? 52 : 44 });
+    for (const barcodeModule of pattern) {
+      if (barcodeModule === "1") bars.push({ x, width: 1, height: guard ? 52 : 44 });
       x += 1;
     }
   };
