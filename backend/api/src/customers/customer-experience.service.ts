@@ -1617,7 +1617,7 @@ export class CustomerExperienceService
             WHERE m.product_id = p.id
               AND m.organization_id = p.organization_id
               AND m.external_variant_id IS NULL
-              AND m.metadata->'sourceBarcodes' ? ${barcode}
+              AND m.metadata_json->'sourceBarcodes' ? ${barcode}
           )
         )
         AND p.scope::text = 'STORE'
