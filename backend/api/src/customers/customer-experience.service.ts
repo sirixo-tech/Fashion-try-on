@@ -25,6 +25,7 @@ import {
 } from "../storage/object-storage.js";
 import { TryOnExecutionService } from "../try-on/try-on-execution.service.js";
 import { TryOnSessionService } from "../try-on/try-on-session.service.js";
+import { isValidEan13 } from "../stores/ean13.js";
 import { recordCustomerLookNotification } from "./customer-notifications.service.js";
 import {
   decryptProviderSecret,
@@ -52,6 +53,18 @@ export const CUSTOMER_STORE_CONSENT =
 const terminal = ["COMPLETED", "FAILED"];
 type Tx = Prisma.TransactionClient;
 type Principal = { id: string; securityVersion: number };
+type CustomerBarcodeLookupRow = {
+  product_name: string;
+  store_name: string;
+  price_amount_cents: number | null;
+  price_currency: string | null;
+};
+
+export type CustomerBarcodeLookupResponse = {
+  product: { name: string };
+  store: { name: string };
+  price: { amountCents: number; currency: string | null } | null;
+};
 
 export function personalTrialBalance(account: {
   trialCredits: number;
@@ -1527,6 +1540,48 @@ export class CustomerExperienceService
       pageSize: 20,
       productVertical: "GARMENT",
     });
+  }
+  async lookupProductByBarcode(
+    barcode: string,
+  ): Promise<CustomerBarcodeLookupResponse> {
+    if (!isValidEan13(barcode))
+      fail(
+        "CUSTOMER_PRODUCT_BARCODE_INVALID",
+        "Scan a valid SelfX product barcode.",
+      );
+    const rows = await this.db.$queryRaw<CustomerBarcodeLookupRow[]>`
+      SELECT
+        p.name AS product_name,
+        o.name AS store_name,
+        p.price_amount_cents,
+        p.price_currency
+      FROM products p
+      INNER JOIN organizations o ON o.id = p.organization_id
+      WHERE p.barcode = ${barcode}
+        AND p.scope::text = 'STORE'
+        AND p.active = TRUE
+        AND p.vto_enabled = TRUE
+        AND o.status::text = 'ACTIVE'
+      LIMIT 1
+    `;
+    const product = rows[0];
+    if (!product)
+      fail(
+        "CUSTOMER_PRODUCT_NOT_FOUND",
+        "No active Store product was found for this barcode.",
+        404,
+      );
+    return {
+      product: { name: product.product_name },
+      store: { name: product.store_name },
+      price:
+        product.price_amount_cents === null
+          ? null
+          : {
+              amountCents: product.price_amount_cents,
+              currency: product.price_currency,
+            },
+    };
   }
   private async activeSavedGarmentStoreIds(customerId: string) {
     const visits = await this.db.customerStoreVisit.findMany({

@@ -133,8 +133,9 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
     maximum: number,
     windowMs = 15 * 60000,
     tx: Prisma.TransactionClient = this.db,
+    requireEnabled = true,
   ) {
-    this.assertEnabled();
+    if (requireEnabled) this.assertEnabled();
     const key = this.digest(`rate:${scope}`, value),
       expires = new Date(Date.now() + windowMs);
     const rows = await tx.$queryRaw<Array<{ count: number }>>`
@@ -142,6 +143,23 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
       ON CONFLICT (key) DO UPDATE SET count = CASE WHEN password_recovery_rate_buckets.expires_at <= NOW() THEN 1 ELSE password_recovery_rate_buckets.count + 1 END,
       expires_at = CASE WHEN password_recovery_rate_buckets.expires_at <= NOW() THEN EXCLUDED.expires_at ELSE password_recovery_rate_buckets.expires_at END RETURNING count`;
     return (rows[0]?.count ?? maximum + 1) <= maximum;
+  }
+  async limitPublicBarcodeLookup(ip: string) {
+    if (
+      !(await this.rate(
+        "public-product-barcode-lookup-ip",
+        ip,
+        120,
+        15 * 60000,
+        this.db,
+        false,
+      ))
+    )
+      customerError(
+        "CUSTOMER_RATE_LIMITED",
+        "Too many barcode lookups. Please try again in 15 minutes.",
+        429,
+      );
   }
   async limitExperience(
     scope: "upload" | "run" | "session" | "store" | "report",

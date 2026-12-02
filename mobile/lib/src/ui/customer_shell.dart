@@ -11,6 +11,7 @@ import 'customer_quick_tryon.dart';
 import 'customer_language_menu.dart';
 import '../services/customer_profile_photo.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' as intl;
 import 'package:url_launcher/url_launcher.dart';
 import '../auth/customer_api.dart';
 import '../auth/customer_controller.dart';
@@ -157,14 +158,48 @@ class _CustomerShellState extends State<CustomerShell>
     ),
   );
   Future<void> scanStore() => run(() async {
-    final payload = await Navigator.push<String>(
+    final scan = await Navigator.push<CustomerScanResult>(
       context,
       MaterialPageRoute(builder: (_) => const CustomerStoreScanner()),
     );
-    if (payload != null) {
-      await experience.joinStore(payload);
+    if (scan == null) return;
+    if (scan.kind == CustomerScanKind.storeQr) {
+      await experience.joinStore(scan.value);
       if (mounted) setState(() => tab = 0);
+      return;
     }
+    Json result;
+    try {
+      result = await experience.lookupProductByBarcode(scan.value);
+    } on CustomerApiException catch (error) {
+      if (!mounted) return;
+      final notFound = error.code == 'CUSTOMER_PRODUCT_NOT_FOUND';
+      await customerInfo(
+        context,
+        notFound ? 'Product not found' : 'Product lookup unavailable',
+        notFound
+            ? 'No active SelfX Store product was found for this barcode.'
+            : error.message,
+      );
+      return;
+    }
+    if (!mounted) return;
+    final product = result['product'] as Map<String, dynamic>? ?? {};
+    final store = result['store'] as Map<String, dynamic>? ?? {};
+    final price = result['price'] as Map<String, dynamic>?;
+    final amountCents = (price?['amountCents'] as num?)?.toInt();
+    final currency = price?['currency'] as String?;
+    final priceText = amountCents == null || currency == null
+        ? tr(context, 'Price unavailable')
+        : intl.NumberFormat.simpleCurrency(
+            name: currency.toUpperCase(),
+          ).format(amountCents / 100);
+    await customerInfo(
+      context,
+      product['name'] as String? ?? tr(context, 'Product details'),
+      '${tr(context, 'Store')}: ${store['name'] as String? ?? '—'}\n'
+      '${tr(context, 'Price')}: $priceText',
+    );
   });
   Future<void> studio({
     Json? product,
@@ -290,7 +325,7 @@ class _CustomerShellState extends State<CustomerShell>
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      tooltip: tr(context, 'Scan Store QR'),
+                      tooltip: tr(context, 'Scan Store QR or product barcode'),
                       onPressed: busy ? null : scanStore,
                       icon: const Icon(Icons.qr_code_scanner_rounded, size: 24),
                     ),

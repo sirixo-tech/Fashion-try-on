@@ -231,6 +231,15 @@ export class CustomerExperienceController {
     );
     return this.experience.savedGarments(customer.id);
   }
+  @Get("products/by-barcode/:barcode")
+  @Header("Cache-Control", "no-store")
+  async lookupProductByBarcode(
+    @Req() request: FastifyRequest,
+    @Param("barcode") barcode: string,
+  ) {
+    await this.auth.limitPublicBarcodeLookup(request.ip);
+    return this.experience.lookupProductByBarcode(barcode);
+  }
   @Post("saved-garments")
   @Header("Cache-Control", "no-store")
   async saveGarment(

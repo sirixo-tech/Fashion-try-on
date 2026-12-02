@@ -162,10 +162,12 @@ export function ProductBarcodeLabel({
 }) {
   if (!product.barcode) return null;
   const labelSettings = resolvedLabelSettings(settings);
+  const compact = labelSettings.labelSize === "40X30";
   return (
     <section
       className={[
-        "border border-dashed border-muted-foreground/40 bg-white p-2 text-black shadow-sm",
+        "border border-dashed border-muted-foreground/40 bg-white text-black shadow-sm",
+        compact ? "p-2" : "p-3",
         labelSettings.labelSize === "40X30" ? "w-[40mm]" : "w-[50mm]",
       ].join(" ")}
     >
@@ -178,6 +180,7 @@ export function ProductBarcodeLabel({
             product={product}
             customText={labelSettings.customText}
             showDivider={labelSettings.showDivider}
+            compact={compact}
           />
         ) : null,
       )}
@@ -226,20 +229,28 @@ function LabelBlock({
   product,
   customText,
   showDivider,
+  compact,
 }: {
   block: StoreProductLabelBlock;
   storeName: string;
   product: StoreProduct;
   customText: string | null;
   showDivider: boolean;
+  compact: boolean;
 }) {
   const className = [
     block.id === "STORE_NAME"
-      ? "truncate text-[9px] uppercase leading-tight"
+      ? compact
+        ? "truncate text-[9px] uppercase leading-tight"
+        : "truncate text-[10px] uppercase leading-normal"
       : block.id === "PRODUCT_NAME"
-        ? "line-clamp-2 text-xs leading-tight"
+        ? compact
+          ? "line-clamp-2 text-xs leading-tight"
+          : "line-clamp-2 text-[13px] leading-snug"
         : block.id === "PRICE"
-          ? "mt-2 tabular-nums"
+          ? compact
+            ? "mt-2 tabular-nums"
+            : "mt-3 tabular-nums"
           : "mt-1 text-[9px]",
     block.align === "CENTER"
       ? "text-center"
@@ -254,7 +265,7 @@ function LabelBlock({
 
   if (block.id === "BARCODE") {
     return (
-      <div className="mt-2">
+      <div className={compact ? "mt-2" : "mt-3"}>
         {showDivider ? <hr className="mb-2 border-black" /> : null}
         <BarcodeSvg value={product.barcode!} />
       </div>
@@ -262,7 +273,12 @@ function LabelBlock({
   }
   if (block.id === "BARCODE_NUMBER") {
     return (
-      <p className="mt-0.5 whitespace-nowrap text-center font-mono text-[10px] tracking-[0.12em] tabular-nums">
+      <p
+        className={[
+          compact ? "mt-0.5" : "mt-1",
+          "whitespace-nowrap text-center font-mono text-[10px] tracking-[0.12em] tabular-nums",
+        ].join(" ")}
+      >
         {formatEan13(product.barcode!)}
       </p>
     );
@@ -285,6 +301,7 @@ function printLabelBlocks(
   storeName: string,
   product: StoreProduct,
   settings: Omit<StoreProductLabelSettings, "barcodePrefix">,
+  compact: boolean,
 ): string {
   return settings.blocks
     .filter((block) => block.visible)
@@ -296,14 +313,18 @@ function printLabelBlocks(
         block.emphasis === "LARGE"
           ? "13pt"
           : block.id === "STORE_NAME"
-            ? "7pt"
+            ? compact
+              ? "7pt"
+              : "7.5pt"
+            : block.id === "PRODUCT_NAME" && !compact
+              ? "9.5pt"
             : "9pt";
-      const style = `text-align:${align};font-weight:${weight};font-size:${size}`;
+      const style = `text-align:${align};font-weight:${weight};font-size:${size};margin-top:${compact ? ".5mm" : "1mm"};line-height:${compact ? "1.1" : "1.2"}`;
       if (block.id === "BARCODE") {
         return `${settings.showDivider ? "<hr>" : ""}<div class="barcode">${barcodeSvgMarkup(product.barcode!)}</div>`;
       }
       if (block.id === "BARCODE_NUMBER") {
-        return `<div class="block code" style="${style}">${escapeHtml(formatEan13(product.barcode!))}</div>`;
+        return `<div class="block code" style="${style};margin-top:${compact ? ".5mm" : "1mm"}">${escapeHtml(formatEan13(product.barcode!))}</div>`;
       }
       if (block.id === "CUSTOM_TEXT") {
         return settings.customText
@@ -336,8 +357,47 @@ export function printProductBarcodeLabel({
   if (!printWindow) return false;
   printWindow.opener = null;
   const compact = labelSettings.labelSize === "40X30";
+  const printStyles = `
+    @page { margin: 0; size: auto; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; min-height: 100%; margin: 0; }
+    body {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      font-family: Arial, sans-serif;
+    }
+    .label {
+      width: ${compact ? "40mm" : "50mm"};
+      min-height: ${compact ? "30mm" : "60mm"};
+      padding: ${compact ? "2mm" : "3mm"};
+      color: #000;
+    }
+    .block {
+      margin: ${compact ? ".5mm" : "1mm"} 0 0;
+      line-height: ${compact ? "1.1" : "1.2"};
+      overflow-wrap: anywhere;
+    }
+    .barcode { margin-top: ${compact ? "1mm" : "2mm"}; }
+    .barcode svg {
+      display: block;
+      width: 100%;
+      height: ${compact ? "10mm" : "17mm"};
+    }
+    .code {
+      font-family: monospace;
+      font-size: 8pt;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+    hr {
+      border: 0;
+      border-top: .25mm solid #000;
+      margin: 1mm 0;
+    }
+  `;
   printWindow.document.write(
-    `<!doctype html><html><head><title>Product label</title><style>@page { margin: 0; size: ${compact ? "40mm 30mm" : "50mm 60mm"}; } * { box-sizing: border-box; } body { margin: 0; font-family: Arial, sans-serif; } .label { width: ${compact ? "40mm" : "50mm"}; min-height: ${compact ? "30mm" : "60mm"}; padding: 2mm; color: #000; } .block { margin: .5mm 0 0; line-height: 1.1; overflow-wrap: anywhere; } .barcode svg { display: block; width: 100%; height: ${compact ? "10mm" : "17mm"}; margin-top: 1mm; } .code { font-family: monospace; font-size: 8pt; letter-spacing: 1px; white-space: nowrap; } hr { border: 0; border-top: .25mm solid #000; margin: 1mm 0; }</style></head><body><main class="label">${printLabelBlocks(storeName, product, labelSettings)}</main><script>window.addEventListener('load', () => { window.print(); });</script></body></html>`,
+    `<!doctype html><html><head><title>Product label</title><style>${printStyles}</style></head><body><main class="label">${printLabelBlocks(storeName, product, labelSettings, compact)}</main><script>window.addEventListener('load', () => { window.print(); });</script></body></html>`,
   );
   printWindow.document.close();
   return true;

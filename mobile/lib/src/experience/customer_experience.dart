@@ -814,6 +814,11 @@ class CustomerExperience extends ChangeNotifier {
     await loadProducts();
   }
 
+  Future<Json> lookupProductByBarcode(String barcode) => auth.api.request(
+    '/products/by-barcode/${Uri.encodeComponent(barcode)}',
+    method: 'GET',
+  );
+
   Future<void> loadProducts({bool more = false}) async {
     if (storeVisit == null || productsLoading) return;
     final epoch = _epoch, page = more ? productPage + 1 : 1;

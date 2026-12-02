@@ -2847,6 +2847,14 @@ class CustomerStoreCatalog extends StatelessWidget {
   }
 }
 
+enum CustomerScanKind { storeQr, productBarcode }
+
+class CustomerScanResult {
+  final CustomerScanKind kind;
+  final String value;
+  const CustomerScanResult(this.kind, this.value);
+}
+
 class CustomerStoreScanner extends StatefulWidget {
   const CustomerStoreScanner({super.key});
   @override
@@ -2857,7 +2865,7 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
     with WidgetsBindingObserver {
   final text = TextEditingController();
   final scanner = MobileScannerController(
-    formats: [BarcodeFormat.qrCode],
+    formats: [BarcodeFormat.qrCode, BarcodeFormat.ean13],
     autoStart: false,
   );
   bool camera = false, returned = false;
@@ -2895,15 +2903,31 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
     if (!mounted || returned) return;
     final raw = value.trim();
     final uri = Uri.tryParse(raw);
-    if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(raw) &&
-        !RegExp(r'^[A-Za-z0-9]{8}$').hasMatch(raw) &&
-        !(uri?.scheme == 'selfx' && uri?.host == 'store')) {
-      setState(() => error = tr(context, 'Use a SelfX Store QR code.'));
+    final isStoreQr =
+        RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(raw) ||
+        RegExp(r'^[A-Za-z0-9]{8}$').hasMatch(raw) ||
+        (uri?.scheme == 'selfx' && uri?.host == 'store');
+    final isProductBarcode = RegExp(r'^\d{13}$').hasMatch(raw);
+    if (!isStoreQr && !isProductBarcode) {
+      setState(
+        () => error = tr(
+          context,
+          'Scan a SelfX Store QR or a 13-digit product barcode.',
+        ),
+      );
       return;
     }
     returned = true;
     unawaited(scanner.stop());
-    Navigator.pop(context, raw);
+    Navigator.pop(
+      context,
+      CustomerScanResult(
+        isProductBarcode
+            ? CustomerScanKind.productBarcode
+            : CustomerScanKind.storeQr,
+        raw,
+      ),
+    );
   }
 
   @override
@@ -2918,7 +2942,7 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       leading: const CustomerHomeBackButton(),
-      title: const CustomerText('Visit a Store'),
+      title: const CustomerText('Scan a Store or product'),
     ),
     body: ListView(
       padding: const EdgeInsets.all(24),
@@ -2929,7 +2953,7 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
         ),
         const SizedBox(height: 16),
         const CustomerText(
-          'Scan a participating Store’s SelfX QR. Its products and sponsorship will appear before you try on.',
+          'Scan a Store QR to explore its catalog, or scan a product barcode to see its details.',
         ),
         const SizedBox(height: 24),
         if (camera)
@@ -2951,7 +2975,7 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: CustomerText(
-                      'Camera unavailable. Allow camera access in device settings or paste the Store code below.',
+                      'Camera unavailable. Allow camera access in device settings or enter a Store code or product barcode below.',
                     ),
                   ),
                 ),
@@ -3002,10 +3026,13 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
           enableSuggestions: false,
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
-            LengthLimitingTextInputFormatter(8),
+            LengthLimitingTextInputFormatter(13),
           ],
           decoration: InputDecoration(
-            labelText: tr(context, 'Or paste the SelfX Store code'),
+            labelText: tr(
+              context,
+              'Or enter an 8-character Store code or 13-digit product barcode',
+            ),
             constraints: const BoxConstraints(minHeight: 68),
           ),
         ),
@@ -3013,7 +3040,7 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
         FilledButton(
           onPressed: () => accept(text.text),
           style: FilledButton.styleFrom(minimumSize: const Size(0, 60)),
-          child: const CustomerText('Open Store'),
+          child: const CustomerText('Continue'),
         ),
         if (error != null) ...[
           const SizedBox(height: 16),
