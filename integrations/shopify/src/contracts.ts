@@ -21,6 +21,7 @@ export type SelfxCatalogProduct = {
   shopifyCategoryName?: string | null;
   sourceCategoryNames?: string[];
   suggestedJewelleryType?: "RING" | "EARRING" | "NECKLACE" | "BRACELET" | null;
+  sourceBarcodes?: string[];
   productUrl: string | null;
   featuredImageUrl: string | null;
   priceAmountCents: number | null;
@@ -52,6 +53,7 @@ export type ShopifyVariant = {
   id: string;
   title: string;
   sku: string | null;
+  barcode?: string | null;
   price: string;
   availableForSale: boolean;
   image: { url: string } | null;

@@ -3,11 +3,14 @@
 ### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
 
 Scanning a SelfX Store garment barcode opens public product details with its
-image, name, Store, current price, barcode and optional description. Customers
-can start Try-On only in a valid visit for that product's Store; this is
-Store-sponsored and must never fall back to personal credits. My Looks retains
-the product name, barcode, Store name and price snapshot with the result. Store
-catalog rows stay compact while customer product details retain descriptions.
+image, name, Store, current price, barcode and optional description. Inactive
+products remain identifiable but cannot start Try-On. Customers can start
+Try-On only for available products in a valid visit for that product's Store;
+this is Store-sponsored and must never fall back to personal credits. Imported
+products receive a stable SelfX label barcode without replacing commerce-source
+barcodes. My Looks retains the SelfX product barcode, name, Store name and price
+snapshot with the result. Store catalog rows stay compact while customer product
+details retain descriptions.
 
 ## Human session expiry (2026-11-28)
 

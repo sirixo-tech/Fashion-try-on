@@ -3100,6 +3100,7 @@ class _CustomerScannedProductSheetState
     final image = product['image'] as Json?;
     final imageUrl = image?['url'] as String?;
     final description = product['description'] as String?;
+    final tryOnAvailable = product['tryOnAvailable'] == true;
     final showMore = (description?.length ?? 0) > 180;
     return SafeArea(
       top: false,
@@ -3141,12 +3142,30 @@ class _CustomerScannedProductSheetState
               '${tr(context, 'Price')}: ${widget.priceText}',
               style: Theme.of(context).textTheme.bodyLarge,
             ),
+            if (!tryOnAvailable) ...[
+              const SizedBox(height: 8),
+              Text(
+                tr(
+                  context,
+                  'This product is currently unavailable for Try-On.',
+                ),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ],
             if (product['barcode'] is String) ...[
               const SizedBox(height: 4),
               SelectableText(
-                '${tr(context, 'Barcode')}: ${product['barcode']}',
+                '${tr(context, product['scannedBarcode'] != product['barcode'] ? 'SelfX barcode' : 'Barcode')}: ${product['barcode']}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (product['scannedBarcode'] is String &&
+                  product['scannedBarcode'] != product['barcode'])
+                SelectableText(
+                  '${tr(context, 'Scanned code')}: ${product['scannedBarcode']}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
             if (description != null && description.trim().isNotEmpty) ...[
               const SizedBox(height: 14),
@@ -3170,9 +3189,13 @@ class _CustomerScannedProductSheetState
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: tryOnAvailable
+                    ? () => Navigator.pop(context, true)
+                    : null,
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 58)),
-                child: const CustomerText('Try it on'),
+                child: CustomerText(
+                  tryOnAvailable ? 'Try it on' : 'Unavailable for Try-On',
+                ),
               ),
             ),
             const SizedBox(height: 8),

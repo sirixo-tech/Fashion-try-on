@@ -349,6 +349,7 @@ const variantFields = [
   "id",
   "title",
   "sku",
+  "barcode",
   "price",
   "availableForSale",
   "image { url }",

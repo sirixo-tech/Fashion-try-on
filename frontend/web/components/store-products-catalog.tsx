@@ -765,6 +765,16 @@ export function StoreProductsCatalog({
                         <div className="flex justify-end gap-2">
                           {isImported(product) ? (
                             <>
+                              {canUpdateProducts && product.barcode && store ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setLabelProduct(product)}
+                                >
+                                  <BarcodeIcon aria-hidden="true" />
+                                  Label
+                                </Button>
+                              ) : null}
                               {canUpdateProducts ? (
                                 <Button
                                   variant="outline"

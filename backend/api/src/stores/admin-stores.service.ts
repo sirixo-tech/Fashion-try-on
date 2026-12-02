@@ -72,7 +72,8 @@ import {
   pairStoreKioskToPairKioskDto,
   PRODUCT_LABEL_BLOCK_IDS,
 } from "./dto/admin-store.dto.js";
-import { createEan13, isValidEan13 } from "./ean13.js";
+import { isValidEan13 } from "./ean13.js";
+import { allocateStoreProductBarcode } from "./store-product-barcode.js";
 
 export const STORE_ERROR_CODES = {
   storeNotFound: "STORE_NOT_FOUND",
@@ -155,9 +156,6 @@ const productUploadContentTypeSet = new Set<string>(productUploadContentTypes);
 const maxProductImageBytes = 12 * 1024 * 1024;
 const productUploadIntentTtlSeconds = 300;
 const catalogReadUrlTtlSeconds = 900;
-const nativeProductBarcodeBodyLength = 12;
-const nativeProductBarcodeItemLength = 5;
-const selfxBarcodeMarker = "2";
 
 @Injectable()
 export class AdminStoresService {
@@ -1517,33 +1515,8 @@ export class AdminStoresService {
   }
 
   private async nextNativeProductBarcode(storeId: string): Promise<string> {
-    const rows = await this.prisma.$queryRaw<
-      Array<{ barcode_prefix: string; barcode_product_sequence: number }>
-    >`
-      UPDATE organizations
-      SET
-        barcode_prefix = COALESCE(
-          barcode_prefix,
-          LPAD(nextval('selfx_store_barcode_prefix_sequence')::TEXT, 6, '0')
-        ),
-        barcode_product_sequence = barcode_product_sequence + 1
-      WHERE id = ${storeId}::uuid
-        AND barcode_product_sequence < 99999
-      RETURNING barcode_prefix, barcode_product_sequence
-    `;
-    const barcodePrefix = rows[0]?.barcode_prefix;
-    const productSequence = rows[0]?.barcode_product_sequence;
     try {
-      if (!barcodePrefix || !productSequence) {
-        throw new Error("A product barcode was not allocated.");
-      }
-      const barcodeBody = `${selfxBarcodeMarker}${barcodePrefix}${String(
-        productSequence,
-      ).padStart(nativeProductBarcodeItemLength, "0")}`;
-      if (barcodeBody.length !== nativeProductBarcodeBodyLength) {
-        throw new Error("A product barcode body was not allocated.");
-      }
-      return createEan13(barcodeBody);
+      return await allocateStoreProductBarcode(this.prisma, storeId);
     } catch {
       throwProductInvalid("A product barcode could not be allocated.");
     }

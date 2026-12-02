@@ -3,12 +3,13 @@
 ### CUSTOMER-MOBILE-32 — Scan a Store garment (2026-12-02)
 
 From the app scanner, a customer scans a product barcode and sees its image,
-name, Store, price, barcode and optional description. **Try this on** starts a
-Store-sponsored session only after joining that product's Store using its Store
-QR. If a different Store is active, the app explains that switching ends the
-current Try-On session and asks the customer to scan the matching Store QR.
-After a successful Try-On, My Looks keeps the product name, Store, price and
-barcode with the result.
+name, Store, price, barcode and optional description. An inactive product still
+shows these details, with Try-On marked unavailable. **Try this on** starts a
+Store-sponsored session only for an available product after joining that
+product's Store using its Store QR. If a different Store is active, the app
+explains that switching ends the current Try-On session and asks the customer to
+scan the matching Store QR. After a successful Try-On, My Looks keeps the
+product name, Store, price and SelfX barcode with the result.
 
 ## Human session expiry (2026-11-28)
 

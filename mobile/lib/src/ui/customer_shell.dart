@@ -214,6 +214,14 @@ class _CustomerShellState extends State<CustomerShell>
       return;
     }
     final product = result['product'] as Json? ?? {};
+    if (product['tryOnAvailable'] != true) {
+      await customerInfo(
+        context,
+        'Try-On unavailable',
+        'This product is currently unavailable for Try-On.',
+      );
+      return;
+    }
     final store = result['store'] as Json? ?? {};
     final targetStoreId = store['id'] as String?;
     if (targetStoreId == null) {

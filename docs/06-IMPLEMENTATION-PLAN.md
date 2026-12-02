@@ -5,10 +5,14 @@
 Deliver the public Store-GARMENT barcode details lookup, mobile detail sheet,
 Store-QR-gated Try-On action and My Looks product identity snapshots. Keep
 merchant descriptions out of dense catalog rows, but preserve them in product
-details. Apply migration `20261202000000_customer_tryon_product_snapshots`
-before running the updated API; rebuild the customer app after the API is
-available. Verify with API build, database migration status, Flutter analysis
-and a physical barcode/Store-QR flow check. Do not run tests unless requested.
+details. Imported products receive stable Store-sequenced SelfX barcodes while
+source barcode aliases remain separate. Catalog sync backfills missing imported
+codes without changing assigned codes, including inactive imports. Inactive
+products remain resolvable but do not offer Try-On. Apply migration
+`20261202000000_customer_tryon_product_snapshots` before running the updated
+API; rebuild the customer app after the API is available. Verify with API build,
+database migration status, Flutter analysis and a physical barcode/Store-QR flow
+check. Do not run tests unless requested.
 
 ## Human session expiry (2026-11-28)
 

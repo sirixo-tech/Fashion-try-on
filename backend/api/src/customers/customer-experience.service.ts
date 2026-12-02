@@ -70,6 +70,8 @@ type CustomerBarcodeLookupRow = {
   garment_intent: string;
   garment_category: string;
   garment_photo_type: string;
+  product_active: boolean;
+  product_vto_enabled: boolean;
 };
 
 export type CustomerBarcodeLookupResponse = {
@@ -78,9 +80,11 @@ export type CustomerBarcodeLookupResponse = {
     name: string;
     description: string | null;
     barcode: string;
+    scannedBarcode: string;
     garmentIntent: string;
     garmentCategory: string;
     garmentPhotoType: string;
+    tryOnAvailable: boolean;
     image: {
       url: string | null;
       contentType: string | null;
@@ -1600,16 +1604,26 @@ export class CustomerExperienceService
         p.image_height,
         p.garment_intent,
         p.garment_category,
-        p.garment_photo_type
+        p.garment_photo_type,
+        p.active AS product_active,
+        p.vto_enabled AS product_vto_enabled
       FROM products p
       INNER JOIN organizations o ON o.id = p.organization_id
-      WHERE p.barcode = ${barcode}
+      WHERE (
+          p.barcode = ${barcode}
+          OR EXISTS (
+            SELECT 1
+            FROM external_product_mappings m
+            WHERE m.product_id = p.id
+              AND m.organization_id = p.organization_id
+              AND m.external_variant_id IS NULL
+              AND m.metadata->'sourceBarcodes' ? ${barcode}
+          )
+        )
         AND p.scope::text = 'STORE'
-        AND p.active = TRUE
-        AND p.vto_enabled = TRUE
         AND p.product_vertical::text = 'GARMENT'
         AND o.status::text = 'ACTIVE'
-      LIMIT 1
+      LIMIT 2
     `;
     const product = rows[0];
     if (!product)
@@ -1618,15 +1632,23 @@ export class CustomerExperienceService
         "No active Store product was found for this barcode.",
         404,
       );
+    if (rows.length > 1)
+      fail(
+        "CUSTOMER_PRODUCT_BARCODE_AMBIGUOUS",
+        "This barcode matches products from more than one Store. Scan the SelfX label to identify the exact Store product.",
+        409,
+      );
     return {
       product: {
         id: product.product_id,
         name: product.product_name,
         description: product.product_description,
         barcode: product.product_barcode,
+        scannedBarcode: barcode,
         garmentIntent: product.garment_intent,
         garmentCategory: product.garment_category,
         garmentPhotoType: product.garment_photo_type,
+        tryOnAvailable: product.product_active && product.product_vto_enabled,
         image: {
           url:
             product.image_url ??

@@ -13,6 +13,7 @@ import { createSelfxId } from "@selfx/database";
 
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { allocateStoreProductBarcode } from "../stores/store-product-barcode.js";
 import {
   PRODUCT_VERTICALS,
   jewelleryLegacyGarmentFields,
@@ -362,6 +363,8 @@ export class IntegrationCatalogSyncService {
         );
       }
 
+      await backfillImportedProductBarcodes(tx, credential.storeId);
+
       if (input.mode === "FULL" && input.finalize) {
         await archiveMissingProducts(
           tx,
@@ -477,7 +480,13 @@ async function syncProduct(
     }
     await tx.externalProductMapping.update({
       where: { id: mapping.id },
-      data: { lastSeenAt: observedAt },
+      data: {
+        metadata: {
+          ...asMappingMetadata(mapping.metadata),
+          ...sourceProductMetadataFields(credential, input),
+        },
+        lastSeenAt: observedAt,
+      },
     });
     counts.ignoredAsStale += 1;
     return;
@@ -801,6 +810,34 @@ function asMappingMetadata(
     : {};
 }
 
+function sourceProductMetadataFields(
+  credential: IntegrationCredentialContext,
+  input: IntegrationCatalogProductInputDto,
+): Prisma.InputJsonObject {
+  return {
+    ...(credential.integrationType === "SHOPIFY"
+      ? {
+          shopifyCategoryId: input.shopifyCategoryId ?? null,
+          shopifyCategoryName: input.shopifyCategoryName ?? null,
+        }
+      : {}),
+    ...(input.sourceCategoryNames !== undefined
+      ? { sourceCategoryNames: input.sourceCategoryNames.slice(0, 20) }
+      : {}),
+    ...(input.sourceBarcodes !== undefined
+      ? {
+          sourceBarcodes: [
+            ...new Set(
+              input.sourceBarcodes
+                .map((barcode) => barcode.trim())
+                .filter(Boolean),
+            ),
+          ].slice(0, 100),
+        }
+      : {}),
+  } satisfies Prisma.InputJsonObject;
+}
+
 function inferredProductKind(
   credential: IntegrationCredentialContext,
   input: IntegrationCatalogProductInputDto,
@@ -880,15 +917,7 @@ function rootMappingFields(
       syncDirection: "COMMERCE_TO_SELFX",
       sourceStatus: input.status,
       variantCount: input.variants?.length ?? null,
-      ...(credential.integrationType === "SHOPIFY"
-        ? {
-            shopifyCategoryId: input.shopifyCategoryId ?? null,
-            shopifyCategoryName: input.shopifyCategoryName ?? null,
-          }
-        : {}),
-      ...(input.sourceCategoryNames !== undefined
-        ? { sourceCategoryNames: input.sourceCategoryNames.slice(0, 20) }
-        : {}),
+      ...sourceProductMetadataFields(credential, input),
       ...(classificationSource ? { classificationSource } : {}),
     } satisfies Prisma.InputJsonObject,
     externalUpdatedAt: sourceUpdatedAt,
@@ -964,6 +993,28 @@ function integrationProductCatalogKey(
   externalProductId: string,
 ): string {
   return `integration:${integrationId}:product:${externalProductId}`;
+}
+
+async function backfillImportedProductBarcodes(
+  tx: Prisma.TransactionClient,
+  storeId: string,
+): Promise<void> {
+  const products = await tx.product.findMany({
+    where: {
+      organizationId: storeId,
+      scope: CatalogProductScope.STORE,
+      barcode: null,
+      externalMappings: {
+        some: { organizationId: storeId, externalVariantId: null },
+      },
+    },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  });
+  for (const product of products) {
+    const barcode = await allocateStoreProductBarcode(tx, storeId);
+    await tx.product.update({ where: { id: product.id }, data: { barcode } });
+  }
 }
 
 function integrationSourceName(

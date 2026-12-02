@@ -23,6 +23,13 @@ export function mapShopifyProduct(
     shopifyCategoryName: product.category?.fullName ?? null,
     sourceCategoryNames: product.category ? [product.category.fullName] : [],
     suggestedJewelleryType: jewelleryTypeFromShopifyCategory(product.category),
+    sourceBarcodes: [
+      ...new Set(
+        product.variants
+          .map((variant) => variant.barcode?.trim())
+          .filter((barcode): barcode is string => Boolean(barcode)),
+      ),
+    ],
     productUrl: product.onlineStoreUrl,
     featuredImageUrl,
     // Compatibility fields deliberately carry no commerce state. Shopify owns

@@ -147,6 +147,14 @@ export class IntegrationCatalogProductInputDto {
   @MaxLength(180, { each: true })
   sourceCategoryNames?: string[];
 
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  sourceBarcodes?: string[];
+
   @ApiPropertyOptional({
     enum: ["RING", "EARRING", "NECKLACE", "BRACELET"],
     nullable: true,

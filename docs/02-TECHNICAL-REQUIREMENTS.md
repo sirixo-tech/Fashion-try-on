@@ -2,13 +2,17 @@
 
 ### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
 
-The customer barcode lookup returns only active, Try-On-enabled Store GARMENT
-products from active Stores, with public product details and a short-lived
-signed image URL where needed. Store-sponsored generation still requires a
-customer-owned active Store visit matching the product Store; server-side payer
-and entitlement rules remain authoritative. Snapshot product name, EAN-13 code,
-Store name and price on the run and saved look so later catalog edits or
-deletion do not erase the customer's identification details.
+The customer barcode lookup returns public details for active or inactive Store
+GARMENT products from active Stores; the response independently states whether
+Try-On is currently available. Only active, Try-On-enabled products may start a
+run. Imported products receive a stable SelfX EAN-13 code from the Store's
+existing sequence; sync backfills missing codes without overwriting them.
+Commerce-source barcode values remain separate aliases in external mapping
+metadata. Ambiguous aliases must not resolve arbitrarily. Store-sponsored
+generation still requires a customer-owned active Store visit matching the
+product Store; server-side payer and entitlement rules remain authoritative.
+Snapshot the SelfX product code, name, Store name and price on the run and saved
+look so later catalog edits or deactivation do not erase identification details.
 
 ## Human session expiry (2026-11-28)
 

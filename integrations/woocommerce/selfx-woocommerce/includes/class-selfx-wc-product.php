@@ -33,11 +33,25 @@ final class SelfX_WC_Product {
         $image = self::image((int) $product->get_image_id('edit'));
         if (!$image) { foreach ($product->get_gallery_image_ids('edit') as $image_id) { $image = self::image((int) $image_id); if ($image) { break; } } }
         $category_names = array();
-        $product_categories = wp_get_post_terms($product->get_id(), 'product_cat', array('fields' => 'names'));
+        $product_categories = function_exists('wp_get_post_terms')
+            ? wp_get_post_terms($product->get_id(), 'product_cat', array('fields' => 'names'))
+            : array();
         if (is_array($product_categories)) {
             foreach ($product_categories as $category_name) {
                 $category_name = self::text($category_name, 180);
                 if ($category_name !== '') { $category_names[] = $category_name; }
+            }
+        }
+        $source_barcodes = array();
+        $global_id = self::source_barcode($product);
+        if ($global_id !== null) { $source_barcodes[] = $global_id; }
+        if ($product->is_type('variable')) {
+            foreach (array_slice($product->get_children(), 0, 100) as $variation_id) {
+                $variation = wc_get_product($variation_id);
+                if ($variation) {
+                    $global_id = self::source_barcode($variation);
+                    if ($global_id !== null) { $source_barcodes[] = $global_id; }
+                }
             }
         }
         $url = $product->get_permalink();
@@ -48,6 +62,18 @@ final class SelfX_WC_Product {
             'status' => ($product->is_type('simple') || $product->is_type('variable')) && $product->get_status('edit') === 'publish'
                 && !get_post_field('post_password', $product->get_id()) && $product->get_catalog_visibility('edit') !== 'hidden' ? 'ACTIVE' : 'DRAFT',
             'sourceUpdatedAt' => self::timestamp($source), 'productUrl' => $url, 'featuredImageUrl' => $image,
-            'sourceCategoryNames' => array_values(array_unique($category_names)));
+            'sourceCategoryNames' => array_values(array_unique($category_names)),
+            'sourceBarcodes' => array_values(array_unique($source_barcodes)));
+    }
+    private static function source_barcode($product): ?string {
+        if (method_exists($product, 'get_global_unique_id')) {
+            $raw = $product->get_global_unique_id('edit');
+        } elseif (method_exists($product, 'get_meta')) {
+            $raw = $product->get_meta('_global_unique_id', true, 'edit');
+        } else {
+            return null;
+        }
+        $value = self::text($raw, 80);
+        return $value !== '' ? $value : null;
     }
 }
