@@ -93,6 +93,25 @@ describe("Store-only kiosk lifecycle", () => {
     ).toBe("/app/kiosks/device-a/edit");
     expect(screen.queryByText("Platform fleet")).toBeNull();
   });
+  it("filters the Store kiosk list by name and status", async () => {
+    vi.mocked(listStoreKiosks).mockResolvedValue([
+      device,
+      {
+        ...device,
+        id: "device-b",
+        displayName: "Back Display",
+        status: "INACTIVE",
+      },
+    ]);
+    render(<KiosksPage />);
+    await screen.findByText("Front Display");
+    fireEvent.change(screen.getByRole("textbox", { name: "Search kiosks" }), {
+      target: { value: "back" },
+    });
+    expect(screen.getByText("Back Display")).toBeTruthy();
+    expect(screen.queryByText("Front Display")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Kiosk status" })).toBeTruthy();
+  });
   it("pairs the first kiosk without a tenant selector or platform assignment", async () => {
     vi.mocked(listStoreKiosks).mockResolvedValue([]);
     render(<KiosksPage />);
@@ -111,7 +130,7 @@ describe("Store-only kiosk lifecycle", () => {
         displayName: "New screen",
       }),
     );
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Kiosk status" })).toBeTruthy();
   });
   it("unpairs through the Store endpoint and then offers re-pairing", async () => {
     vi.mocked(changeStoreKioskState).mockImplementation(async () => {

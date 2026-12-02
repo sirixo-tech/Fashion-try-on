@@ -6,7 +6,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@selfx/shared", "@selfx/ui"],
   async rewrites() {
-    return apiRewriteConfig();
+    return {
+      afterFiles: apiRewriteConfig(),
+      fallback: [],
+    };
   },
   async headers() {
     return [

@@ -2,8 +2,13 @@
 import { RegionalDateTime } from "@/lib/regional-settings";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { LoaderCircleIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  LoaderCircleIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+} from "lucide-react";
 import {
   AdminUiScope,
   Button,
@@ -20,6 +25,7 @@ import {
   PageContainer,
   PageHeader,
   PageSection,
+  SelectMenu,
   StatusBadge,
   Table,
   TableBody,
@@ -48,6 +54,8 @@ export default function KiosksPage() {
   const token = session.status === "authenticated" ? session.accessToken : null;
   const [context, setContext] = useState<CurrentStoreAccess | null>(null);
   const [devices, setDevices] = useState<KioskDevice[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [loading, setLoading] = useState(true),
     [error, setError] = useState("");
   const [busy, setBusy] = useState(false),
@@ -64,6 +72,20 @@ export default function KiosksPage() {
   const can = (permission: string) =>
     hasStoreResourcePermission(context?.permissions ?? null, permission);
   const storeId = context?.store?.id;
+  const visibleDevices = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return devices.filter((device) => {
+      const matchesSearch =
+        !query ||
+        device.displayName.toLocaleLowerCase().includes(query) ||
+        (device.platform ?? "").toLocaleLowerCase().includes(query) ||
+        (device.appVersion ?? "").toLocaleLowerCase().includes(query);
+      return (
+        matchesSearch &&
+        (statusFilter === "ALL" || device.status === statusFilter)
+      );
+    });
+  }, [devices, search, statusFilter]);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -202,127 +224,182 @@ export default function KiosksPage() {
           </PageSection>
         ) : null}
         <PageSection>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="grid min-w-64 flex-1 gap-2 text-sm font-medium sm:min-w-80">
+                Search kiosks
+                <span className="relative">
+                  <SearchIcon
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    aria-label="Search kiosks"
+                    className="pl-9"
+                    placeholder="Name, platform or version"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </span>
+              </label>
+              <label className="grid w-44 gap-2 text-sm font-medium">
+                Status
+                <SelectMenu
+                  ariaLabel="Kiosk status"
+                  value={statusFilter}
+                  options={[
+                    { value: "ALL", label: "All statuses" },
+                    { value: "ACTIVE", label: "Active" },
+                    { value: "INACTIVE", label: "Inactive" },
+                    { value: "REVOKED", label: "Unpaired" },
+                  ]}
+                  onChange={setStatusFilter}
+                />
+              </label>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {visibleDevices.length} of {devices.length} kiosk
+              {devices.length === 1 ? "" : "s"}
+            </p>
+          </div>
+        </PageSection>
+        <PageSection>
           {!loading && error && devices.length === 0 ? (
             <ErrorState
               title="Kiosks unavailable"
               description="Use Refresh to try loading this Store’s kiosks again."
             />
           ) : (
-            <Table aria-label="Store kiosks">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Device</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Device platform</TableHead>
-                  <TableHead>Last seen</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
+            <div className="overflow-x-auto rounded-lg border bg-card">
+              <Table aria-label="Store kiosks" className="min-w-[760px]">
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={5}>Loading kiosks…</TableCell>
+                    <TableHead>Device</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Device platform</TableHead>
+                    <TableHead>Last seen</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ) : devices.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>No kiosks paired yet.</TableCell>
-                  </TableRow>
-                ) : (
-                  devices.map((device) => (
-                    <TableRow key={device.id}>
-                      <TableCell>{device.displayName}</TableCell>
-                      <TableCell>
-                        <StatusBadge status={device.status} />
-                      </TableCell>
-                      <TableCell>
-                        {device.platform ?? "Unknown"}
-                        {device.appVersion ? ` / ${device.appVersion}` : ""}
-                      </TableCell>
-                      <TableCell>
-                        {device.lastSeenAt ? (
-                          <RegionalDateTime value={device.lastSeenAt} />
-                        ) : (
-                          "Never"
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-2">
-                          {can("kiosks.configure") ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={loading || busy}
-                              render={
-                                <Link href={`/app/kiosks/${device.id}/edit`} />
-                              }
-                            >
-                              Configure
-                            </Button>
-                          ) : null}
-                          {device.status === "REVOKED" && can("kiosks.pair") ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => openPair(device)}
-                            >
-                              Pair again
-                            </Button>
-                          ) : null}
-                          {device.status !== "REVOKED" &&
-                          can("kiosks.update") ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() =>
-                                void change(
-                                  device,
-                                  device.status === "ACTIVE"
-                                    ? "deactivate"
-                                    : "activate",
-                                )
-                              }
-                            >
-                              {device.status === "ACTIVE"
-                                ? "Deactivate"
-                                : "Activate"}
-                            </Button>
-                          ) : null}
-                          {device.status !== "REVOKED" &&
-                          can("kiosks.revoke") ? (
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => {
-                                setActionError("");
-                                setConfirmation({ device, action: "revoke" });
-                              }}
-                            >
-                              Unpair
-                            </Button>
-                          ) : null}
-                          {can("kiosks.revoke") ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => {
-                                setActionError("");
-                                setConfirmation({ device, action: "delete" });
-                              }}
-                            >
-                              Remove
-                            </Button>
-                          ) : null}
-                        </div>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={5}>Loading kiosks…</TableCell>
+                    </TableRow>
+                  ) : devices.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5}>No kiosks paired yet.</TableCell>
+                    </TableRow>
+                  ) : visibleDevices.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5}>
+                        No kiosks match these filters.
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    visibleDevices.map((device) => (
+                      <TableRow key={device.id}>
+                        <TableCell>
+                          <span className="font-medium">
+                            {device.displayName}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={device.status} />
+                        </TableCell>
+                        <TableCell>
+                          {device.platform ?? "Unknown"}
+                          {device.appVersion ? ` / ${device.appVersion}` : ""}
+                        </TableCell>
+                        <TableCell>
+                          {device.lastSeenAt ? (
+                            <RegionalDateTime value={device.lastSeenAt} />
+                          ) : (
+                            "Never"
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-2">
+                            {can("kiosks.configure") ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={loading || busy}
+                                render={
+                                  <Link
+                                    href={`/app/kiosks/${device.id}/edit`}
+                                  />
+                                }
+                              >
+                                Configure
+                              </Button>
+                            ) : null}
+                            {device.status === "REVOKED" &&
+                            can("kiosks.pair") ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => openPair(device)}
+                              >
+                                Pair again
+                              </Button>
+                            ) : null}
+                            {device.status !== "REVOKED" &&
+                            can("kiosks.update") ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() =>
+                                  void change(
+                                    device,
+                                    device.status === "ACTIVE"
+                                      ? "deactivate"
+                                      : "activate",
+                                  )
+                                }
+                              >
+                                {device.status === "ACTIVE"
+                                  ? "Deactivate"
+                                  : "Activate"}
+                              </Button>
+                            ) : null}
+                            {device.status !== "REVOKED" &&
+                            can("kiosks.revoke") ? (
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => {
+                                  setActionError("");
+                                  setConfirmation({ device, action: "revoke" });
+                                }}
+                              >
+                                Unpair
+                              </Button>
+                            ) : null}
+                            {can("kiosks.revoke") ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => {
+                                  setActionError("");
+                                  setConfirmation({ device, action: "delete" });
+                                }}
+                              >
+                                Remove
+                              </Button>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </PageSection>
         <Dialog

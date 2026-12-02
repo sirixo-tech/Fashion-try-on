@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF8F2">
+  <meta name="description" content="Explore garments with AI-powered Virtual Try-On from SelfX across retail kiosks, mobile and online stores.">
+  <title>SelfX — AI-Powered Virtual Try-On</title>
+  <style>
+    @font-face {
+      font-family: "Inter";
+      src: url("/fonts/InterVariable.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Manrope";
+      src: url("/fonts/Manrope%5Bwght%5D.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 200 800;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      --paper: #FFF8F2;
+      --forest: #FF7119;
+      --mint: #FFE2CF;
+      --ink: #211A17;
+      --muted: #655D58;
+      --desktop-gutter: clamp(28px, 4vw, 72px);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--paper);
+    }
+
+    body {
+      color: var(--ink);
+      font-family: "Inter", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, a { font: inherit; }
+
+    .desktop-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 100svh;
+      overflow: visible;
+      background: var(--paper);
+    }
+
+    .desktop-stage {
+      position: relative;
+      width: 100%;
+      height: calc(100svh - 90px);
+      min-height: 560px;
+      overflow: hidden;
+      background: var(--paper);
+      isolation: isolate;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 90px;
+      z-index: 20;
+      background: #FFF0E7;
+      border-bottom: 1px solid rgba(255, 113, 25, .14);
+    }
+
+    .brand {
+      position: absolute;
+      left: var(--desktop-gutter);
+      top: clamp(22px, 3.3vh, 36px);
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .brand-logo {
+      display: block;
+      width: clamp(110px, 8vw, 132px);
+      height: auto;
+    }
+
+    .nav-links {
+      position: absolute;
+      top: clamp(25px, 3.6vh, 39px);
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: clamp(22px, 2.15vw, 36px);
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .nav-links a {
+      color: #232923;
+      font-size: 16.4px;
+      font-weight: 400;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .nav-links a:hover { color: var(--forest); }
+
+    .account-actions {
+      position: absolute;
+      top: clamp(18px, 2.7vh, 29px);
+      right: var(--desktop-gutter);
+      display: flex;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 999px;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .login-pill {
+      width: 92px;
+      height: 40px;
+      color: #fff;
+      background: var(--forest);
+      border: 0;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .hero-copy {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .trust-badge {
+      position: absolute;
+      top: clamp(86px, 10.6vh, 115px);
+      left: 50%;
+      width: 330px;
+      height: 37px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--mint);
+      color: var(--forest);
+      font-size: 16.6px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .headline {
+      position: absolute;
+      top: clamp(138px, 16.3vh, 176px);
+      left: 0;
+      width: 100%;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Manrope", "Inter", sans-serif;
+      font-size: clamp(60px, 8.15vh, 88px);
+      font-weight: 700;
+      line-height: 1.045;
+      letter-spacing: -0.035em;
+    }
+
+    .headline-line { display: block; }
+    .headline-line + .headline-line { letter-spacing: -0.022em; }
+
+    .carousel-window {
+      position: absolute;
+      left: 0;
+      top: clamp(250px, 31vh, 335px);
+      width: 100%;
+      height: min(50vh, calc(100svh - 90px - 84px - clamp(250px, 31vh, 335px)));
+      overflow: hidden;
+      z-index: 5;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .carousel-window.is-dragging { cursor: grabbing; }
+
+    .card-layer { position: absolute; inset: 0; pointer-events: none; }
+
+    .video-card {
+      position: absolute;
+      overflow: hidden;
+      pointer-events: auto;
+      background: #f2ded0;
+      clip-path: path("M 0 0 L 0 0 Z");
+      will-change: left, top, width, height, clip-path;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .card-image {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+
+    .doodles {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .doodle-stroke {
+      fill: none;
+      stroke: var(--forest);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hand-note {
+      position: absolute;
+      z-index: 9;
+      color: var(--forest);
+      font-family: "Segoe Print", "Bradley Hand", cursive;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .be-seen {
+      top: clamp(240px, 28.7vh, 310px);
+      right: clamp(34px, 5vw, 96px);
+      width: 170px;
+      font-size: clamp(24px, 2.87vh, 31px);
+      line-height: .97;
+      text-align: center;
+      transform: rotate(16deg);
+    }
+
+    .be-seen span { display: block; }
+
+    .zero-cost {
+      right: calc(50% + 92px);
+      bottom: clamp(24px, 4vh, 43px);
+      width: 125px;
+      font-size: clamp(24px, 2.78vh, 30px);
+      line-height: 1.13;
+      text-align: center;
+      transform: rotate(24deg);
+    }
+
+    .cta-ring {
+      position: absolute;
+      z-index: 11;
+      right: calc(50% - 95px);
+      bottom: clamp(8px, 1.1vh, 12px);
+      width: 190px;
+      height: 74px;
+      display: grid;
+      place-items: center;
+      border: 1.5px dashed rgba(255, 113, 25, .62);
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(.86);
+    }
+
+    .make-reel {
+      width: 172px;
+      height: 58px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .make-reel:hover { background: #e6600f; transform: translateY(-1px); }
+
+    .entrance { opacity: 0; }
+
+    .mobile-page { display: none; }
+
+    @media (max-width: 820px) {
+      html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+      .desktop-viewport { display: none; }
+      .mobile-page {
+        display: flex;
+        position: relative;
+        min-height: 100svh;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+        padding: max(15px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+        background: var(--paper);
+      }
+
+      .mobile-top {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: 44px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 -20px;
+        padding: 0 20px;
+        background: #FFF0E7;
+        border-bottom: 1px solid rgba(255, 113, 25, .14);
+      }
+
+      .mobile-brand { position: static; }
+      .mobile-brand .brand-logo { width: 104px; }
+      .mobile-login { width: 91px; height: 38px; font-size: 13px; }
+
+      .mobile-copy { text-align: center; margin-top: 19px; }
+      .mobile-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        max-width: 100%;
+        padding: 0 15px;
+        border-radius: 999px;
+        background: var(--mint);
+        color: var(--forest);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: -.02em;
+      }
+
+      .mobile-headline {
+        max-width: 620px;
+        margin: 17px auto 0;
+        color: var(--ink);
+        font-family: "Manrope", "Inter", sans-serif;
+        font-size: clamp(38px, 10.2vw, 56px);
+        font-weight: 700;
+        line-height: .99;
+        letter-spacing: -.04em;
+      }
+
+      .mobile-headline span { display: block; }
+      .mobile-carousel {
+        position: relative;
+        flex: none;
+        width: calc(100% + 40px);
+        height: 270px;
+        margin: 8px -20px 0;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .mobile-carousel.is-dragging { cursor: grabbing; }
+      .mobile-carousel .card-layer { pointer-events: none; }
+      .mobile-carousel .video-card { pointer-events: auto; }
+
+      .mobile-bottom {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 82px;
+        margin-top: 3px;
+      }
+
+      .mobile-cta {
+        width: 172px;
+        height: 58px;
+        border: 1.5px dashed rgba(255, 113, 25, .62);
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+      }
+
+      .mobile-cta .make-reel { width: 156px; height: 48px; font-size: 15px; }
+      .mobile-zero {
+        position: absolute;
+        left: max(4px, calc(50% - 190px));
+        top: 18px;
+        width: 100px;
+        color: var(--forest);
+        font-family: "Segoe Print", "Bradley Hand", cursive;
+        font-size: 21px;
+        line-height: 1;
+        font-weight: 600;
+        text-align: center;
+        transform: rotate(-14deg);
+      }
+
+      .mobile-zero-arrow {
+        position: absolute;
+        left: calc(50% - 110px);
+        top: 10px;
+        width: 47px;
+        height: 35px;
+        overflow: visible;
+        pointer-events: none;
+      }
+
+      .mobile-zero-arrow path {
+        fill: none;
+        stroke: var(--forest);
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+      .make-reel { transition: none !important; }
+    }
+
+    @media (min-width: 821px) and (min-height: 721px) and (max-height: 800px) {
+      .carousel-window {
+        top: clamp(220px, 28vh, 224px);
+        height: min(46vh, calc(100svh - 90px - 84px - clamp(220px, 28vh, 224px)));
+      }
+      .cta-ring { bottom: 8px; }
+    }
+
+    @media (min-width: 821px) and (max-height: 720px) {
+      .trust-badge { top: 72px; }
+      .headline { top: 118px; font-size: 56px; }
+      .carousel-window { top: 160px; height: min(42vh, calc(100svh - 90px - 84px - 160px)); }
+      .be-seen { top: 210px; }
+      .cta-ring { bottom: 8px; }
+      .zero-cost { bottom: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="desktop-viewport" aria-label="SelfX AI-powered Virtual Try-On">
+    <header class="topbar entrance" id="desktop-nav">
+      <a class="brand" href="/" aria-label="SelfX home">
+        <img class="brand-logo" src="/brand/selfx-logo.png" alt="SelfX">
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#try-on">Virtual Try-On</a><a href="/login?next=%2Fapp%2Fkiosks">Kiosks</a><a href="/login?next=%2Fapp%2Fintegrations%2Fshopify">Shopify</a><a href="/login?next=%2Fapp%2Fintegrations%2Fwoocommerce">WooCommerce</a><a href="/support">Support</a>
+      </nav>
+      <div class="account-actions">
+        <a class="pill login-pill" href="/login">Log in</a>
+      </div>
+    </header>
+
+    <section class="desktop-stage" id="desktop-stage">
+      <div class="hero-copy">
+        <div class="trust-badge entrance" id="desktop-badge">Virtual Try-On for stores &amp; shoppers</div>
+        <h1 class="headline" aria-label="Try the look before you decide to buy">
+          <span class="headline-line entrance" id="headline-line-1">Try the look</span>
+          <span class="headline-line entrance" id="headline-line-2">before you decide to buy</span>
+        </h1>
+      </div>
+
+      <div class="carousel-window" id="try-on" aria-label="Explore SelfX Virtual Try-On experiences">
+        <div class="card-layer" aria-live="off"></div>
+      </div>
+
+      <svg class="doodles" id="desktop-doodles" viewBox="0 0 1440 1080" preserveAspectRatio="none" aria-hidden="true">
+        <path class="doodle-stroke draw-path" d="M276 377 L264 401 M295 377 L283 401"/>
+        <path class="doodle-stroke draw-path" d="M1280 400 C1294 425 1287 447 1263 461 C1239 475 1211 482 1191 499 C1180 508 1171 521 1164 535"/>
+        <path class="doodle-stroke draw-path" d="M1163 535 L1165 523 M1163 535 L1176 531"/>
+        <path class="doodle-stroke draw-path" d="M624 971 C632 964 636 955 642 946 M642 946 L631 950 M642 946 L639 956"/>
+      </svg>
+      <div class="hand-note be-seen" id="be-seen-note"><span>One look</span><span>every channel</span></div>
+      <div class="hand-note zero-cost" id="zero-cost-note">Start here</div>
+
+      <div class="cta-ring" id="desktop-cta">
+        <a class="make-reel" href="/signup">Get started</a>
+      </div>
+    </section>
+  </main>
+
+  <main class="mobile-page" aria-label="SelfX AI-powered Virtual Try-On">
+    <header class="mobile-top">
+      <a class="brand mobile-brand" href="/" aria-label="SelfX home">
+        <img class="brand-logo" src="/brand/selfx-logo.png" alt="SelfX">
+      </a>
+      <a class="pill login-pill mobile-login" href="/login">Log in</a>
+    </header>
+
+    <section class="mobile-copy">
+      <div class="mobile-badge">Virtual Try-On for stores &amp; shoppers</div>
+      <h1 class="mobile-headline"><span>Try the look</span><span>before you decide</span><span>to buy</span></h1>
+    </section>
+
+    <div class="mobile-carousel" id="mobile-carousel" aria-label="Explore SelfX Virtual Try-On experiences">
+      <div class="card-layer" aria-live="off"></div>
+    </div>
+
+    <div class="mobile-bottom">
+      <span class="mobile-zero">Start here</span>
+      <svg class="mobile-zero-arrow" viewBox="0 0 47 35" aria-hidden="true"><path d="M2 5 C19 7 22 14 34 21 M34 21 L25 20 M34 21 L31 12"/></svg>
+      <div class="mobile-cta"><a class="make-reel" href="/signup">Get started</a></div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CARD_MEDIA = [
+        { src: '/landing/media/premium-kiosk-tryon.webp', alt: 'Shopper exploring a tailored look with a virtual fitting mirror' },
+        { src: '/landing/media/premium-tailored-look.webp', alt: 'Man wearing a premium neutral tailored outfit' },
+        { src: '/landing/media/premium-mobile-tryon.webp', alt: 'Shopper previewing an outfit through Virtual Try-On on a phone' },
+        { src: '/landing/media/premium-cobalt-look.webp', alt: 'Woman wearing a sculptural cobalt fashion look' },
+        { src: '/landing/media/premium-stylist-consultation.webp', alt: 'Fashion stylist helping a shopper compare tailored garments' },
+        { src: '/landing/media/premium-digital-catalog.webp', alt: 'Shopper browsing a curated fashion catalog on a tablet' },
+        { src: '/landing/media/premium-curated-wardrobe.webp', alt: 'Curated premium garments in a warm wardrobe studio' },
+        { src: '/landing/media/premium-menswear-mirror.webp', alt: 'Shopper comparing a navy jacket in a virtual fitting mirror' },
+        { src: '/landing/media/premium-social-shopping.webp', alt: 'Friends exploring a fashion look through Virtual Try-On' },
+        { src: '/landing/media/premium-outfit-flatlay.webp', alt: 'Premium tailored outfit arranged for fashion discovery' }
+      ];
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const longClock = document.documentElement.animate(
+        [{ opacity: 1 }, { opacity: 1 }],
+        { duration: 1e9, iterations: 1, fill: 'both' }
+      );
+
+      let activeWindow;
+      let activeCards = [];
+      let mode = null;
+      let lastClockTime = Number(longClock.currentTime) || 0;
+      let scrollOffset = 0;
+      let coastVelocity = 0;
+      let dragging = false;
+      let lastPointerX = 0;
+      let lastPointerTime = 0;
+      let dragVelocity = 0;
+      let isMobile = false;
+      let stageScale = 1;
+      let unitPx = 1;
+
+      function makeCard(tileIndex) {
+        const media = CARD_MEDIA[tileIndex];
+        const card = document.createElement('article');
+        card.className = 'video-card';
+        card.dataset.tile = String(tileIndex);
+        card.setAttribute('role', 'img');
+        card.setAttribute('aria-label', media.alt);
+
+        const image = document.createElement('img');
+        image.className = 'card-image';
+        image.src = media.src;
+        image.alt = '';
+        image.draggable = false;
+        image.decoding = 'async';
+        image.setAttribute('aria-hidden', 'true');
+        card.appendChild(image);
+        return card;
+      }
+
+      function roundedQuadPath(width, height, topLeft, topRight, bottomRight, bottomLeft, radius) {
+        const corners = [
+          { x: 0, y: topLeft },
+          { x: width, y: topRight },
+          { x: width, y: height - bottomRight },
+          { x: 0, y: height - bottomLeft }
+        ];
+        const near = (point, other) => {
+          const dx = other.x - point.x;
+          const dy = other.y - point.y;
+          const length = Math.hypot(dx, dy) || 1;
+          const r = Math.min(radius, length * .45);
+          return { x: point.x + dx * r / length, y: point.y + dy * r / length };
+        };
+        const start = near(corners[0], corners[3]);
+        let path = `M ${start.x.toFixed(2)} ${start.y.toFixed(2)}`;
+        for (let i = 1; i <= 4; i += 1) {
+          const index = i % 4;
+          const point = corners[index];
+          const incoming = near(point, corners[(index + 3) % 4]);
+          const outgoing = near(point, corners[(index + 1) % 4]);
+          path += ` L ${incoming.x.toFixed(2)} ${incoming.y.toFixed(2)} Q ${point.x.toFixed(2)} ${point.y.toFixed(2)} ${outgoing.x.toFixed(2)} ${outgoing.y.toFixed(2)}`;
+        }
+        return `${path} Z`;
+      }
+
+      function updateScaleAndMode() {
+        const nextMobile = window.matchMedia('(max-width: 820px)').matches;
+        if (nextMobile !== isMobile || !mode) {
+          isMobile = nextMobile;
+          mode = isMobile ? 'mobile' : 'desktop';
+          activeWindow = document.getElementById(isMobile ? 'mobile-carousel' : 'try-on');
+          activeWindow.querySelector('.card-layer').replaceChildren();
+          activeCards = Array.from({ length: CARD_MEDIA.length }, (_, tile) => makeCard(tile));
+          const layer = activeWindow.querySelector('.card-layer');
+          activeCards.forEach(card => layer.appendChild(card));
+          bindDrag(activeWindow);
+        }
+
+        if (isMobile) {
+          stageScale = 1;
+          unitPx = Math.max(0.25, window.innerWidth / 640);
+        } else {
+          unitPx = Math.min(1, Math.max(0.66, window.innerHeight / 1080));
+          stageScale = Math.max(unitPx, window.innerWidth / 2140);
+        }
+        layoutCards();
+      }
+
+      function positiveModulo(value, divisor) {
+        return ((value % divisor) + divisor) % divisor;
+      }
+
+      function layoutCards() {
+        if (!activeWindow || activeCards.length === 0) return;
+        const widthPx = activeWindow.clientWidth;
+        const heightPx = activeWindow.clientHeight;
+        const centerX = widthPx / 2;
+        const compactDesktop = !isMobile && window.innerHeight <= 800;
+        const shortDesktop = compactDesktop && window.innerHeight <= 720;
+        const centerY = heightPx * .64;
+        const normalizer = Math.max(1, widthPx / 2 - 14 * unitPx);
+        const horizontalUnit = isMobile ? unitPx : stageScale;
+        const pitch = isMobile ? 300 : 350;
+        const period = CARD_MEDIA.length * pitch;
+        const phase = positiveModulo(scrollOffset, period);
+
+        activeCards.forEach(card => {
+          const tile = Number(card.dataset.tile);
+          const raw = tile * pitch - phase;
+          const t = positiveModulo(raw + period / 2, period) - period / 2;
+          const pushed = centerX + t * horizontalUnit * (1 + .115 * Math.pow((t * horizontalUnit) / normalizer, 2));
+          const d = Math.abs(pushed - centerX) / normalizer;
+          const width = (isMobile ? 270 : 320) * unitPx + 40 * d * d * unitPx;
+          const leftX = pushed - width / 2;
+          const rightX = pushed + width / 2;
+          const qLeft = Math.abs(leftX - centerX) / normalizer;
+          const qRight = Math.abs(rightX - centerX) / normalizer;
+          const baseHeight = isMobile ? 320 : shortDesktop ? 290 : compactDesktop ? 340 : 360;
+          const edgeHeight = isMobile ? 390 : shortDesktop ? 330 : compactDesktop ? 390 : 440;
+          const heightLeft = (baseHeight + (edgeHeight - baseHeight) * Math.pow(qLeft, 2.6)) * unitPx;
+          const heightRight = (baseHeight + (edgeHeight - baseHeight) * Math.pow(qRight, 2.6)) * unitPx;
+          const boxHeight = Math.max(heightLeft, heightRight);
+          const center = centerY - (isMobile ? 65 : shortDesktop ? 70 : compactDesktop ? 100 : 110) * d * d * unitPx;
+          const top = center - boxHeight / 2;
+          const radius = 15 * unitPx;
+          const localTopLeft = (boxHeight - heightLeft) / 2;
+          const localTopRight = (boxHeight - heightRight) / 2;
+          const localBottomLeft = (boxHeight - heightLeft) / 2;
+          const localBottomRight = (boxHeight - heightRight) / 2;
+
+          card.style.width = `${width}px`;
+          card.style.height = `${boxHeight}px`;
+          card.style.left = `${pushed - width / 2}px`;
+          card.style.top = `${top}px`;
+          card.style.transform = `rotate(${Math.sign(pushed - centerX) * 6 * Math.pow(d, 1.35)}deg)`;
+          card.style.zIndex = String(1000 - Math.round(Math.abs(pushed - centerX)));
+          card.style.clipPath = `path("${roundedQuadPath(width, boxHeight, localTopLeft, localTopRight, localBottomRight, localBottomLeft, radius)}")`;
+
+          card.style.visibility = (pushed + width / 2 < -5 || pushed - width / 2 > widthPx + 5 || top + boxHeight < -10 || top > heightPx + 10) ? 'hidden' : 'visible';
+        });
+      }
+
+      function bindDrag(element) {
+        element.addEventListener('pointerdown', event => {
+          if (event.button !== undefined && event.button !== 0) return;
+          dragging = true;
+          coastVelocity = 0;
+          lastPointerX = event.clientX;
+          lastPointerTime = Number(longClock.currentTime) || performance.now();
+          dragVelocity = 0;
+          element.classList.add('is-dragging');
+          element.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        });
+
+        element.addEventListener('pointermove', event => {
+          if (!dragging) return;
+          const now = Number(longClock.currentTime) || performance.now();
+          const dx = event.clientX - lastPointerX;
+          const dt = Math.max(1, now - lastPointerTime) / 1000;
+          const actualScale = isMobile ? unitPx : stageScale;
+          scrollOffset -= dx / actualScale;
+          const pointerVelocity = -dx / actualScale / dt;
+          dragVelocity = dragVelocity * .65 + pointerVelocity * .35;
+          lastPointerX = event.clientX;
+          lastPointerTime = now;
+          layoutCards();
+          event.preventDefault();
+        });
+
+        const release = event => {
+          if (!dragging) return;
+          dragging = false;
+          coastVelocity = dragVelocity;
+          element.classList.remove('is-dragging');
+          if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+        };
+        element.addEventListener('pointerup', release);
+        element.addEventListener('pointercancel', release);
+        element.addEventListener('lostpointercapture', () => {
+          dragging = false;
+          element.classList.remove('is-dragging');
+        });
+      }
+
+      function drawInPath(path) {
+        const length = path.getTotalLength();
+        path.style.strokeDasharray = String(length);
+        path.style.strokeDashoffset = String(length);
+        path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], {
+          duration: 820,
+          delay: 1500,
+          easing: 'cubic-bezier(.65,0,.25,1)',
+          fill: 'forwards'
+        });
+      }
+
+      function runEntrance() {
+        if (prefersReducedMotion.matches) {
+          document.querySelectorAll('.entrance').forEach(el => { el.style.opacity = '1'; });
+          document.querySelectorAll('.hand-note').forEach(el => { el.style.opacity = '1'; });
+          const cta = document.querySelector('#desktop-cta');
+          cta.style.opacity = '1';
+          cta.style.transform = 'scale(1)';
+          return;
+        }
+        const play = (selector, keyframes, timing) => {
+          const element = document.querySelector(selector);
+          if (!element) return;
+          const animation = element.animate(keyframes, { fill: 'forwards', easing: 'cubic-bezier(.2,.75,.25,1)', ...timing });
+          animation.onfinish = () => { element.style.opacity = '1'; };
+        };
+
+        play('#desktop-nav', [{ opacity: 0, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 620, delay: 80 });
+        play('#desktop-badge', [{ opacity: 0, transform: 'translateX(-50%) scale(.78)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], { duration: 520, delay: 180, easing: 'cubic-bezier(.17,.89,.32,1.35)' });
+        play('#headline-line-1', [{ opacity: 0, filter: 'blur(12px)', transform: 'translateY(24px)' }, { opacity: 1, filter: 'blur(0)', transform: 'translateY(0)' }], { duration: 720, delay: 340 });
+        play('#headline-line-2', [{ opacity: 0, filter: 'blur(12px)', transform: 'translateY(24px)' }, { opacity: 1, filter: 'blur(0)', transform: 'translateY(0)' }], { duration: 720, delay: 480 });
+        play('#try-on', [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 780, delay: 700 });
+        play('#desktop-cta', [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 1100, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
+        ['#be-seen-note', '#zero-cost-note'].forEach((selector, index) => {
+          const element = document.querySelector(selector);
+          element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: 1480 + index * 160, fill: 'forwards', easing: 'ease-out' });
+        });
+        document.querySelectorAll('.draw-path').forEach(drawInPath);
+      }
+
+      function frame() {
+        const now = Number(longClock.currentTime) || performance.now();
+        const dt = Math.min(.1, Math.max(0, now - lastClockTime) / 1000);
+        lastClockTime = now;
+        if (!dragging) {
+          const autoSpeed = prefersReducedMotion.matches ? 0 : 42;
+          scrollOffset += (autoSpeed + coastVelocity) * dt;
+          coastVelocity *= Math.pow(.95, dt);
+          if (Math.abs(coastVelocity) < .05) coastVelocity = 0;
+        }
+        layoutCards();
+        requestAnimationFrame(frame);
+      }
+
+      function onMotionPreferenceChange(event) {
+        if (event.matches) {
+          document.querySelectorAll('.entrance').forEach(el => { el.style.opacity = '1'; });
+          document.querySelectorAll('.hand-note').forEach(el => { el.style.opacity = '1'; });
+          const cta = document.querySelector('#desktop-cta');
+          cta.style.opacity = '1';
+          cta.style.transform = 'scale(1)';
+        } else {
+          mode = null;
+          updateScaleAndMode();
+        }
+      }
+
+      if (prefersReducedMotion.addEventListener) prefersReducedMotion.addEventListener('change', onMotionPreferenceChange);
+      else prefersReducedMotion.addListener(onMotionPreferenceChange);
+      window.addEventListener('resize', updateScaleAndMode, { passive: true });
+      updateScaleAndMode();
+      runEntrance();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
