@@ -21,6 +21,7 @@ export function mapShopifyProduct(
     status: mapStatus(product.status),
     shopifyCategoryId: product.category?.id ?? null,
     shopifyCategoryName: product.category?.fullName ?? null,
+    sourceCategoryNames: product.category ? [product.category.fullName] : [],
     suggestedJewelleryType: jewelleryTypeFromShopifyCategory(product.category),
     productUrl: product.onlineStoreUrl,
     featuredImageUrl,

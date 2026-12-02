@@ -67,6 +67,15 @@ export { Input } from "./components/input";
 export { SecretInput } from "./components/secret-input";
 export { Label } from "./components/label";
 export { Progress } from "./components/progress";
+export {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "./components/pagination";
 export { Separator } from "./components/separator";
 export { SelectMenu } from "./components/select-menu";
 export type { SelectMenuOption } from "./components/select-menu";

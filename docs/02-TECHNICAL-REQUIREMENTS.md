@@ -2946,7 +2946,12 @@ Protected route coverage:
     assets and Shopify identifiers from retained usage records. The independent
     SelfX Store, owner memberships, plan, kiosks and aggregate billing/usage
     history remain; only minimal redaction audit evidence is retained.
-    Products require explicit VTO eligibility/configuration before Try-On is exposed.
+    Active imported products with an image default to Try-On enabled so merchants
+    do not need to enable every import manually. Sync must preserve an existing
+    Store eligibility choice. Imported source category names are retained for
+    customer-safe checks; clearly non-clothing categories return a friendly
+    message asking the customer/store to confirm the item is a garment before
+    Try-On. Products still require a usable image and supported SelfX product type.
     SelfX adds the Try-On experience.
     Shopify retains:
     Add to Cart

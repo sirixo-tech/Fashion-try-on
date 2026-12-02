@@ -19,6 +19,7 @@ export type SelfxCatalogProduct = {
   vtoEnabled?: boolean;
   shopifyCategoryId?: string | null;
   shopifyCategoryName?: string | null;
+  sourceCategoryNames?: string[];
   suggestedJewelleryType?: "RING" | "EARRING" | "NECKLACE" | "BRACELET" | null;
   productUrl: string | null;
   featuredImageUrl: string | null;

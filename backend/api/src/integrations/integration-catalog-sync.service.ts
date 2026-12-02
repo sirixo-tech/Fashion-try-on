@@ -564,7 +564,7 @@ async function syncProduct(
         categoryId,
         ...sourceFields,
         audience: "UNISEX",
-        vtoEnabled: input.vtoEnabled ?? false,
+        vtoEnabled: input.vtoEnabled ?? input.status === "ACTIVE",
         sortOrder: 0,
         garmentIntent: "AUTO",
         garmentCategory: "AUTO",
@@ -885,6 +885,9 @@ function rootMappingFields(
             shopifyCategoryId: input.shopifyCategoryId ?? null,
             shopifyCategoryName: input.shopifyCategoryName ?? null,
           }
+        : {}),
+      ...(input.sourceCategoryNames !== undefined
+        ? { sourceCategoryNames: input.sourceCategoryNames.slice(0, 20) }
         : {}),
       ...(classificationSource ? { classificationSource } : {}),
     } satisfies Prisma.InputJsonObject,

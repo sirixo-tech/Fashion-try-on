@@ -485,7 +485,7 @@ Woo product-page button supports automatic classic placement and an explicit blo
 
 ### WOO-1 — Website catalog to Store/kiosk sync (2026-10-22)
 
-WooCommerce settings offer an authorized Platform Store selector, plugin download/setup, one-time catalog-token creation and confirmed revocation; integration viewers see no credential mutation controls. Never persist the one-time secret in browser storage. Use WooCommerce labels/instructions rather than Shopify copy. WordPress uses native admin UI with blank saved-token input, verified Store identity, explicit Store-change confirmation, progress/counts/timestamps, Sync now/retry and local disconnect. New imports need explicit Try-On enablement. No customer-facing website Try-On button is claimed in WOO-1.
+WooCommerce settings offer an authorized Platform Store selector, plugin download/setup, one-time catalog-token creation and confirmed revocation; integration viewers see no credential mutation controls. Never persist the one-time secret in browser storage. Use WooCommerce labels/instructions rather than Shopify copy. WordPress uses native admin UI with blank saved-token input, verified Store identity, explicit Store-change confirmation, progress/counts/timestamps, Sync now/retry and local disconnect. Active imports with an image default to Try-On enabled; later syncs preserve the Store's eligibility choice. Imported products carry source category names so a clearly non-clothing item gets a friendly check-the-category message when Try-On is requested. No customer-facing website Try-On button is claimed in WOO-1.
 
 
 ### MAIL-2 — Automatic templates and controlled outgoing mail (2026-10-22)

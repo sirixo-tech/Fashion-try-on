@@ -32,6 +32,14 @@ final class SelfX_WC_Product {
         }
         $image = self::image((int) $product->get_image_id('edit'));
         if (!$image) { foreach ($product->get_gallery_image_ids('edit') as $image_id) { $image = self::image((int) $image_id); if ($image) { break; } } }
+        $category_names = array();
+        $product_categories = wp_get_post_terms($product->get_id(), 'product_cat', array('fields' => 'names'));
+        if (is_array($product_categories)) {
+            foreach ($product_categories as $category_name) {
+                $category_name = self::text($category_name, 180);
+                if ($category_name !== '') { $category_names[] = $category_name; }
+            }
+        }
         $url = $product->get_permalink();
         if (strlen($url) > 2048) { throw new SelfX_WC_Error('PRODUCT_URL_TOO_LONG'); }
         self::public_url($url); if ($image) { self::public_url($image); }
@@ -39,6 +47,7 @@ final class SelfX_WC_Product {
             'handle' => self::text($product->get_slug('edit'), 220), 'description' => self::text($product->get_description('edit'), 5000),
             'status' => ($product->is_type('simple') || $product->is_type('variable')) && $product->get_status('edit') === 'publish'
                 && !get_post_field('post_password', $product->get_id()) && $product->get_catalog_visibility('edit') !== 'hidden' ? 'ACTIVE' : 'DRAFT',
-            'sourceUpdatedAt' => self::timestamp($source), 'productUrl' => $url, 'featuredImageUrl' => $image);
+            'sourceUpdatedAt' => self::timestamp($source), 'productUrl' => $url, 'featuredImageUrl' => $image,
+            'sourceCategoryNames' => array_values(array_unique($category_names)));
     }
 }

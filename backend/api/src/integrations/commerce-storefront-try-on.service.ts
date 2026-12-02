@@ -29,6 +29,7 @@ import {
 } from "@selfx/shared";
 
 import { ApiErrorException } from "../common/api-error.exception.js";
+import { assertImportedProductCategory } from "../catalog/imported-product-category.js";
 import { publicTryOnErrorMessage } from "../common/public-try-on-errors.js";
 import type { StorefrontLimitsDto } from "./dto/commerce-storefront.dto.js";
 import {
@@ -141,6 +142,7 @@ type ShopifyProductContext = {
     externalProductId: string;
     externalHandle: string | null;
     externalSku: string | null;
+    metadata: Prisma.JsonValue;
   };
   product: ShopifyProductRecord;
 };
@@ -172,6 +174,7 @@ type ActiveMapping = {
   externalProductId: string;
   externalHandle: string | null;
   externalSku: string | null;
+  metadata: Prisma.JsonValue;
 };
 
 type StorefrontLimitPeriod = "DAY" | "WEEK" | "MONTH";
@@ -237,10 +240,12 @@ export class CommerceStorefrontTryOnService {
         externalProductId: true,
         externalHandle: true,
         externalSku: true,
+        metadata: true,
         product: { select: productSelect },
       },
     });
     if (!mapping) throw productUnavailable();
+    assertImportedProductCategory(mapping.metadata);
     assertProductEligible(mapping.product);
     if (
       !storefrontReturnUrl(
@@ -1228,6 +1233,7 @@ export class CommerceStorefrontTryOnService {
       });
       throw productUnavailable();
     }
+    assertImportedProductCategory(mapping.metadata);
     assertProductEligible(mapping.product);
     if (
       !shopifyTryOnModeAllowsProduct(
@@ -1378,6 +1384,7 @@ export class CommerceStorefrontTryOnService {
     ) {
       throw productUnavailable();
     }
+    assertImportedProductCategory(mapping.metadata);
     return mapping;
   }
 

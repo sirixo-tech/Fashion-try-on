@@ -139,6 +139,14 @@ export class IntegrationCatalogProductInputDto {
   @MaxLength(500)
   shopifyCategoryName?: string | null;
 
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(180, { each: true })
+  sourceCategoryNames?: string[];
+
   @ApiPropertyOptional({
     enum: ["RING", "EARRING", "NECKLACE", "BRACELET"],
     nullable: true,

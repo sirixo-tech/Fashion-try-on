@@ -7,6 +7,7 @@ import {
 } from "@selfx/shared";
 
 import { ApiErrorException } from "../common/api-error.exception.js";
+import { assertImportedProductCategory } from "./imported-product-category.js";
 import { fetchPublicCatalogImage } from "./catalog-url-policy.js";
 import {
   type SupportedImageMimeType,
@@ -37,6 +38,7 @@ type CatalogScope = "PLATFORM_DEFAULT" | "STORE";
 
 type ProductRow = {
   externally_managed?: boolean;
+  source_metadata?: Prisma.JsonValue | null;
   id: string;
   name: string;
   barcode?: string | null;
@@ -297,6 +299,7 @@ export class CatalogService {
     const rows = await this.prisma.$queryRaw<ProductRow[]>`
       SELECT
         EXISTS (SELECT 1 FROM external_product_mappings xm WHERE xm.product_id = p.id AND xm.organization_id = p.organization_id AND xm.external_variant_id IS NULL) AS externally_managed,
+        (SELECT xm.metadata FROM external_product_mappings xm WHERE xm.product_id = p.id AND xm.organization_id = p.organization_id AND xm.external_variant_id IS NULL LIMIT 1) AS source_metadata,
         p.id,
         p.name,
         p.barcode,
@@ -331,6 +334,9 @@ export class CatalogService {
         TRY_ON_LAB_ERROR_CODES.resolutionMetadataInvalid,
         "Catalog product is not available for this kiosk.",
       );
+    }
+    if (product.externally_managed) {
+      assertImportedProductCategory(product.source_metadata);
     }
 
     return {
