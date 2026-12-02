@@ -422,8 +422,7 @@ export function ProductBarcodeLabelDialog({
         <DialogHeader>
           <DialogTitle>Print product label</DialogTitle>
           <DialogDescription>
-            This label uses a SelfX internal EAN-13 code. It is not a GS1-issued
-            retail identifier.
+            Print this label to identify the product in SelfX.
           </DialogDescription>
         </DialogHeader>
         {product?.barcode ? (

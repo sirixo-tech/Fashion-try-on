@@ -94,7 +94,7 @@ class _CustomerWardrobePanelState extends State<CustomerWardrobePanel> {
                   error: true,
                 ),
                 actions: [
-                  TextButton(
+                  CustomerSecondaryButton(
                     onPressed: () => Navigator.pop(context, false),
                     child: const CustomerText('Skip'),
                   ),
@@ -489,7 +489,7 @@ class _CustomerWardrobeEditorState extends State<CustomerWardrobeEditor> {
         ),
         actions: [
           if (widget.position != null)
-            TextButton(
+            CustomerSecondaryButton(
               onPressed: saving
                   ? null
                   : () =>
@@ -773,7 +773,7 @@ class _CustomerWardrobeDetailState extends State<CustomerWardrobeDetail> {
           'This removes the garment from your private wardrobe.',
         ),
         actions: [
-          TextButton(
+          CustomerSecondaryButton(
             onPressed: () => Navigator.pop(context, false),
             child: const CustomerText('Cancel'),
           ),

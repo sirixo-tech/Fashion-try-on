@@ -254,10 +254,7 @@ class _ContentReportFormState extends State<_ContentReportForm> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(48, 56),
-                    ),
+                  CustomerSecondaryButton(
                     onPressed: sending ? null : () => Navigator.pop(context),
                     child: const CustomerText('Cancel'),
                   ),

@@ -124,7 +124,7 @@ class _CustomerAvatarScreenState extends State<CustomerAvatarScreen> {
                     onTap: () => Navigator.pop(context, 'remove'),
                   ),
                 Center(
-                  child: TextButton(
+                  child: CustomerSecondaryButton(
                     onPressed: () => Navigator.pop(context),
                     child: const CustomerText('Cancel'),
                   ),
@@ -221,7 +221,7 @@ class _CustomerAvatarScreenState extends State<CustomerAvatarScreen> {
                             child: Align(
                               alignment: AlignmentDirectional.centerEnd,
                               child: step == 1 && widget.setup
-                                  ? TextButton(
+                                  ? CustomerSecondaryButton(
                                       onPressed: busy || !avatar.loaded
                                           ? null
                                           : finish,

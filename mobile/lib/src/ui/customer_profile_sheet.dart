@@ -102,7 +102,7 @@ class _CustomerProfileSheetState extends State<CustomerProfileSheet> {
                   : const CustomerText('Save changes'),
             ),
             const SizedBox(height: 8),
-            TextButton(
+            CustomerSecondaryButton(
               onPressed: busy ? null : () => Navigator.pop(context),
               child: const CustomerText('Cancel'),
             ),

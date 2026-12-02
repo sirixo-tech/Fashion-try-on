@@ -145,7 +145,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                     style: TextStyle(color: Color(0xFF9A3025)),
                   ),
                 ),
-              TextButton(
+              CustomerSecondaryButton(
                 onPressed: () => Navigator.pop(context),
                 child: const CustomerText('Cancel'),
               ),

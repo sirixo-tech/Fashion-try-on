@@ -89,7 +89,7 @@ class _CustomerOutfitPlannerScreenState
         title: const CustomerText('Delete scheduled outfit?'),
         content: const CustomerText('Your wardrobe garments will stay saved.'),
         actions: [
-          TextButton(
+          CustomerSecondaryButton(
             onPressed: () => Navigator.pop(context, false),
             child: const CustomerText('Cancel'),
           ),
@@ -821,7 +821,7 @@ class _CustomerOutfitGarmentPickerState
       appBar: AppBar(
         title: const CustomerText('Choose from wardrobe'),
         actions: [
-          TextButton(
+          CustomerSecondaryButton(
             onPressed: chosen.isEmpty
                 ? null
                 : () => Navigator.pop(context, chosen.values.toList()),

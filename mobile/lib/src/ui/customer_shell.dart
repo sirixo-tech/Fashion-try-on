@@ -256,7 +256,7 @@ class _CustomerShellState extends State<CustomerShell>
                 : 'Starting this Store Try-On will leave your current session. The Store pays; your personal credits are not used.',
           ),
           actions: [
-            TextButton(
+            CustomerSecondaryButton(
               onPressed: () => Navigator.pop(context, false),
               child: const CustomerText('Cancel'),
             ),
@@ -380,7 +380,7 @@ class _CustomerShellState extends State<CustomerShell>
           'Your uploaded photos and generated looks will be removed. This also ends active Try-Ons and Store sessions. Used trial credits are not reset.',
         ),
         actions: [
-          TextButton(
+          CustomerSecondaryButton(
             onPressed: () => Navigator.pop(context, false),
             child: const CustomerText('Cancel'),
           ),

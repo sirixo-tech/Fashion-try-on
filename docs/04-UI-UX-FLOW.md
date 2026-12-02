@@ -2,15 +2,19 @@
 
 ### CUSTOMER-MOBILE-32 — Store product scan result (2026-12-02)
 
-The barcode result is a scrollable product detail sheet with a contained product
-image, name, Store, price, selectable SelfX barcode, optional commerce barcode,
-and optional expandable description. Available items show **Try this on**;
-inactive items show **Unavailable for Try-On** and keep **Done**. Missing images
-use the shared garment placeholder. Starting Try-On for another Store explains
-the Store QR requirement and possible loss of the current session before
-navigation. Store catalog tables show compact product names without long
-descriptions. Authorized Store managers can print imported-product labels while
-products are active or inactive.
+The barcode result opens a compact product detail sheet with a contained garment
+image styled like catalog product imagery, the product name and price on one
+row, then Store and description in a detail card. The sheet does not repeat the
+barcode as visible text. Long descriptions start with a short preview; **Read
+more** enables scrolling in the details while **Try it on** and **Done** stay
+visible. Available items show **Try it on**; inactive items show
+**Unavailable for Try-On** and keep **Done**. Missing images use the shared
+garment placeholder. Starting Try-On for another Store explains the Store QR
+requirement and possible loss of the current session before navigation. Store
+catalog tables show compact product names without long descriptions. Authorized
+Store managers can print imported-product labels while products are active or
+inactive. Mobile secondary actions such as **Cancel** and **Done** use the
+shared subtle-fill outlined button style; inline text links remain text actions.
 
 ## Human session expiry (2026-11-28)
 

@@ -196,6 +196,21 @@ class CustomerNotice extends StatelessWidget {
   );
 }
 
+class CustomerSecondaryButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  const CustomerSecondaryButton({
+    super.key,
+    required this.onPressed,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) =>
+      OutlinedButton(onPressed: onPressed, child: child);
+}
+
 Future<void> customerInfo(
   BuildContext context,
   String title,

@@ -1598,7 +1598,7 @@ class _CustomerStudioState extends State<CustomerStudio> {
                         if (ready && exp.canGenerate) await exp.generate();
                       }),
                     ),
-                    TextButton(
+                    CustomerSecondaryButton(
                       onPressed: () => Navigator.pop(context),
                       child: const CustomerText('Back to Home'),
                     ),
@@ -2754,7 +2754,7 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
                         'This removes the saved result. Used credits are not restored.',
                       ),
                       actions: [
-                        TextButton(
+                        CustomerSecondaryButton(
                           onPressed: () => Navigator.pop(context, false),
                           child: const CustomerText('Cancel'),
                         ),
@@ -3102,112 +3102,168 @@ class _CustomerScannedProductSheetState
     final description = product['description'] as String?;
     final tryOnAvailable = product['tryOnAvailable'] == true;
     final showMore = (description?.length ?? 0) > 180;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (imageUrl != null && imageUrl.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+    final productName =
+        product['name'] as String? ?? tr(context, 'Product details');
+    final storeName = store['name'] as String? ?? '—';
+    final textTheme = Theme.of(context).textTheme;
+    final productDetails = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: AspectRatio(
+              aspectRatio: .75,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
                 child: Container(
-                  width: double.infinity,
-                  height: 220,
-                  color: Colors.white,
-                  child: Image.network(
-                    imageUrl,
-                    fit: BoxFit.contain,
-                    semanticLabel: product['name'] as String?,
-                    errorBuilder: (_, _, _) => const _ProductImageFallback(),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: CustomerColors.line),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                ),
-              )
-            else
-              const _ProductImageFallback(),
-            const SizedBox(height: 20),
-            Text(
-              product['name'] as String? ?? tr(context, 'Product details'),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${tr(context, 'Store')}: ${store['name'] as String? ?? '—'}',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${tr(context, 'Price')}: ${widget.priceText}',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            if (!tryOnAvailable) ...[
-              const SizedBox(height: 8),
-              Text(
-                tr(
-                  context,
-                  'This product is currently unavailable for Try-On.',
-                ),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              ),
-            ],
-            if (product['barcode'] is String) ...[
-              const SizedBox(height: 4),
-              SelectableText(
-                '${tr(context, product['scannedBarcode'] != product['barcode'] ? 'SelfX barcode' : 'Barcode')}: ${product['barcode']}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              if (product['scannedBarcode'] is String &&
-                  product['scannedBarcode'] != product['barcode'])
-                SelectableText(
-                  '${tr(context, 'Scanned code')}: ${product['scannedBarcode']}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-            ],
-            if (description != null && description.trim().isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text(
-                description,
-                maxLines: descriptionExpanded ? null : 3,
-                overflow: descriptionExpanded ? null : TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              if (showMore)
-                TextButton(
-                  onPressed: () => setState(
-                    () => descriptionExpanded = !descriptionExpanded,
-                  ),
-                  child: CustomerText(
-                    descriptionExpanded ? 'Read less' : 'Read more',
-                  ),
-                ),
-            ],
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: tryOnAvailable
-                    ? () => Navigator.pop(context, true)
-                    : null,
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 58)),
-                child: CustomerText(
-                  tryOnAvailable ? 'Try it on' : 'Unavailable for Try-On',
+                  clipBehavior: Clip.antiAlias,
+                  child: imageUrl != null && imageUrl.isNotEmpty
+                      ? Image.network(
+                          imageUrl,
+                          fit: BoxFit.contain,
+                          semanticLabel: productName,
+                          errorBuilder: (_, _, _) =>
+                              const _ProductImageFallback(),
+                        )
+                      : const _ProductImageFallback(),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => Navigator.pop(context, false),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                child: const CustomerText('Done'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(productName, style: textTheme.headlineMedium)),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                widget.priceText,
+                textAlign: TextAlign.end,
+                style: textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .82),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: CustomerColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.storefront_outlined,
+                    size: 20,
+                    color: CustomerColors.muted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${tr(context, 'Store')}: $storeName',
+                      style: textTheme.bodyLarge,
+                    ),
+                  ),
+                ],
+              ),
+              if (!tryOnAvailable) ...[
+                const SizedBox(height: 8),
+                Text(
+                  tr(
+                    context,
+                    'This product is currently unavailable for Try-On.',
+                  ),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
+              if (description != null && description.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  description,
+                  maxLines: descriptionExpanded ? null : 3,
+                  overflow: descriptionExpanded ? null : TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium,
+                ),
+                if (showMore)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () => setState(
+                        () => descriptionExpanded = !descriptionExpanded,
+                      ),
+                      child: CustomerText(
+                        descriptionExpanded ? 'Read less' : 'Read more',
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: descriptionExpanded
+            ? BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .82)
+            : const BoxConstraints(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: descriptionExpanded
+                ? MainAxisSize.max
+                : MainAxisSize.min,
+            children: [
+              if (descriptionExpanded)
+                Flexible(child: SingleChildScrollView(child: productDetails))
+              else
+                productDetails,
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: tryOnAvailable
+                      ? () => Navigator.pop(context, true)
+                      : null,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 58)),
+                  child: CustomerText(
+                    tryOnAvailable ? 'Try it on' : 'Unavailable for Try-On',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: CustomerSecondaryButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const CustomerText('Done'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -3218,17 +3274,14 @@ class _ProductImageFallback extends StatelessWidget {
   const _ProductImageFallback();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    height: 220,
-    decoration: BoxDecoration(
-      color: CustomerColors.tint,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: const Icon(
-      Icons.checkroom_outlined,
-      size: 64,
-      color: CustomerColors.muted,
+  Widget build(BuildContext context) => const ColoredBox(
+    color: CustomerColors.tint,
+    child: Center(
+      child: Icon(
+        Icons.checkroom_outlined,
+        size: 64,
+        color: CustomerColors.muted,
+      ),
     ),
   );
 }
