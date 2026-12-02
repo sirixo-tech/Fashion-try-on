@@ -54,15 +54,41 @@ const terminal = ["COMPLETED", "FAILED"];
 type Tx = Prisma.TransactionClient;
 type Principal = { id: string; securityVersion: number };
 type CustomerBarcodeLookupRow = {
+  product_id: string;
   product_name: string;
+  product_barcode: string;
+  product_description: string | null;
   store_name: string;
+  store_id: string;
   price_amount_cents: number | null;
   price_currency: string | null;
+  image_url: string | null;
+  image_storage_key: string | null;
+  image_content_type: string | null;
+  image_width: number | null;
+  image_height: number | null;
+  garment_intent: string;
+  garment_category: string;
+  garment_photo_type: string;
 };
 
 export type CustomerBarcodeLookupResponse = {
-  product: { name: string };
-  store: { name: string };
+  product: {
+    id: string;
+    name: string;
+    description: string | null;
+    barcode: string;
+    garmentIntent: string;
+    garmentCategory: string;
+    garmentPhotoType: string;
+    image: {
+      url: string | null;
+      contentType: string | null;
+      width: number | null;
+      height: number | null;
+    };
+  };
+  store: { id: string; name: string };
   price: { amountCents: number; currency: string | null } | null;
 };
 
@@ -854,6 +880,9 @@ export class CustomerExperienceService
             personAssetId: person.id,
             garmentAssetId: garment.id,
             productId: input.productId,
+            productNameSnapshot: product?.name ?? null,
+            productBarcodeSnapshot: product?.barcode ?? null,
+            productStoreNameSnapshot: visit?.qr.organization.name ?? null,
             productPriceAmountCents:
               product?.minimumPriceAmountCents ??
               product?.priceAmountCents ??
@@ -1087,6 +1116,9 @@ export class CustomerExperienceService
             personAssetId: run.personAssetId!,
             garmentAssetId: run.garmentAssetId,
             productId: run.productId,
+            productNameSnapshot: run.productNameSnapshot,
+            productBarcodeSnapshot: run.productBarcodeSnapshot,
+            productStoreNameSnapshot: run.productStoreNameSnapshot,
             priceAmountCents: run.productPriceAmountCents,
             priceMaximumAmountCents: run.productPriceMaximumAmountCents,
             priceCurrency: run.productPriceCurrency,
@@ -1244,8 +1276,10 @@ export class CustomerExperienceService
       data: rows.map((row) => ({
         id: row.id,
         runId: row.kioskTryOnRunId,
-        name: row.product?.name ?? "Your look",
-        nameIsDefault: !row.product,
+        name: row.productNameSnapshot ?? row.product?.name ?? "Your look",
+        nameIsDefault: !row.productNameSnapshot && !row.product,
+        productBarcode: row.productBarcodeSnapshot,
+        storeName: row.productStoreNameSnapshot,
         priceAmountCents: row.priceAmountCents,
         priceMaximumAmountCents: row.priceMaximumAmountCents,
         priceCurrency: row.priceCurrency,
@@ -1551,16 +1585,29 @@ export class CustomerExperienceService
       );
     const rows = await this.db.$queryRaw<CustomerBarcodeLookupRow[]>`
       SELECT
+        p.id AS product_id,
         p.name AS product_name,
+        p.barcode AS product_barcode,
+        p.description AS product_description,
         o.name AS store_name,
+        o.id AS store_id,
         p.price_amount_cents,
-        p.price_currency
+        p.price_currency,
+        p.image_url,
+        p.image_storage_key,
+        p.image_content_type,
+        p.image_width,
+        p.image_height,
+        p.garment_intent,
+        p.garment_category,
+        p.garment_photo_type
       FROM products p
       INNER JOIN organizations o ON o.id = p.organization_id
       WHERE p.barcode = ${barcode}
         AND p.scope::text = 'STORE'
         AND p.active = TRUE
         AND p.vto_enabled = TRUE
+        AND p.product_vertical::text = 'GARMENT'
         AND o.status::text = 'ACTIVE'
       LIMIT 1
     `;
@@ -1572,8 +1619,29 @@ export class CustomerExperienceService
         404,
       );
     return {
-      product: { name: product.product_name },
-      store: { name: product.store_name },
+      product: {
+        id: product.product_id,
+        name: product.product_name,
+        description: product.product_description,
+        barcode: product.product_barcode,
+        garmentIntent: product.garment_intent,
+        garmentCategory: product.garment_category,
+        garmentPhotoType: product.garment_photo_type,
+        image: {
+          url:
+            product.image_url ??
+            (product.image_storage_key
+              ? this.storage.createReadUrl({
+                  key: product.image_storage_key,
+                  expiresInSeconds: 900,
+                })
+              : null),
+          contentType: product.image_content_type,
+          width: product.image_width,
+          height: product.image_height,
+        },
+      },
+      store: { id: product.store_id, name: product.store_name },
       price:
         product.price_amount_cents === null
           ? null

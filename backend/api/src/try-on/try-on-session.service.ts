@@ -196,6 +196,9 @@ export class TryOnSessionService {
       personAssetId: string;
       garmentAssetId?: string | null;
       productId?: string | null;
+      productNameSnapshot?: string | null;
+      productBarcodeSnapshot?: string | null;
+      productStoreNameSnapshot?: string | null;
       priceAmountCents?: number | null;
       priceMaximumAmountCents?: number | null;
       priceCurrency?: string | null;
@@ -265,6 +268,9 @@ export class TryOnSessionService {
           personAssetId: input.personAssetId,
           garmentAssetId: input.garmentAssetId ?? null,
           productId: input.productId ?? null,
+          productNameSnapshot: input.productNameSnapshot ?? null,
+          productBarcodeSnapshot: input.productBarcodeSnapshot ?? null,
+          productStoreNameSnapshot: input.productStoreNameSnapshot ?? null,
           priceAmountCents: input.priceAmountCents ?? null,
           priceMaximumAmountCents: input.priceMaximumAmountCents ?? null,
           priceCurrency: input.priceCurrency ?? null,

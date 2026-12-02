@@ -1,5 +1,15 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE-32 — Scan a Store garment (2026-12-02)
+
+From the app scanner, a customer scans a product barcode and sees its image,
+name, Store, price, barcode and optional description. **Try this on** starts a
+Store-sponsored session only after joining that product's Store using its Store
+QR. If a different Store is active, the app explains that switching ends the
+current Try-On session and asks the customer to scan the matching Store QR.
+After a successful Try-On, My Looks keeps the product name, Store, price and
+barcode with the result.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.

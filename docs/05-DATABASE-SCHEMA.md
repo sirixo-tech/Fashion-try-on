@@ -1,5 +1,13 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE-32 — Store product identity snapshots (2026-12-02)
+
+Migration `20261202000000_customer_tryon_product_snapshots` adds nullable
+product-name, EAN-13 barcode and Store-name snapshots to `kiosk_try_on_runs`
+and `try_on_looks`. New Store Try-Ons populate them from the server-resolved
+product and active Store visit. Existing rows remain valid with null snapshots;
+price continues to use the existing run/look price snapshot fields.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.

@@ -2658,6 +2658,30 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
           'Available until ${_date(context, widget.look.expiresAt)}',
           textAlign: TextAlign.center,
         ),
+        if (widget.look.payer == 'STORE' &&
+            (widget.look.storeName != null ||
+                widget.look.productBarcode != null)) ...[
+          const SizedBox(height: 16),
+          PremiumPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.look.storeName != null)
+                  CustomerText('Store: ${widget.look.storeName}'),
+                if (_lookPriceLabel(widget.look) case final price?) ...[
+                  const SizedBox(height: 4),
+                  CustomerText('Price: $price'),
+                ],
+                if (widget.look.productBarcode != null) ...[
+                  const SizedBox(height: 4),
+                  SelectableText(
+                    '${tr(context, 'Barcode')}: ${widget.look.productBarcode}',
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 24),
         CustomerReportButton(
           experience: widget.experience,
@@ -3047,6 +3071,141 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
           CustomerNotice(error!, error: true),
         ],
       ],
+    ),
+  );
+}
+
+class CustomerScannedProductSheet extends StatefulWidget {
+  final Json result;
+  final String priceText;
+  const CustomerScannedProductSheet({
+    super.key,
+    required this.result,
+    required this.priceText,
+  });
+
+  @override
+  State<CustomerScannedProductSheet> createState() =>
+      _CustomerScannedProductSheetState();
+}
+
+class _CustomerScannedProductSheetState
+    extends State<CustomerScannedProductSheet> {
+  bool descriptionExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.result['product'] as Json? ?? {};
+    final store = widget.result['store'] as Json? ?? {};
+    final image = product['image'] as Json?;
+    final imageUrl = image?['url'] as String?;
+    final description = product['description'] as String?;
+    final showMore = (description?.length ?? 0) > 180;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (imageUrl != null && imageUrl.isNotEmpty)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  width: double.infinity,
+                  height: 220,
+                  color: Colors.white,
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    semanticLabel: product['name'] as String?,
+                    errorBuilder: (_, _, _) => const _ProductImageFallback(),
+                  ),
+                ),
+              )
+            else
+              const _ProductImageFallback(),
+            const SizedBox(height: 20),
+            Text(
+              product['name'] as String? ?? tr(context, 'Product details'),
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${tr(context, 'Store')}: ${store['name'] as String? ?? '—'}',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${tr(context, 'Price')}: ${widget.priceText}',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            if (product['barcode'] is String) ...[
+              const SizedBox(height: 4),
+              SelectableText(
+                '${tr(context, 'Barcode')}: ${product['barcode']}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            if (description != null && description.trim().isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                description,
+                maxLines: descriptionExpanded ? null : 3,
+                overflow: descriptionExpanded ? null : TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (showMore)
+                TextButton(
+                  onPressed: () => setState(
+                    () => descriptionExpanded = !descriptionExpanded,
+                  ),
+                  child: CustomerText(
+                    descriptionExpanded ? 'Read less' : 'Read more',
+                  ),
+                ),
+            ],
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 58)),
+                child: const CustomerText('Try it on'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context, false),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                child: const CustomerText('Done'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductImageFallback extends StatelessWidget {
+  const _ProductImageFallback();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    height: 220,
+    decoration: BoxDecoration(
+      color: CustomerColors.tint,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: const Icon(
+      Icons.checkroom_outlined,
+      size: 64,
+      color: CustomerColors.muted,
     ),
   );
 }

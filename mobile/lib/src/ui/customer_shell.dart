@@ -184,8 +184,6 @@ class _CustomerShellState extends State<CustomerShell>
       return;
     }
     if (!mounted) return;
-    final product = result['product'] as Map<String, dynamic>? ?? {};
-    final store = result['store'] as Map<String, dynamic>? ?? {};
     final price = result['price'] as Map<String, dynamic>?;
     final amountCents = (price?['amountCents'] as num?)?.toInt();
     final currency = price?['currency'] as String?;
@@ -194,13 +192,112 @@ class _CustomerShellState extends State<CustomerShell>
         : intl.NumberFormat.simpleCurrency(
             name: currency.toUpperCase(),
           ).format(amountCents / 100);
-    await customerInfo(
-      context,
-      product['name'] as String? ?? tr(context, 'Product details'),
-      '${tr(context, 'Store')}: ${store['name'] as String? ?? '—'}\n'
-      '${tr(context, 'Price')}: $priceText',
+    final tryOn = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) =>
+          CustomerScannedProductSheet(result: result, priceText: priceText),
     );
+    if (tryOn == true) await tryScannedProduct(result);
   });
+  Future<void> tryScannedProduct(Json result) async {
+    if (experience.busy ||
+        experience.generating ||
+        experience.hasUncertainRequest) {
+      await customerInfo(
+        context,
+        'Try-On in progress',
+        'Finish or check your current Try-On before starting another one.',
+      );
+      return;
+    }
+    final product = result['product'] as Json? ?? {};
+    final store = result['store'] as Json? ?? {};
+    final targetStoreId = store['id'] as String?;
+    if (targetStoreId == null) {
+      await customerInfo(
+        context,
+        'Try-On unavailable',
+        'This Store product cannot be started right now. Please scan it again.',
+      );
+      return;
+    }
+    final activeStore = experience.storeVisit?['store'] as Map?;
+    final activeStoreId = activeStore?['id'] as String?;
+    final hasMatchingStoreVisit = activeStoreId == targetStoreId;
+    if (hasMatchingStoreVisit &&
+        experience.storeMode &&
+        experience.session != null) {
+      experience.chooseStoreProduct(product);
+      if (mounted) setState(() => tab = 1);
+      return;
+    }
+    final needsStoreQr = !hasMatchingStoreVisit;
+    if (needsStoreQr || experience.session != null) {
+      final shouldContinue = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const CustomerText('Start a Store Try-On?'),
+          content: CustomerText(
+            needsStoreQr
+                ? experience.session != null
+                      ? 'To try this product, join ${store['name']} with its Store QR. This will leave your current Try-On session.'
+                      : 'To try this product, join ${store['name']} with its Store QR. The Store pays and your personal credits are not used.'
+                : 'Starting this Store Try-On will leave your current session. The Store pays; your personal credits are not used.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const CustomerText('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: CustomerText(needsStoreQr ? 'Scan Store QR' : 'Continue'),
+            ),
+          ],
+        ),
+      );
+      if (shouldContinue != true || !mounted) return;
+      if (needsStoreQr) {
+        final scan = await Navigator.push<CustomerScanResult>(
+          context,
+          MaterialPageRoute(builder: (_) => const CustomerStoreScanner()),
+        );
+        if (scan == null || !mounted) return;
+        if (scan.kind != CustomerScanKind.storeQr) {
+          await customerInfo(
+            context,
+            'Scan a Store QR',
+            'A product barcode identifies the item. Scan the Store QR to start its Store-sponsored Try-On.',
+          );
+          return;
+        }
+        await experience.joinStore(scan.value);
+        if (!mounted) return;
+        final joinedStore = experience.storeVisit?['store'] as Map?;
+        if (joinedStore?['id'] != targetStoreId) {
+          await customerInfo(
+            context,
+            'Different Store scanned',
+            'That QR opens ${joinedStore?['name'] ?? 'another Store'}, but this product belongs to ${store['name']}. Scan the product Store’s QR to continue.',
+          );
+          return;
+        }
+      }
+      if (!mounted) return;
+    }
+    final ready = await prepareCustomerStudio(
+      context,
+      experience,
+      product: product,
+      demoModelId: experience.demoModelId,
+    );
+    if (!ready || !mounted) return;
+    setState(() => tab = 1);
+  }
+
   Future<void> studio({
     Json? product,
     Json? demoProduct,

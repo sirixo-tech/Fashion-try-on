@@ -1,5 +1,15 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE-32 — Store barcode experience (2026-12-02)
+
+Deliver the public Store-GARMENT barcode details lookup, mobile detail sheet,
+Store-QR-gated Try-On action and My Looks product identity snapshots. Keep
+merchant descriptions out of dense catalog rows, but preserve them in product
+details. Apply migration `20261202000000_customer_tryon_product_snapshots`
+before running the updated API; rebuild the customer app after the API is
+available. Verify with API build, database migration status, Flutter analysis
+and a physical barcode/Store-QR flow check. Do not run tests unless requested.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.

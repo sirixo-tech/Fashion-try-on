@@ -1,5 +1,15 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
+
+The customer barcode lookup returns only active, Try-On-enabled Store GARMENT
+products from active Stores, with public product details and a short-lived
+signed image URL where needed. Store-sponsored generation still requires a
+customer-owned active Store visit matching the product Store; server-side payer
+and entitlement rules remain authoritative. Snapshot product name, EAN-13 code,
+Store name and price on the run and saved look so later catalog edits or
+deletion do not erase the customer's identification details.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.

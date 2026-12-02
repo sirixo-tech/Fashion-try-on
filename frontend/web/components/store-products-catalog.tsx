@@ -655,11 +655,6 @@ export function StoreProductsCatalog({
                                   ? "WooCommerce"
                                   : "SelfX"}
                             </div>
-                            <div
-                              className={`text-xs text-muted-foreground ${isMerchantGarments ? "whitespace-normal" : "truncate"}`}
-                            >
-                              {product.description || product.slug}
-                            </div>
                           </div>
                         </div>
                       </TableCell>

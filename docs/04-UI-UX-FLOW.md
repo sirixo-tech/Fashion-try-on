@@ -1,5 +1,14 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE-32 — Store product scan result (2026-12-02)
+
+The barcode result is a scrollable product detail sheet with a contained product
+image, name, Store, price, selectable barcode, optional expandable description,
+and **Try this on** / **Done** actions. Missing images use the shared garment
+placeholder. Starting Try-On for another Store explains the Store QR requirement
+and possible loss of the current session before navigation. Store catalog tables
+show compact product names without long descriptions.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.

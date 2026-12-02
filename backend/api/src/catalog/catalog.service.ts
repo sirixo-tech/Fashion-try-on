@@ -39,6 +39,7 @@ type ProductRow = {
   externally_managed?: boolean;
   id: string;
   name: string;
+  barcode?: string | null;
   description: string | null;
   product_vertical: ProductVertical;
   jewellery_type: JewelleryType | null;
@@ -96,6 +97,8 @@ type KioskCatalogJewelleryProductTryOnImage = KioskCatalogProductTryOnImage & {
 
 export interface KioskCatalogProductForTryOn {
   productId: string;
+  name: string;
+  barcode: string | null;
   garmentIntent: string;
   garmentCategory: string;
   garmentPhotoType: string;
@@ -296,6 +299,7 @@ export class CatalogService {
         EXISTS (SELECT 1 FROM external_product_mappings xm WHERE xm.product_id = p.id AND xm.organization_id = p.organization_id AND xm.external_variant_id IS NULL) AS externally_managed,
         p.id,
         p.name,
+        p.barcode,
         p.description,
         p.audience,
         p.garment_intent,
@@ -331,6 +335,8 @@ export class CatalogService {
 
     return {
       productId: product.id,
+      name: product.name,
+      barcode: product.barcode ?? null,
       garmentIntent: product.garment_intent,
       garmentCategory: product.garment_category,
       garmentPhotoType: product.garment_photo_type,

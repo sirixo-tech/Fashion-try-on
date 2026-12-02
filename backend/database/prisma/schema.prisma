@@ -1727,6 +1727,9 @@ model KioskTryOnRun {
   personAssetId                          String?                  @map("person_asset_id") @db.Uuid
   garmentAssetId                         String?                  @map("garment_asset_id") @db.Uuid
   productId                              String?                  @map("product_id") @db.Uuid
+  productNameSnapshot                    String?                  @map("product_name_snapshot") @db.VarChar(180)
+  productBarcodeSnapshot                 String?                  @map("product_barcode_snapshot") @db.VarChar(13)
+  productStoreNameSnapshot               String?                  @map("product_store_name_snapshot") @db.VarChar(180)
   productPriceAmountCents                Int?                     @map("product_price_amount_cents")
   productPriceMaximumAmountCents         Int?                     @map("product_price_maximum_amount_cents")
   productPriceCurrency                   String?                  @map("product_price_currency") @db.VarChar(3)
@@ -2064,6 +2067,9 @@ model TryOnLook {
   personAssetId           String               @map("person_asset_id") @db.Uuid
   garmentAssetId          String?              @map("garment_asset_id") @db.Uuid
   productId               String?              @map("product_id") @db.Uuid
+  productNameSnapshot     String?              @map("product_name_snapshot") @db.VarChar(180)
+  productBarcodeSnapshot  String?              @map("product_barcode_snapshot") @db.VarChar(13)
+  productStoreNameSnapshot String?             @map("product_store_name_snapshot") @db.VarChar(180)
   priceAmountCents        Int?                 @map("price_amount_cents")
   priceMaximumAmountCents Int?                 @map("price_maximum_amount_cents")
   priceCurrency           String?              @map("price_currency") @db.VarChar(3)

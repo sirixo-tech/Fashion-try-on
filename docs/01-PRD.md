@@ -1,5 +1,14 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
+
+Scanning a SelfX Store garment barcode opens public product details with its
+image, name, Store, current price, barcode and optional description. Customers
+can start Try-On only in a valid visit for that product's Store; this is
+Store-sponsored and must never fall back to personal credits. My Looks retains
+the product name, barcode, Store name and price snapshot with the result. Store
+catalog rows stay compact while customer product details retain descriptions.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.
