@@ -18,12 +18,18 @@ import 'customer_theme.dart';
 class CustomerQuickTryOn extends StatefulWidget {
   final CustomerExperience experience;
   final CustomerPhotoPicker picker;
+  final bool preparingSession;
+  final String? sessionSetupError;
+  final Future<void> Function()? onRetrySessionSetup;
   final VoidCallback onChooseProduct;
   final VoidCallback onViewSaved;
   const CustomerQuickTryOn({
     super.key,
     required this.experience,
     required this.picker,
+    this.preparingSession = false,
+    this.sessionSetupError,
+    this.onRetrySessionSetup,
     required this.onChooseProduct,
     required this.onViewSaved,
   });
@@ -322,8 +328,10 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                   ),
                   SizedBox(height: tight ? 8 : 12),
                 ],
-                Expanded(
-                  child: exp.generating || _startingSuggestedTryOn
+                  Expanded(
+                    child: widget.preparingSession ||
+                            exp.generating ||
+                            _startingSuggestedTryOn
                       ? CustomerGeneratingLook(
                           experience: exp,
                           demoModelId: _suggestedModelId,
@@ -331,7 +339,36 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                           personPreview: _suggestedPersonPreview,
                           demoProduct: _suggestedDemoProduct,
                           storeProduct: _suggestedStoreProduct,
-                          preparing: _startingSuggestedTryOn && !exp.generating,
+                          preparing:
+                              (widget.preparingSession ||
+                                  _startingSuggestedTryOn) &&
+                              !exp.generating,
+                        )
+                      : widget.sessionSetupError != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CustomerNotice(
+                                  widget.sessionSetupError!,
+                                  error: true,
+                                ),
+                                const SizedBox(height: 12),
+                                FilledButton.icon(
+                                  onPressed: working ||
+                                          widget.onRetrySessionSetup == null
+                                      ? null
+                                      : () => unawaited(
+                                          widget.onRetrySessionSetup!(),
+                                        ),
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const CustomerText('Try again'),
+                                ),
+                              ],
+                            ),
+                          ),
                         )
                       : showResult
                       ? Stack(

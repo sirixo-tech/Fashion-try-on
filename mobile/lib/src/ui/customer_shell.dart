@@ -40,6 +40,9 @@ class _CustomerShellState extends State<CustomerShell>
   late final CustomerPhotoPicker picker;
   int tab = 0;
   bool busy = false, selectingStoreProduct = false;
+  bool studioPreparing = false;
+  String? studioSetupError;
+  Future<void> Function()? retryStudioSetup;
   CustomerController get auth => widget.controller;
   @override
   void initState() {
@@ -311,11 +314,8 @@ class _CustomerShellState extends State<CustomerShell>
     bool? storeSponsored,
     bool uploadPerson = false,
     Json? wardrobeItem,
+    bool returnToCaller = true,
   }) => run(() async {
-    if (product != null && storeSponsored == false && experience.storeMode) {
-      await experience.leaveStore();
-      if (!mounted) return;
-    }
     if (wardrobeItem != null && experience.storeProductMode) {
       await customerInfo(
         context,
@@ -324,21 +324,70 @@ class _CustomerShellState extends State<CustomerShell>
       );
       return;
     }
-    final ready = await prepareCustomerStudio(
-      context,
-      experience,
-      product: product,
-      demoProduct: demoProduct,
-      demoModelId: demoModelId ?? experience.demoModelId,
-      storeSponsored: storeSponsored,
-    );
+    final useStoreVisit =
+        storeSponsored ?? (product != null && experience.storeMode);
+    final canPrepareImmediately =
+        experience.available &&
+        !experience.generating &&
+        !experience.hasUncertainRequest &&
+        (useStoreVisit
+            ? experience.hasActiveStoreVisit
+            : (experience.remaining ?? 0) > 0);
+    if (canPrepareImmediately) {
+      if (returnToCaller && Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+      setState(() {
+        tab = 1;
+        studioPreparing = true;
+        studioSetupError = null;
+      });
+      retryStudioSetup = () => studio(
+        product: product,
+        demoProduct: demoProduct,
+        demoModelId: demoModelId,
+        storeSponsored: storeSponsored,
+        uploadPerson: uploadPerson,
+        wardrobeItem: wardrobeItem,
+        returnToCaller: false,
+      );
+    }
+    final navigatedToStudio = canPrepareImmediately;
+    var ready = false;
+    try {
+      if (product != null &&
+          storeSponsored == false &&
+          experience.storeMode) {
+        await experience.leaveStore();
+        if (!mounted) return;
+      }
+      ready = await prepareCustomerStudio(
+        context,
+        experience,
+        product: product,
+        demoProduct: demoProduct,
+        demoModelId: demoModelId ?? experience.demoModelId,
+        storeSponsored: storeSponsored,
+      );
+    } catch (error) {
+      if (!navigatedToStudio || !mounted) rethrow;
+      setState(() => studioSetupError = CustomerExperience.message(error));
+    } finally {
+      if (navigatedToStudio && mounted) {
+        setState(() => studioPreparing = false);
+      }
+    }
     if (!ready || !mounted) return;
+    if (!navigatedToStudio) {
+      if (Navigator.canPop(context)) Navigator.pop(context);
+      setState(() => tab = 1);
+    } else {
+      setState(() => studioSetupError = null);
+    }
     if (wardrobeItem != null) {
       await experience.chooseWardrobe(wardrobeItem['id'] as String);
     }
     if (!mounted) return;
-    if (Navigator.canPop(context)) Navigator.pop(context);
-    setState(() => tab = 1);
     if (uploadPerson && mounted) {
       final photo = await picker.pick(CustomerPhotoSource.gallery);
       if (photo != null && mounted) {
@@ -455,6 +504,9 @@ class _CustomerShellState extends State<CustomerShell>
                   CustomerQuickTryOn(
                     experience: experience,
                     picker: picker,
+                    preparingSession: studioPreparing,
+                    sessionSetupError: studioSetupError,
+                    onRetrySessionSetup: retryStudioSetup,
                     onViewSaved: () {
                       setState(() => tab = 2);
                       unawaited(run(experience.loadSaved));

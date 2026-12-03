@@ -1309,7 +1309,7 @@ export class CustomerExperienceService
         runId: row.kioskTryOnRunId,
         name: row.productNameSnapshot ?? row.product?.name ?? "Your look",
         nameIsDefault: !row.productNameSnapshot && !row.product,
-        storeProductId: row.organizationId ? row.productId : null,
+        storeProductId: row.productId,
         productBarcode: row.productBarcodeSnapshot,
         storeName: row.productStoreNameSnapshot,
         priceAmountCents: row.priceAmountCents,

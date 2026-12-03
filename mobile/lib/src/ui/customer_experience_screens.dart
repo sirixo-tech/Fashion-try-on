@@ -2488,7 +2488,7 @@ class _CustomerSavedScreenState extends State<CustomerSavedScreen> {
                                   ),
                                 ],
                               ),
-                              if (look.payer == 'STORE')
+                              if (look.storeProductId != null)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 10),
                                   child: Row(
@@ -2694,53 +2694,49 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
                   fit: BoxFit.contain,
                   cacheInMemory: true,
                 ),
-                if (widget.look.payer == 'STORE' &&
-                    (widget.look.storeProductId != null ||
-                        _isEan13(widget.look.productBarcode)))
+                if (widget.look.storeProductId != null)
                   PositionedDirectional(
                     top: 12,
                     end: 12,
                     child: Column(
                       children: [
-                        if (widget.look.storeProductId != null)
-                          ListenableBuilder(
-                            listenable: widget.experience,
-                            builder: (context, _) {
-                              final saved = widget.experience.isGarmentSaved(
-                                'STORE',
-                                widget.look.storeProductId!,
-                              );
-                              return IconButton.filled(
-                                tooltip: tr(
-                                  context,
-                                  saved
-                                      ? 'Remove from saved garments'
-                                      : 'Save garment',
+                        ListenableBuilder(
+                          listenable: widget.experience,
+                          builder: (context, _) {
+                            final saved = widget.experience.isGarmentSaved(
+                              'STORE',
+                              widget.look.storeProductId!,
+                            );
+                            return IconButton.filled(
+                              tooltip: tr(
+                                context,
+                                saved
+                                    ? 'Remove from saved garments'
+                                    : 'Save garment',
+                              ),
+                              onPressed: favoriteBusy
+                                  ? null
+                                  : _toggleStoreFavorite,
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: .96,
                                 ),
-                                onPressed: favoriteBusy
-                                    ? null
-                                    : _toggleStoreFavorite,
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: .96,
-                                  ),
-                                  foregroundColor: CustomerColors.orange,
-                                  shadowColor: Colors.black.withValues(
-                                    alpha: .16,
-                                  ),
-                                  elevation: 3,
+                                foregroundColor: CustomerColors.orange,
+                                shadowColor: Colors.black.withValues(
+                                  alpha: .16,
                                 ),
-                                icon: Icon(
-                                  saved
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                ),
-                              );
-                            },
-                          ),
-                        if (widget.look.storeProductId != null &&
-                            _isEan13(widget.look.productBarcode))
+                                elevation: 3,
+                              ),
+                              icon: Icon(
+                                saved
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                              ),
+                            );
+                          },
+                        ),
+                        if (_isEan13(widget.look.productBarcode))
                           const SizedBox(height: 8),
                         if (_isEan13(widget.look.productBarcode))
                           IconButton.filled(
@@ -2772,7 +2768,7 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
           'Available until ${_date(context, widget.look.expiresAt)}',
           textAlign: TextAlign.center,
         ),
-        if (widget.look.payer == 'STORE' &&
+        if (widget.look.storeProductId != null &&
             (widget.look.storeName != null ||
                 _lookPriceLabel(widget.look) != null)) ...[
           const SizedBox(height: 16),
