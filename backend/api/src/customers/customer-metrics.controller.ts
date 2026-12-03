@@ -31,6 +31,7 @@ export class CustomerMetricsController {
     await this.platform.requirePermission(
       user.id,
       PLATFORM_PERMISSIONS.usageView,
+      user.authSessionId,
     );
     return this.metrics.summary(query);
   }

@@ -160,17 +160,17 @@ describe("KIOSK-4A device provisioning", () => {
   });
 
   it("does not grant kiosk pairing authority to any platform role", async () => {
-    const support = await createUser("support");
+    const admin = await createUser("admin");
     await prisma.platformRoleAssignment.create({
       data: {
         id: createSelfxId(),
-        userId: support.id,
-        role: PlatformRole.SELFX_SUPPORT_ADMIN,
+        userId: admin.id,
+        role: PlatformRole.SELFX_ADMIN,
         status: PlatformRoleAssignmentStatus.ACTIVE,
       },
     });
     await expectApiCode(
-      platformAuth.requirePermission(support.id, "KIOSKS_PAIR" as never),
+      platformAuth.requirePermission(admin.id, "KIOSKS_PAIR" as never),
       "PLATFORM_PERMISSION_DENIED",
     );
 

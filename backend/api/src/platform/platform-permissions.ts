@@ -357,11 +357,7 @@ const STAFF_ADMIN_PERMISSIONS: readonly PlatformPermission[] =
 
 const ROLE_PERMISSIONS = {
   [PlatformRole.SELFX_SUPER_ADMIN]: SUPER_ADMIN_PERMISSIONS,
-  [PlatformRole.SELFX_STAFF_ADMIN]: STAFF_ADMIN_PERMISSIONS,
-  [PlatformRole.SELFX_SUPPORT_ADMIN]: [
-    PLATFORM_PERMISSIONS.organizationApplicationReview,
-    PLATFORM_PERMISSIONS.storeImpersonation,
-  ],
+  [PlatformRole.SELFX_ADMIN]: STAFF_ADMIN_PERMISSIONS,
 } satisfies Record<PlatformRole, readonly PlatformPermission[]>;
 
 export function permissionsForPlatformRole(

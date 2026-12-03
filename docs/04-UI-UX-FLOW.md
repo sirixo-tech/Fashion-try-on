@@ -865,7 +865,8 @@ Superadmin Delete opens one confirmation dialog requiring the login email; the
 Store Staff list uses the same dialog for authorized Staff removal. Errors keep
 the dialog open. Protected, current-user and peer-admin deletion is guarded.
 Store role selectors expose Store Admin and Staff only; ordinary Platform role
-selectors expose Platform Admin and Platform Staff. Superadmin stays protected.
+selectors expose Platform Admin and Superadmin stays protected. Superadmin may
+create custom Platform roles; Support Admin and Platform Staff are retired.
 The explicit first-admin repair action retains the existing controlled API.
 
 Stores distinguish Archive from Delete permanently. All Stores includes archived
@@ -2332,7 +2333,7 @@ The detailed Analytics screen is Store-scoped:
   Dashboard and Usage & Billing, not the merchant Analytics menu.
 - Team & locations and detailed Analytics are merchant-only navigation and
   routes. Controlled Store impersonation uses the target Store's permissions
-  and plan gates. Platform Staff/Roles remain separate.
+  and plan gates. Platform roles remain separate.
 - Provider Health is not displayed in merchant Analytics. Underlying telemetry
   remains available for internal diagnostics.
 - The platform View Store page may show a read-only usage overview for that

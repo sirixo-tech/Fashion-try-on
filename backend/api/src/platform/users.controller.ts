@@ -48,7 +48,7 @@ export class UsersController {
       PLATFORM_PERMISSIONS.permissionsManage,
     ];
     for (const code of codes)
-      if (await this.authorization.hasPermission(user.id, code)) return user;
+      if (await this.authorization.hasPermission(user.id, code, user.authSessionId)) return user;
     throw new ApiErrorException(
       HttpStatus.FORBIDDEN,
       "PLATFORM_PERMISSION_DENIED",
@@ -59,7 +59,7 @@ export class UsersController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    if (!(await this.authorization.isSuperadmin(user.id)))
+    if (!(await this.authorization.isSuperadmin(user.id, user.authSessionId)))
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
         "PLATFORM_PERMISSION_DENIED",

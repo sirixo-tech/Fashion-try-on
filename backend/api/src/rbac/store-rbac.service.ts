@@ -536,6 +536,7 @@ export class StoreRbacService {
     userId: string,
     storeId: string,
     allowPlatformBypass = true,
+    authSessionId?: string | null,
   ): Promise<EffectiveStorePermissionsResponseDto> {
     await this.ensureStoreRbac(storeId);
     const user = await this.prisma.user.findUnique({
@@ -551,9 +552,11 @@ export class StoreRbacService {
         membershipId: null,
       };
     }
-    const impersonation = await this.prisma.impersonationSession.findFirst({
+    const impersonation = authSessionId
+      ? await this.prisma.impersonationSession.findFirst({
       where: {
         actorUserId: userId,
+        actorUserSessionId: authSessionId,
         status: ImpersonationSessionStatus.ACTIVE,
         endedAt: null,
         expiresAt: { gt: new Date() },
@@ -561,7 +564,8 @@ export class StoreRbacService {
       },
       select: { targetStoreId: true, effectiveRoleCode: true },
       orderBy: { startedAt: "desc" },
-    });
+        })
+      : null;
     if (impersonation) {
       if (impersonation.targetStoreId !== storeId) {
         throw new ApiErrorException(
@@ -596,7 +600,12 @@ export class StoreRbacService {
     const platformBypass =
       allowPlatformBypass && (await this.hasPlatformStoreBypass(userId));
     if (platformBypass) {
-      const resources = await this.effectivePermissions(userId, storeId, false);
+      const resources = await this.effectivePermissions(
+        userId,
+        storeId,
+        false,
+        authSessionId,
+      );
       return {
         storeId,
         resourcePermissions: resources.permissions,
@@ -700,11 +709,22 @@ export class StoreRbacService {
     userId: string,
     storeId: string,
     permission: StorePermissionCode,
+    authSessionId?: string | null,
   ): Promise<void> {
     if (permission === "products.manage" || permission.startsWith("kiosks.")) {
-      return this.requireStoreResourcePermission(userId, storeId, permission);
+      return this.requireStoreResourcePermission(
+        userId,
+        storeId,
+        permission,
+        authSessionId,
+      );
     }
-    const resolved = await this.effectivePermissions(userId, storeId);
+    const resolved = await this.effectivePermissions(
+      userId,
+      storeId,
+      true,
+      authSessionId,
+    );
     if (resolved.platformBypass || resolved.permissions.includes(permission)) {
       return;
     }
@@ -719,8 +739,14 @@ export class StoreRbacService {
     userId: string,
     storeId: string,
     permission: StorePermissionCode,
+    authSessionId?: string | null,
   ): Promise<void> {
-    const resolved = await this.effectivePermissions(userId, storeId, false);
+    const resolved = await this.effectivePermissions(
+      userId,
+      storeId,
+      false,
+      authSessionId,
+    );
     if (!resolved.permissions.includes(permission))
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
@@ -733,8 +759,14 @@ export class StoreRbacService {
     userId: string,
     storeId: string,
     managing: boolean,
+    authSessionId?: string | null,
   ) {
-    const access = await this.effectivePermissions(userId, storeId, false);
+    const access = await this.effectivePermissions(
+      userId,
+      storeId,
+      false,
+      authSessionId,
+    );
     if (!(managing ? access.paymentAccess?.manage : access.paymentAccess?.view))
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
@@ -751,9 +783,22 @@ export class StoreRbacService {
     );
   }
 
-  async roleManagementPolicy(actorId: string, storeId: string) {
-    const authority = await platformRoleAuthority(this.prisma, actorId);
-    const access = await this.effectivePermissions(actorId, storeId, false);
+  async roleManagementPolicy(
+    actorId: string,
+    storeId: string,
+    authSessionId?: string | null,
+  ) {
+    const authority = await platformRoleAuthority(
+      this.prisma,
+      actorId,
+      authSessionId,
+    );
+    const access = await this.effectivePermissions(
+      actorId,
+      storeId,
+      false,
+      authSessionId,
+    );
     const globalView =
       authority.isSuperadmin ||
       authority.permissions.some((code) =>
@@ -924,7 +969,7 @@ export class StoreRbacService {
         userId,
         status: PlatformRoleAssignmentStatus.ACTIVE,
         role: {
-          in: [PlatformRole.SELFX_SUPER_ADMIN, PlatformRole.SELFX_STAFF_ADMIN],
+          in: [PlatformRole.SELFX_SUPER_ADMIN, PlatformRole.SELFX_ADMIN],
         },
       },
       select: { id: true },

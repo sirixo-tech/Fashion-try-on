@@ -170,10 +170,12 @@ export class OrganizationApplicationsService {
   async listPlatformApplications(
     actorUserId: string,
     query: { cursor?: string; pageSize?: number },
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationListResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationReview,
+      authSessionId,
     );
     return this.listApplications({}, undefined, query);
   }
@@ -181,10 +183,12 @@ export class OrganizationApplicationsService {
   async getPlatformApplication(
     actorUserId: string,
     applicationId: string,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationReview,
+      authSessionId,
     );
 
     const application = await this.findApplication(applicationId);
@@ -194,10 +198,12 @@ export class OrganizationApplicationsService {
   async startReview(
     actorUserId: string,
     applicationId: string,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationReview,
+      authSessionId,
     );
 
     const application = await this.transitionPlatformApplication(
@@ -219,10 +225,12 @@ export class OrganizationApplicationsService {
     actorUserId: string,
     applicationId: string,
     reviewNotes?: string,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationReview,
+      authSessionId,
     );
 
     const application = await this.transitionPlatformApplication(
@@ -244,10 +252,12 @@ export class OrganizationApplicationsService {
     actorUserId: string,
     applicationId: string,
     reviewNotes?: string,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationApprove,
+      authSessionId,
     );
 
     const application = await this.transitionPlatformApplication(
@@ -270,10 +280,12 @@ export class OrganizationApplicationsService {
     actorUserId: string,
     applicationId: string,
     reviewNotes?: string,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationReject,
+      authSessionId,
     );
 
     const application = await this.transitionPlatformApplication(
@@ -296,10 +308,12 @@ export class OrganizationApplicationsService {
     actorUserId: string,
     applicationId: string,
     input: CreateActivationRequirementDto,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationReview,
+      authSessionId,
     );
 
     const application = await this.findApplication(applicationId);
@@ -345,6 +359,7 @@ export class OrganizationApplicationsService {
     applicationId: string,
     requirementId: string,
     metadata?: Record<string, unknown>,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     return this.resolveRequirement(
       actorUserId,
@@ -353,6 +368,7 @@ export class OrganizationApplicationsService {
       ActivationRequirementStatus.SATISFIED,
       ORGANIZATION_AUDIT_ACTIONS.activationRequirementSatisfied,
       metadata,
+      authSessionId,
     );
   }
 
@@ -361,6 +377,7 @@ export class OrganizationApplicationsService {
     applicationId: string,
     requirementId: string,
     metadata?: Record<string, unknown>,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     return this.resolveRequirement(
       actorUserId,
@@ -369,16 +386,19 @@ export class OrganizationApplicationsService {
       ActivationRequirementStatus.WAIVED,
       ORGANIZATION_AUDIT_ACTIONS.activationRequirementWaived,
       metadata,
+      authSessionId,
     );
   }
 
   async activateOrganization(
     actorUserId: string,
     organizationId: string,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationActivate,
+      authSessionId,
     );
 
     const application = await this.prisma.$transaction(async (tx) => {
@@ -499,10 +519,12 @@ export class OrganizationApplicationsService {
   async suspendOrganization(
     actorUserId: string,
     organizationId: string,
+    authSessionId?: string | null,
   ): Promise<{ id: string; status: OrganizationStatus }> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationSuspend,
+      authSessionId,
     );
 
     const organization = this.mail
@@ -693,10 +715,12 @@ export class OrganizationApplicationsService {
     status: ActivationRequirementStatus,
     auditAction: string,
     metadata?: Record<string, unknown>,
+    authSessionId?: string | null,
   ): Promise<OrganizationApplicationResponseDto> {
     await this.platformAuthorization.requirePermission(
       actorUserId,
       PLATFORM_PERMISSIONS.organizationApplicationApprove,
+      authSessionId,
     );
 
     const application = await this.findApplication(applicationId);

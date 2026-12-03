@@ -28,6 +28,7 @@ export class StoreUserDeletionController {
       storeId,
       membershipId,
       input,
+      actor.authSessionId,
     );
   }
 }

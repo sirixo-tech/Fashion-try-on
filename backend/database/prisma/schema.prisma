@@ -325,8 +325,7 @@ enum StoreStatus {
 }
 
 enum PlatformRole {
-  SELFX_SUPPORT_ADMIN
-  SELFX_STAFF_ADMIN
+  SELFX_ADMIN
   SELFX_SUPER_ADMIN
 }
 

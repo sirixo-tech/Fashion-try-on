@@ -32,7 +32,11 @@ export class RolesWorkspaceController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    const authority = await platformRoleAuthority(this.prisma, user.id);
+    const authority = await platformRoleAuthority(
+      this.prisma,
+      user.id,
+      user.authSessionId,
+    );
     const canViewPlatform =
       !authority.impersonating &&
       (authority.isSuperadmin ||
@@ -49,14 +53,17 @@ export class RolesWorkspaceController {
         ? this.access.listPlatformRoles()
         : Promise.resolve({ data: [] }),
       this.access.listPermissions(),
-      new GlobalStoreRolesService(this.prisma).workspace(user.id),
+      new GlobalStoreRolesService(this.prisma).workspace(
+        user.id,
+        user.authSessionId,
+      ),
     ]);
     if (!canViewPlatform && !storeRoles.roles.length)
       roleDenied("Role viewing permission is required.");
     return {
       canViewPlatform,
       canEditPlatformAdmin: !authority.impersonating && authority.isSuperadmin,
-      canEditPlatformStaff:
+      canEditPlatformRoles:
         !authority.impersonating &&
         (authority.isSuperadmin ||
           authority.permissions.includes("PLATFORM_ROLES_MANAGE")),
@@ -98,6 +105,7 @@ export class RolesWorkspaceController {
       user.id,
       systemCode,
       input,
+      user.authSessionId,
     );
   }
 
@@ -116,7 +124,11 @@ export class RolesWorkspaceController {
       storeId,
       user.authSessionId,
     );
-    const policy = await this.rbac.roleManagementPolicy(user.id, storeId);
+    const policy = await this.rbac.roleManagementPolicy(
+      user.id,
+      storeId,
+      user.authSessionId,
+    );
     if (!policy.canView)
       roleDenied("Store role viewing permission is required.");
     const [roles, permissions] = await Promise.all([

@@ -62,7 +62,11 @@ export class AdminContentReportsController {
     const actor = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.platform.requirePermission(actor.id, permission);
+    await this.platform.requirePermission(
+      actor.id,
+      permission,
+      actor.authSessionId,
+    );
     return actor.id;
   }
 

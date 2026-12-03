@@ -107,11 +107,13 @@ export class UserDeletionService {
     storeId: string,
     membershipId: string,
     input: DeleteStoreMemberDto,
+    authSessionId?: string | null,
   ) {
     await this.rbac.requireStorePermission(
       actorId,
       storeId,
       "users.deactivate",
+      authSessionId,
     );
     return this.transaction(async (tx) => {
       // All account mutations lock the user before the Store to avoid deadlocks.

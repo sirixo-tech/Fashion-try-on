@@ -203,7 +203,7 @@ roles. Email invitation delivery is intentionally deferred and returns
 
 RBAC-1.1 validates the production security contract for that foundation:
 platform authority and Store RBAC stay separate, `SELFX_SUPER_ADMIN` remains
-protected from Staff Admin mutation, Store permissions are resolved from the
+protected from Admin mutation, Store permissions are resolved from the
 current database state on each protected request, and role or membership changes
 take effect immediately without a new login. Store-scoped permissions can
 manage only the matching Store resources; the global Kiosk fleet remains a
@@ -857,8 +857,7 @@ testing period.
 | Role                 | Email                              |
 | -------------------- | ---------------------------------- |
 | Super Admin          | `super-admin@selfx.local`          |
-| Platform Staff Admin | `platform-staff-admin@selfx.local` |
-| Support Admin        | `support-admin@selfx.local`        |
+| Admin                | `platform-admin@selfx.local`       |
 | Store Owner          | `store-owner@selfx.local`          |
 | Store Admin          | `store-admin@selfx.local`          |
 | Store Manager        | `store-manager@selfx.local`        |

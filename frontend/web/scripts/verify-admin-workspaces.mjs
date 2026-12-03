@@ -103,21 +103,15 @@ async function fixture(browser, width, theme) {
   const roles = {
     canViewPlatform: true,
     canEditPlatformAdmin: true,
-    canEditPlatformStaff: true,
+    canEditPlatformRoles: true,
     assignablePlatformCodes: ["STORES_VIEW", "USERS_VIEW"],
     permissions: platformPermissions,
     roles: [
       role(
         "platform-admin",
-        "Platform Admin",
-        "platform-staff-admin",
+        "Admin",
+        "platform-admin",
         platformPermissions,
-      ),
-      role(
-        "platform-staff",
-        "Platform Staff",
-        "platform-support-admin",
-        platformPermissions.slice(0, 1),
       ),
     ],
     storeRoles: {

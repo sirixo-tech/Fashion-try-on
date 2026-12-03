@@ -1,8 +1,7 @@
 import { type Prisma } from "@prisma/client";
 export const STORE_ROLE_CODES = ["store-admin", "staff"];
 export const PLATFORM_ROLE_CODES = [
-  "platform-staff-admin",
-  "platform-support-admin",
+  "platform-admin",
 ];
 export const adminMembershipWhere = {
   OR: [

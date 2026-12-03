@@ -24,7 +24,6 @@ describe("StoreImpersonationService", () => {
         effectiveRoleCode: "staff",
       }),
     );
-
     const result = await service.startSession(
       "admin-1",
       "auth-session-1",
@@ -82,7 +81,7 @@ describe("StoreImpersonationService", () => {
     expect(prisma.impersonationSession.create).not.toHaveBeenCalled();
   });
 
-  it("ends the previous session before entering another Store", async () => {
+  it("ends only the current login session before entering another Store", async () => {
     const prisma = createPrismaMock();
     const service = new StoreImpersonationService(prisma as never);
     prisma.organization.findFirst.mockResolvedValue({
@@ -100,7 +99,12 @@ describe("StoreImpersonationService", () => {
     await service.startSession("admin-1", "auth-session-1", "store-2", "staff");
 
     expect(prisma.impersonationSession.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ["old-session"] } },
+      where: {
+        actorUserId: "admin-1",
+        actorUserSessionId: "auth-session-1",
+        status: ImpersonationSessionStatus.ACTIVE,
+        endedAt: null,
+      },
       data: {
         status: ImpersonationSessionStatus.ENDED,
         endedAt: expect.any(Date),
@@ -113,6 +117,33 @@ describe("StoreImpersonationService", () => {
         actorUserId: "admin-1",
       }),
     });
+  });
+
+  it("reuses the active session when the same login repeats the same start", async () => {
+    const prisma = createPrismaMock();
+    const service = new StoreImpersonationService(prisma as never);
+    const existing = sessionRecord({ id: "existing", targetStoreId: "store-1" });
+    prisma.organization.findFirst.mockResolvedValue({
+      id: "store-1",
+      name: "Retail Store",
+      slug: "retail-store",
+    });
+    prisma.impersonationSession.findMany.mockResolvedValue([
+      { id: "existing", targetStoreId: "store-1", effectiveRoleCode: "store-admin" },
+    ]);
+    prisma.impersonationSession.findUniqueOrThrow.mockResolvedValue(existing);
+
+    const result = await service.startSession(
+      "admin-1",
+      "auth-session-1",
+      "store-1",
+      "store-admin",
+    );
+
+    expect(result.session.id).toBe("existing");
+    expect(prisma.impersonationSession.create).not.toHaveBeenCalled();
+    expect(prisma.impersonationSession.updateMany).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
   });
 
   it("reads only active unexpired sessions for the actor", async () => {
@@ -280,6 +311,7 @@ function createPrismaMock() {
     impersonationSession: {
       create: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
+      findUniqueOrThrow: vi.fn(),
       findFirst: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),

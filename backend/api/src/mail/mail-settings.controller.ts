@@ -36,7 +36,7 @@ export class MailSettingsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    if (!(await this.authorization.isSuperadmin(user.id)))
+    if (!(await this.authorization.isSuperadmin(user.id, user.authSessionId)))
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
         "PLATFORM_PERMISSION_DENIED",

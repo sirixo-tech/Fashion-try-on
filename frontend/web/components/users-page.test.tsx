@@ -234,7 +234,7 @@ it("preserves access edits when a section is collapsed and reopened", async () =
       roles={[
         {
           id: "platform-role",
-          name: "Platform Staff",
+          name: "Admin",
           isActive: true,
         } as never,
       ]}
@@ -249,14 +249,14 @@ it("preserves access edits when a section is collapsed and reopened", async () =
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(trigger);
   fireEvent.click(
-    await screen.findByRole("checkbox", { name: "Platform Staff" }),
+    await screen.findByRole("checkbox", { name: "Admin" }),
   );
   fireEvent.click(trigger);
   fireEvent.click(trigger);
   expect(
     (
       screen.getByRole("checkbox", {
-        name: "Platform Staff",
+        name: "Admin",
       }) as HTMLInputElement
     ).getAttribute("aria-checked"),
   ).toBe("true");
@@ -602,7 +602,7 @@ it("pairs Platform and each Store with its roles without duplicating user action
     data: [
       {
         ...user,
-        staticPlatformRoles: ["SELFX_STAFF_ADMIN"],
+        staticPlatformRoles: ["SELFX_ADMIN"],
         memberships: [
           ...user.memberships,
           {

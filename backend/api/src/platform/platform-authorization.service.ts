@@ -31,16 +31,17 @@ export class PlatformAuthorizationService {
   async hasPermission(
     userId: string,
     permission: PlatformPermission,
+    authSessionId?: string | null,
   ): Promise<boolean> {
     if (!(Object.values(PLATFORM_PERMISSIONS) as string[]).includes(permission))
       return false;
-    const impersonating = await this.isImpersonating(userId);
+    const impersonating = await this.isImpersonating(userId, authSessionId);
     if (permission !== PLATFORM_PERMISSIONS.storeImpersonation && impersonating)
       return false;
     if (!impersonating)
-      return (await this.allPlatformPermissionsForUser(userId)).includes(
-        permission,
-      );
+      return (
+        await this.allPlatformPermissionsForUser(userId, authSessionId)
+      ).includes(permission);
 
     await this.ensurePlatformPermissionCatalog();
     if ((await this.staticPermissionsForUser(userId)).includes(permission))
@@ -60,8 +61,11 @@ export class PlatformAuthorizationService {
     return Boolean(dynamicAssignment);
   }
 
-  async isSuperadmin(userId: string): Promise<boolean> {
-    if (await this.isImpersonating(userId)) return false;
+  async isSuperadmin(
+    userId: string,
+    authSessionId?: string | null,
+  ): Promise<boolean> {
+    if (await this.isImpersonating(userId, authSessionId)) return false;
     const assignment = await this.prisma.platformRoleAssignment.findFirst({
       where: {
         userId,
@@ -115,10 +119,7 @@ export class PlatformAuthorizationService {
     });
     if (assignments.some((a) => a.role === "SELFX_SUPER_ADMIN"))
       return [...permissionsForPlatformRole("SELFX_SUPER_ADMIN")];
-    const legacyMap = {
-      SELFX_STAFF_ADMIN: "platform-staff-admin",
-      SELFX_SUPPORT_ADMIN: "platform-support-admin",
-    } as const;
+    const legacyMap = { SELFX_ADMIN: "platform-admin" } as const;
     const canonical = await this.prisma.platformAccessRole.findMany({
       where: {
         systemCode: {
@@ -138,10 +139,7 @@ export class PlatformAuthorizationService {
         assignments.flatMap((assignment) => {
           if (assignment.role === "SELFX_SUPER_ADMIN")
             return [...permissionsForPlatformRole(assignment.role)];
-          const systemCode =
-            assignment.role === "SELFX_STAFF_ADMIN"
-              ? "platform-staff-admin"
-              : "platform-support-admin";
+          const systemCode = legacyMap[assignment.role];
           const role = canonical.find((r) => r.systemCode === systemCode);
           return role
             ? role.isActive
@@ -155,8 +153,9 @@ export class PlatformAuthorizationService {
 
   async allPlatformPermissionsForUser(
     userId: string,
+    authSessionId?: string | null,
   ): Promise<PlatformPermission[]> {
-    if (await this.isImpersonating(userId)) return [];
+    if (await this.isImpersonating(userId, authSessionId)) return [];
     await this.ensurePlatformPermissionCatalog();
     const dynamicAssignments =
       await this.prisma.platformUserAccessRole.findMany({
@@ -188,8 +187,9 @@ export class PlatformAuthorizationService {
   async requirePermission(
     userId: string,
     permission: PlatformPermission,
+    authSessionId?: string | null,
   ): Promise<void> {
-    if (await this.hasPermission(userId, permission)) {
+    if (await this.hasPermission(userId, permission, authSessionId)) {
       return;
     }
 
@@ -200,10 +200,15 @@ export class PlatformAuthorizationService {
     );
   }
 
-  private async isImpersonating(userId: string): Promise<boolean> {
+  private async isImpersonating(
+    userId: string,
+    authSessionId?: string | null,
+  ): Promise<boolean> {
+    if (!authSessionId) return false;
     const session = await this.prisma.impersonationSession.findFirst({
       where: {
         actorUserId: userId,
+        actorUserSessionId: authSessionId,
         status: ImpersonationSessionStatus.ACTIVE,
         endedAt: null,
         expiresAt: { gt: new Date() },

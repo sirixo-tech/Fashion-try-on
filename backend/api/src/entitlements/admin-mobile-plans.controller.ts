@@ -66,7 +66,11 @@ export class AdminMobilePlansController {
     const actor = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.authorization.requirePermission(actor.id, permission);
+    await this.authorization.requirePermission(
+      actor.id,
+      permission,
+      actor.authSessionId,
+    );
     return actor;
   }
 }

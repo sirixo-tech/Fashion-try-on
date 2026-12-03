@@ -229,6 +229,7 @@ export class StoreDeveloperApiController {
       user.id,
       storeId,
       permission,
+      user.authSessionId,
     );
     return { user, storeId };
   }

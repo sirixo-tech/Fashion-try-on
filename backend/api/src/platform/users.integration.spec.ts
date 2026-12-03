@@ -165,7 +165,7 @@ describe.skipIf(!url)("Users — real PostgreSQL", () => {
     });
     platformRole = (
       await db.platformAccessRole.findUniqueOrThrow({
-        where: { systemCode: "platform-support-admin" },
+        where: { systemCode: "platform-admin" },
       })
     ).id;
   }, 20000);

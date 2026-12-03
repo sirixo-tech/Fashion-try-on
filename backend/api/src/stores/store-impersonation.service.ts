@@ -85,64 +85,103 @@ export class StoreImpersonationService {
         "Sign in again before starting Store impersonation.",
       );
     }
-    const sessionId = createSelfxId();
-    const session = await this.prisma.$transaction(async (tx) => {
-      const previous = await tx.impersonationSession.findMany({
-        where: {
-          actorUserId,
-          status: ImpersonationSessionStatus.ACTIVE,
-          endedAt: null,
-        },
-        select: { id: true, targetStoreId: true },
-      });
-      if (previous.length) {
-        await tx.impersonationSession.updateMany({
-          where: { id: { in: previous.map((entry) => entry.id) } },
-          data: { status: ImpersonationSessionStatus.ENDED, endedAt: now },
-        });
-        await Promise.all(
-          previous.map((entry) =>
-            tx.auditLog.create({
-              data: {
-                id: createSelfxId(),
+    let session: SessionWithStore | null = null;
+    for (let attempt = 0; attempt < 3 && !session; attempt += 1) {
+      try {
+        session = await this.prisma.$transaction(async (tx) => {
+          const previous = await tx.impersonationSession.findMany({
+            where: {
+              actorUserId,
+              actorUserSessionId: actorSession.id,
+              status: ImpersonationSessionStatus.ACTIVE,
+              endedAt: null,
+            },
+            select: {
+              id: true,
+              targetStoreId: true,
+              effectiveRoleCode: true,
+            },
+          });
+          const matching = previous.find(
+            (entry) =>
+              entry.targetStoreId === targetStoreId &&
+              entry.effectiveRoleCode === effectiveRoleCode,
+          );
+          if (matching) {
+            return tx.impersonationSession.findUniqueOrThrow({
+              where: { id: matching.id },
+              include: sessionInclude(),
+            });
+          }
+          if (previous.length) {
+            await tx.impersonationSession.updateMany({
+              where: {
                 actorUserId,
-                action: "IMPERSONATION_SESSION_ENDED",
-                resourceType: "impersonation_session",
-                resourceId: entry.id,
-                metadata: { target_store_id: entry.targetStoreId },
+                actorUserSessionId: actorSession.id,
+                status: ImpersonationSessionStatus.ACTIVE,
+                endedAt: null,
               },
-            }),
-          ),
-        );
+              data: { status: ImpersonationSessionStatus.ENDED, endedAt: now },
+            });
+            await Promise.all(
+              previous.map((entry) =>
+                tx.auditLog.create({
+                  data: {
+                    id: createSelfxId(),
+                    actorUserId,
+                    action: "IMPERSONATION_SESSION_ENDED",
+                    resourceType: "impersonation_session",
+                    resourceId: entry.id,
+                    metadata: { target_store_id: entry.targetStoreId },
+                  },
+                }),
+              ),
+            );
+          }
+          const sessionId = createSelfxId();
+          const created = await tx.impersonationSession.create({
+            data: {
+              id: sessionId,
+              actorUserId,
+              actorUserSessionId: actorSession.id,
+              targetStoreId,
+              effectiveRoleCode,
+              startedAt: now,
+              expiresAt: actorSession.expiresAt,
+            },
+            include: sessionInclude(),
+          });
+          await tx.auditLog.create({
+            data: {
+              id: createSelfxId(),
+              actorUserId,
+              action: "IMPERSONATION_SESSION_STARTED",
+              resourceType: "impersonation_session",
+              resourceId: sessionId,
+              metadata: {
+                target_store_id: targetStoreId,
+                effective_role_code: effectiveRoleCode,
+              },
+            },
+          });
+          return created;
+        }, { isolationLevel: "Serializable" });
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code !== "P2002" && code !== "P2034") throw error;
+        const current = await this.findActiveSession(actorUserId, actorSession.id);
+        if (
+          current?.targetStoreId === targetStoreId &&
+          current.effectiveRoleCode === effectiveRoleCode
+        ) {
+          session = current;
+        } else if (attempt === 2) {
+          throw error;
+        }
       }
-      const created = await tx.impersonationSession.create({
-        data: {
-          id: sessionId,
-          actorUserId,
-          actorUserSessionId: actorSession.id,
-          targetStoreId,
-          effectiveRoleCode,
-          startedAt: now,
-          expiresAt: actorSession.expiresAt,
-        },
-        include: sessionInclude(),
-      });
-      await tx.auditLog.create({
-        data: {
-          id: createSelfxId(),
-          actorUserId,
-          action: "IMPERSONATION_SESSION_STARTED",
-          resourceType: "impersonation_session",
-          resourceId: sessionId,
-          metadata: {
-            target_store_id: targetStoreId,
-            effective_role_code: effectiveRoleCode,
-          },
-        },
-      });
-      return created;
-    });
+    }
 
+    if (!session) throw new Error("Could not establish Store impersonation.");
     return { session: mapSession(session) };
   }
 

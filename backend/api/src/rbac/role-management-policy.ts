@@ -16,6 +16,7 @@ export const STORE_ADMIN_REQUIRED_PERMISSIONS = [
 export async function platformRoleAuthority(
   prisma: PrismaService,
   actorId: string,
+  authSessionId?: string | null,
 ) {
   const actor = await prisma.user.findFirst({
     where: { id: actorId, status: "ACTIVE", deletedAt: null },
@@ -24,17 +25,20 @@ export async function platformRoleAuthority(
   if (!actor) roleDenied();
   const authorization = new PlatformAuthorizationService(prisma);
   const [isSuperadmin, permissions, impersonation] = await Promise.all([
-    authorization.isSuperadmin(actorId),
-    authorization.allPlatformPermissionsForUser(actorId),
-    prisma.impersonationSession.findFirst({
+    authorization.isSuperadmin(actorId, authSessionId),
+    authorization.allPlatformPermissionsForUser(actorId, authSessionId),
+    authSessionId
+      ? prisma.impersonationSession.findFirst({
       where: {
         actorUserId: actorId,
+        actorUserSessionId: authSessionId,
         status: "ACTIVE",
         endedAt: null,
         expiresAt: { gt: new Date() },
       },
       select: { id: true },
-    }),
+        })
+      : Promise.resolve(null),
   ]);
   return { isSuperadmin, permissions, impersonating: !!impersonation };
 }

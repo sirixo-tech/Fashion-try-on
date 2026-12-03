@@ -219,6 +219,7 @@ export class AdminStoresController {
       user.id,
       storeId,
       false,
+      user.authSessionId,
     );
     return this.stores.getStore(
       storeId,
@@ -683,6 +684,7 @@ export class AdminStoresController {
       user.id,
       storeId,
       permission,
+      user.authSessionId,
     );
     return user;
   }
@@ -694,7 +696,11 @@ export class AdminStoresController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.platformAuthorization.requirePermission(user.id, permission);
+    await this.platformAuthorization.requirePermission(
+      user.id,
+      permission,
+      user.authSessionId,
+    );
     return user;
   }
 
@@ -730,11 +736,17 @@ export class AdminStoresController {
       await this.platformAuthorization.hasPermission(
         user.id,
         platformPermission,
+        user.authSessionId,
       )
     ) {
       return user;
     }
-    await this.rbac.requireStorePermission(user.id, storeId, storePermission);
+    await this.rbac.requireStorePermission(
+      user.id,
+      storeId,
+      storePermission,
+      user.authSessionId,
+    );
     return user;
   }
 }

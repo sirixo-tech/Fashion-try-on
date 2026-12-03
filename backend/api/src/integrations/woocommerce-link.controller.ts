@@ -62,8 +62,8 @@ export class AdminWooCommerceLinkController {
     @Body() dto: ApproveWooCommerceLinkSessionDto,
   ) {
     const user = await this.auth.requireAccessUser(request.headers.authorization);
-    if (!(await this.platform.hasPermission(user.id, PLATFORM_PERMISSIONS.integrationsManage)))
-      await this.rbac.requireStorePermission(user.id, dto.storeId, STORE_PERMISSION_CODES.integrationsManage);
+    if (!(await this.platform.hasPermission(user.id, PLATFORM_PERMISSIONS.integrationsManage, user.authSessionId)))
+      await this.rbac.requireStorePermission(user.id, dto.storeId, STORE_PERMISSION_CODES.integrationsManage, user.authSessionId);
     return this.links.approve(user.id, linkToken, dto.storeId);
   }
 }

@@ -76,6 +76,7 @@ export class ActivityService {
       (await this.platform.hasPermission(
         actor.id,
         PLATFORM_PERMISSIONS.auditLogsView,
+        actor.authSessionId,
       ))
     ) {
       return {
@@ -85,6 +86,7 @@ export class ActivityService {
         canExport: await this.platform.hasPermission(
           actor.id,
           PLATFORM_PERMISSIONS.auditLogsExport,
+          actor.authSessionId,
         ),
       };
     }
@@ -96,6 +98,7 @@ export class ActivityService {
       actor.id,
       storeId,
       false,
+      actor.authSessionId,
     );
     // A general platform Store bypass is never audit authority.
     if (!access.permissions.includes("audit.view")) return denied();

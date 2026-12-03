@@ -15,6 +15,7 @@ import {
 } from "@selfx/ui";
 import { useSession } from "@/lib/session";
 import {
+  createPlatformRole,
   getRolesContext,
   replaceGlobalStoreRolePermissions,
   type RolesContext,
@@ -35,7 +36,7 @@ type RoleView = {
 const protectedRole: RoleView = {
   scope: "platform",
   id: "protected-superadmin",
-  name: "Platform Superadmin",
+  name: "Superadmin",
   description:
     "Full platform access. Superadmin permissions are protected and cannot be changed here.",
   systemCode: "protected-superadmin",
@@ -57,6 +58,10 @@ export function RolesWorkspace() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [creatingRole, setCreatingRole] = useState(false);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleDescription, setNewRoleDescription] = useState("");
+  const [newRolePermissions, setNewRolePermissions] = useState<string[]>([]);
   useEffect(() => {
     const refresh = () => {
       setContext(null);
@@ -113,9 +118,9 @@ export function RolesWorkspace() {
     !selected.protected &&
     (storeScope
       ? context?.storeRoles.canEdit
-      : selected.systemCode === "platform-staff-admin"
+      : selected.systemCode === "platform-admin"
         ? context?.canEditPlatformAdmin
-        : context?.canEditPlatformStaff)
+        : context?.canEditPlatformRoles)
   );
   const permissions = storeScope
     ? (context?.storeRoles.permissions ?? [])
@@ -136,16 +141,30 @@ export function RolesWorkspace() {
           title="Roles"
           description="Define application-wide role permissions. Store role changes apply to everyone assigned that role across all Stores."
           actions={
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                setNotice("");
-                setRevision((v) => v + 1);
-              }}
-            >
-              Refresh roles
-            </Button>
+            <div className="flex gap-2">
+              {context?.canEditPlatformAdmin && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setCreatingRole((value) => !value);
+                    setError("");
+                  }}
+                >
+                  {creatingRole ? "Cancel" : "Add role"}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setNotice("");
+                  setRevision((v) => v + 1);
+                }}
+              >
+                Refresh roles
+              </Button>
+            </div>
           }
         />
         {error && (
@@ -207,6 +226,90 @@ export function RolesWorkspace() {
                     </Button>
                   ))}
                 </div>
+                {creatingRole && context?.canEditPlatformAdmin && (
+                  <form
+                    className="space-y-3 rounded-lg border p-3"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      if (!token || !newRoleName.trim() || saving) return;
+                      setSaving(true);
+                      setError("");
+                      setNotice("");
+                      try {
+                        const created = await createPlatformRole(token, {
+                          name: newRoleName.trim(),
+                          description: newRoleDescription.trim() || undefined,
+                          permissionCodes: newRolePermissions,
+                        });
+                        setRoleKey(`platform:${created.systemCode ?? created.id}`);
+                        setCreatingRole(false);
+                        setNewRoleName("");
+                        setNewRoleDescription("");
+                        setNewRolePermissions([]);
+                        setNotice(`${created.name} role created.`);
+                        setRevision((value) => value + 1);
+                      } catch (caught) {
+                        setError(message(caught));
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                  >
+                    <h3 className="font-medium">New Platform role</h3>
+                    <Input
+                      aria-label="New role name"
+                      placeholder="Role name"
+                      maxLength={80}
+                      value={newRoleName}
+                      onChange={(event) => setNewRoleName(event.target.value)}
+                      required
+                    />
+                    <Input
+                      aria-label="New role description"
+                      placeholder="Description (optional)"
+                      maxLength={240}
+                      value={newRoleDescription}
+                      onChange={(event) =>
+                        setNewRoleDescription(event.target.value)
+                      }
+                    />
+                    <fieldset className="max-h-56 space-y-2 overflow-y-auto">
+                      <legend className="text-sm font-medium">
+                        Permissions
+                      </legend>
+                      {(context?.permissions ?? [])
+                        .filter((permission) =>
+                          assignable.includes(permission.code),
+                        )
+                        .map((permission) => (
+                          <label
+                            className="flex items-center gap-2 text-sm"
+                            key={permission.code}
+                          >
+                            <Checkbox
+                              checked={newRolePermissions.includes(
+                                permission.code,
+                              )}
+                              disabled={busy}
+                              onCheckedChange={(checked) =>
+                                setNewRolePermissions((current) =>
+                                  checked === true
+                                    ? [...new Set([...current, permission.code])]
+                                    : current.filter(
+                                        (code) => code !== permission.code,
+                                      ),
+                                )
+                              }
+                            />
+                            {permission.label}
+                          </label>
+                        ))}
+                    </fieldset>
+                    <Button type="submit" disabled={busy || !newRoleName.trim()}>
+                      {saving ? "Creating…" : "Create role"}
+                    </Button>
+                  </form>
+                )}
               </aside>
               {selected && (
                 <RolePermissionsEditor

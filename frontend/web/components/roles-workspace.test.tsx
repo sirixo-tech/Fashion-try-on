@@ -9,6 +9,7 @@ import {
 import { RolesWorkspace } from "./roles-workspace";
 import {
   getRolesContext,
+  createPlatformRole,
   replaceGlobalStoreRolePermissions,
   type RolesContext,
 } from "@/lib/roles";
@@ -19,6 +20,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("@/lib/roles", () => ({
   getRolesContext: vi.fn(),
+  createPlatformRole: vi.fn(),
   replaceGlobalStoreRolePermissions: vi.fn(),
 }));
 vi.mock("@/lib/access-control", () => ({
@@ -69,34 +71,21 @@ function context(): RolesContext {
   return {
     canViewPlatform: true,
     canEditPlatformAdmin: true,
-    canEditPlatformStaff: true,
+    canEditPlatformRoles: true,
     assignablePlatformCodes: platformPermissions.map((p) => p.code),
     permissions: platformPermissions,
     roles: [
       {
         ...role(
           "platform-admin",
-          "Platform Admin",
-          "platform-staff-admin",
+          "Admin",
+          "platform-admin",
           platformPermissions,
         ),
         permissions: platformPermissions,
         isSystem: true,
         isActive: true,
         permissionsCount: 2,
-        createdAt: timestamp,
-      },
-      {
-        ...role(
-          "platform-staff",
-          "Platform Staff",
-          "platform-support-admin",
-          platformPermissions.slice(0, 1),
-        ),
-        permissions: platformPermissions.slice(0, 1),
-        isSystem: true,
-        isActive: true,
-        permissionsCount: 1,
         createdAt: timestamp,
       },
     ],
@@ -124,6 +113,12 @@ beforeEach(() => {
   vi.mocked(replaceGlobalStoreRolePermissions).mockResolvedValue(
     context().storeRoles,
   );
+  vi.mocked(createPlatformRole).mockResolvedValue({
+    ...context().roles[0]!,
+    id: "custom-role",
+    name: "Catalog Viewer",
+    systemCode: null,
+  });
   vi.mocked(replacePlatformRolePermissions).mockResolvedValue(
     context().roles[0]!,
   );
@@ -133,12 +128,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows all five shared roles without a Store selector or permission ceiling", async () => {
+it("shows the four default roles without a Store selector or permission ceiling", async () => {
   render(<RolesWorkspace />);
   for (const name of [
-    "Platform Superadmin",
-    "Platform Admin",
-    "Platform Staff",
+    "Superadmin",
+    "Admin",
     "Store Admin",
     "Store Staff",
   ])
@@ -175,7 +169,7 @@ it("switches the selected border and checkboxes between role types", async () =>
       .getAttribute("aria-checked"),
   ).toBe("true");
   expect(screen.queryByRole("checkbox", { name: "View Stores" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^Platform Staff/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Admin/ }));
   expect(staff.getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByRole("checkbox", { name: "View Stores" })).toBeTruthy();
 });
@@ -280,7 +274,7 @@ it("shows shared Store roles read-only to merchant viewers without cross-Store u
   vi.mocked(getRolesContext).mockResolvedValue(value);
   render(<RolesWorkspace />);
   fireEvent.click(await screen.findByRole("button", { name: /^Store Staff/ }));
-  expect(screen.queryByRole("button", { name: /^Platform Admin/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Admin/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Save permissions" })).toBeNull();
   expect(
     screen
@@ -312,7 +306,7 @@ it("preserves failed global drafts and displays stale-save guidance", async () =
 it("continues saving Platform roles through the Platform API", async () => {
   render(<RolesWorkspace />);
   fireEvent.click(
-    await screen.findByRole("button", { name: /^Platform Admin/ }),
+    await screen.findByRole("button", { name: /^Admin/ }),
   );
   fireEvent.click(screen.getByRole("checkbox", { name: "View Stores" }));
   fireEvent.click(screen.getByRole("button", { name: "Save permissions" }));
@@ -335,15 +329,35 @@ it("respects delegated Platform editing limits", async () => {
   });
   render(<RolesWorkspace />);
   fireEvent.click(
-    await screen.findByRole("button", { name: /^Platform Admin/ }),
+    await screen.findByRole("button", { name: /^Admin/ }),
   );
   expect(screen.queryByRole("button", { name: "Save permissions" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^Platform Staff/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Admin/ }));
   expect(
     screen
       .getByRole("checkbox", { name: "Protected administration" })
       .getAttribute("aria-disabled"),
   ).toBe("true");
+});
+
+it("lets Superadmin create a custom Platform role with selected permissions", async () => {
+  render(<RolesWorkspace />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add role" }));
+  fireEvent.change(screen.getByLabelText("New role name"), {
+    target: { value: "Catalog Viewer" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Create role" }));
+  await waitFor(() =>
+    expect(createPlatformRole).toHaveBeenCalledWith("token", {
+      name: "Catalog Viewer",
+      description: undefined,
+      permissionCodes: [],
+    }),
+  );
+  expect(await screen.findByRole("status")).toHaveProperty(
+    "textContent",
+    "Catalog Viewer role created.",
+  );
 });
 
 it("displays context failures without showing stale role editors", async () => {

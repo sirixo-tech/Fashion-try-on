@@ -91,7 +91,11 @@ export class AdminPricingController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.platformAuthorization.requirePermission(user.id, permission);
+    await this.platformAuthorization.requirePermission(
+      user.id,
+      permission,
+      user.authSessionId,
+    );
     return user;
   }
 }

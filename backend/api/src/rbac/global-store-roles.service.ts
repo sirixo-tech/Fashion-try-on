@@ -74,8 +74,12 @@ export async function readGlobalStoreRoles(
 export class GlobalStoreRolesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async policy(actorId: string) {
-    const authority = await platformRoleAuthority(this.prisma, actorId);
+  async policy(actorId: string, authSessionId?: string | null) {
+    const authority = await platformRoleAuthority(
+      this.prisma,
+      actorId,
+      authSessionId,
+    );
     const platformView =
       !authority.impersonating &&
       (authority.isSuperadmin ||
@@ -97,17 +101,19 @@ export class GlobalStoreRolesService {
         role.permissions.some((p) => p.permission.code === "roles.view"),
       )
       .map((role) => role.systemCode);
-    const impersonation = authority.impersonating
-      ? await this.prisma.impersonationSession.findFirst({
+    const impersonation =
+      authority.impersonating && authSessionId
+        ? await this.prisma.impersonationSession.findFirst({
           where: {
             actorUserId: actorId,
+            actorUserSessionId: authSessionId,
             status: "ACTIVE",
             endedAt: null,
             expiresAt: { gt: new Date() },
           },
           select: { targetStoreId: true },
         })
-      : null;
+        : null;
     const member = !platformView
       ? await this.prisma.organizationMembership.findFirst({
           where: {
@@ -131,8 +137,11 @@ export class GlobalStoreRolesService {
     };
   }
 
-  async workspace(actorId: string): Promise<GlobalStoreRolesWorkspace> {
-    const policy = await this.policy(actorId);
+  async workspace(
+    actorId: string,
+    authSessionId?: string | null,
+  ): Promise<GlobalStoreRolesWorkspace> {
+    const policy = await this.policy(actorId, authSessionId);
     if (!policy.canView)
       return {
         roles: [],
@@ -196,6 +205,7 @@ export class GlobalStoreRolesService {
     actorId: string,
     systemCode: string,
     input: ReplaceStoreRolePermissionsDto,
+    authSessionId?: string | null,
   ) {
     if (!STORE_ROLE_CODES.includes(systemCode))
       throw new ApiErrorException(
@@ -203,7 +213,7 @@ export class GlobalStoreRolesService {
         "GLOBAL_STORE_ROLE_NOT_FOUND",
         "Role was not found.",
       );
-    if (!(await this.policy(actorId)).canEdit)
+    if (!(await this.policy(actorId, authSessionId)).canEdit)
       roleDenied(
         "Platform Store role management authority is required to edit application-wide roles.",
       );

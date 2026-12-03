@@ -52,7 +52,12 @@ export class StorePlanSelectionController {
         "PAYMENT_IMPERSONATION_RESTRICTED",
         "Exit Store impersonation before changing a subscription or paying a bill.",
       );
-    await this.rbac.requireStorePaymentPermission(user.id, storeId, managing);
+    await this.rbac.requireStorePaymentPermission(
+      user.id,
+      storeId,
+      managing,
+      user.authSessionId,
+    );
     return { ...user, impersonating: !!context.impersonationSession };
   }
   @Get()
@@ -66,6 +71,7 @@ export class StorePlanSelectionController {
       user.id,
       storeId,
       false,
+      user.authSessionId,
     );
     return {
       ...(await this.plans.workspace(storeId)),

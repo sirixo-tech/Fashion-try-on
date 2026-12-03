@@ -163,6 +163,7 @@ export class AdminMobilePaymentsController {
       write
         ? PLATFORM_PERMISSIONS.integrationsManage
         : PLATFORM_PERMISSIONS.integrationsView,
+      actor.authSessionId,
     );
     return actor;
   }

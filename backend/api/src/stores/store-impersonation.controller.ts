@@ -96,6 +96,7 @@ export class StoreImpersonationController {
     await this.platformAuthorization.requirePermission(
       user.id,
       PLATFORM_PERMISSIONS.storeImpersonation,
+      user.authSessionId,
     );
     return user;
   }

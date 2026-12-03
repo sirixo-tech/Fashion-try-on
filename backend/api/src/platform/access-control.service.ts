@@ -67,17 +67,11 @@ const PLATFORM_ACCESS_AUDIT_ACTIONS = {
 
 const DEFAULT_PLATFORM_ACCESS_ROLES = [
   {
-    systemCode: "platform-staff-admin",
-    name: "Platform Admin",
+    systemCode: "platform-admin",
+    name: "Admin",
     description:
       "Broad SelfX platform operations except Superadmin-only access control and suspension authorities.",
-    permissions: permissionsForPlatformRole(PlatformRole.SELFX_STAFF_ADMIN),
-  },
-  {
-    systemCode: "platform-support-admin",
-    name: "Platform Staff",
-    description: "Support access for Store onboarding review.",
-    permissions: permissionsForPlatformRole(PlatformRole.SELFX_SUPPORT_ADMIN),
+    permissions: permissionsForPlatformRole(PlatformRole.SELFX_ADMIN),
   },
 ] as const;
 
@@ -114,7 +108,12 @@ export class AccessControlService {
   async listPlatformRoles(): Promise<{ data: PlatformRoleDto[] }> {
     await this.ensurePlatformAccessRoles();
     const roles = await this.prisma.platformAccessRole.findMany({
-      where: { systemCode: { in: PLATFORM_ROLE_CODES } },
+      where: {
+        OR: [
+          { systemCode: { in: PLATFORM_ROLE_CODES } },
+          { systemCode: null },
+        ],
+      },
       include: platformRoleInclude(),
       orderBy: [{ isSystem: "desc" }, { name: "asc" }],
     });
@@ -122,7 +121,7 @@ export class AccessControlService {
       this.prisma.platformRoleAssignment.findMany({
         where: {
           status: "ACTIVE",
-          role: { in: ["SELFX_STAFF_ADMIN", "SELFX_SUPPORT_ADMIN"] },
+          role: "SELFX_ADMIN",
           user: { deletedAt: null },
         },
         select: { role: true, userId: true },
@@ -146,9 +145,8 @@ export class AccessControlService {
           ...bootstrap
             .filter(
               (assignment) =>
-                (assignment.role === "SELFX_STAFF_ADMIN"
-                  ? "platform-staff-admin"
-                  : "platform-support-admin") === role.systemCode,
+                role.systemCode === "platform-admin" &&
+                assignment.role === "SELFX_ADMIN",
             )
             .map((assignment) => assignment.userId),
         ]).size,
@@ -159,17 +157,23 @@ export class AccessControlService {
   async createPlatformRole(
     actorUserId: string,
     input: CreatePlatformRoleDto,
+    authSessionId?: string | null,
   ): Promise<PlatformRoleDto> {
     await this.ensurePlatformAccessRoles();
-    if (!["Platform Admin", "Platform Staff"].includes(input.name.trim()))
+    if (
+      !(await new PlatformAuthorizationService(
+        this.prisma,
+      ).isSuperadmin(actorUserId, authSessionId))
+    )
       throw new ApiErrorException(
-        HttpStatus.CONFLICT,
-        "FIXED_ROLES_ONLY",
-        "Only Platform Superadmin, Admin and Staff roles are supported.",
+        HttpStatus.FORBIDDEN,
+        ACCESS_CONTROL_ERROR_CODES.protectedSuperadmin,
+        "Only SelfX Superadmin can create Platform roles.",
       );
     await this.assertActorCanManagePermissionCodes(
       actorUserId,
       input.permissionCodes ?? [],
+      authSessionId,
     );
     const permissionIds = await this.platformPermissionIdsForCodes(
       input.permissionCodes ?? [],
@@ -213,6 +217,7 @@ export class AccessControlService {
     actorUserId: string,
     roleId: string,
     input: UpdatePlatformRoleDto,
+    authSessionId?: string | null,
   ): Promise<PlatformRoleDto> {
     const existing = await this.findPlatformRoleOrThrow(roleId);
     if (input.name && input.name.trim() !== existing.name)
@@ -221,7 +226,11 @@ export class AccessControlService {
         "FIXED_ROLES_ONLY",
         "Built-in role names cannot be changed.",
       );
-    await this.assertCanEditPlatformRole(actorUserId, existing.systemCode);
+    await this.assertCanEditPlatformRole(
+      actorUserId,
+      existing.systemCode,
+      authSessionId,
+    );
     const role = await this.prisma
       .$transaction(async (tx) => {
         await tx.platformAccessRole.update({
@@ -256,9 +265,14 @@ export class AccessControlService {
     actorUserId: string,
     roleId: string,
     input: ReplacePermissionCodesDto,
+    authSessionId?: string | null,
   ): Promise<PlatformRoleDto> {
     const existing = await this.findPlatformRoleOrThrow(roleId);
-    await this.assertCanEditPlatformRole(actorUserId, existing.systemCode);
+    await this.assertCanEditPlatformRole(
+      actorUserId,
+      existing.systemCode,
+      authSessionId,
+    );
     const uniqueCodes = [...new Set(input.permissionCodes)];
     const previous = existing.permissions
       .map((p) => p.permission.code)
@@ -268,7 +282,11 @@ export class AccessControlService {
     const changed = [...new Set([...previous, ...uniqueCodes])].filter(
       (code) => previous.includes(code) !== uniqueCodes.includes(code),
     );
-    await this.assertActorCanManagePermissionCodes(actorUserId, changed);
+    await this.assertActorCanManagePermissionCodes(
+      actorUserId,
+      changed,
+      authSessionId,
+    );
     const permissionIds = await this.platformPermissionIdsForCodes(uniqueCodes);
     const role = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM platform_roles WHERE id = ${roleId}::uuid FOR UPDATE`;
@@ -599,7 +617,10 @@ export class AccessControlService {
       where: {
         id: { in: roleIds },
         isActive: true,
-        systemCode: { in: PLATFORM_ROLE_CODES },
+        OR: [
+          { systemCode: { in: PLATFORM_ROLE_CODES } },
+          { systemCode: null },
+        ],
       },
     });
     if (count !== roleIds.length) {
@@ -649,12 +670,18 @@ export class AccessControlService {
   private async assertActorCanManagePermissionCodes(
     actorUserId: string,
     permissionCodes: readonly string[],
+    authSessionId?: string | null,
   ): Promise<void> {
     const uniqueCodes = [...new Set(permissionCodes)];
     if (uniqueCodes.length === 0) {
       return;
     }
-    if (await this.actorIsProtectedSuperadmin(actorUserId)) {
+    if (
+      await new PlatformAuthorizationService(this.prisma).isSuperadmin(
+        actorUserId,
+        authSessionId,
+      )
+    ) {
       return;
     }
     if (
@@ -667,7 +694,7 @@ export class AccessControlService {
       );
     }
     const actorPermissions =
-      await this.platformPermissionCodesForUser(actorUserId);
+      await this.platformPermissionCodesForUser(actorUserId, authSessionId);
     const unassignableCodes = uniqueCodes.filter(
       (code) => !actorPermissions.has(code),
     );
@@ -684,42 +711,31 @@ export class AccessControlService {
   private async assertCanEditPlatformRole(
     actorUserId: string,
     systemCode: string | null,
+    authSessionId?: string | null,
   ): Promise<void> {
-    const authority = await platformRoleAuthority(this.prisma, actorUserId);
+    const authority = await platformRoleAuthority(
+      this.prisma,
+      actorUserId,
+      authSessionId,
+    );
     if (
       authority.impersonating ||
       (!authority.isSuperadmin &&
-        (!authority.permissions.includes(
-          PLATFORM_PERMISSIONS.platformRolesManage,
-        ) ||
-          systemCode !== "platform-support-admin"))
+        !authority.permissions.includes(PLATFORM_PERMISSIONS.platformRolesManage))
     )
       roleDenied();
-    if (!PLATFORM_ROLE_CODES.includes(systemCode ?? ""))
+    if (systemCode && !PLATFORM_ROLE_CODES.includes(systemCode))
       roleDenied("Protected or retired roles cannot be edited here.");
-  }
-
-  private async actorIsProtectedSuperadmin(
-    actorUserId: string,
-  ): Promise<boolean> {
-    const superadmin = await this.prisma.platformRoleAssignment.findFirst({
-      where: {
-        userId: actorUserId,
-        role: PlatformRole.SELFX_SUPER_ADMIN,
-        status: PlatformRoleAssignmentStatus.ACTIVE,
-      },
-      select: { id: true },
-    });
-    return Boolean(superadmin);
   }
 
   private async platformPermissionCodesForUser(
     userId: string,
+    authSessionId?: string | null,
   ): Promise<Set<string>> {
     return new Set(
       await new PlatformAuthorizationService(
         this.prisma,
-      ).allPlatformPermissionsForUser(userId),
+      ).allPlatformPermissionsForUser(userId, authSessionId),
     );
   }
 

@@ -100,7 +100,12 @@ export class StoreRbacController {
       storeId,
       user.authSessionId,
     );
-    const permissions = await this.rbac.effectivePermissions(user.id, storeId);
+    const permissions = await this.rbac.effectivePermissions(
+      user.id,
+      storeId,
+      true,
+      user.authSessionId,
+    );
     const creditSummary =
       await this.entitlements?.getStoreCreditSummary(storeId);
     return {
@@ -304,7 +309,11 @@ export class StoreRbacController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.platformAuthorization.requirePermission(user.id, permission);
+    await this.platformAuthorization.requirePermission(
+      user.id,
+      permission,
+      user.authSessionId,
+    );
     return user;
   }
 
@@ -326,11 +335,17 @@ export class StoreRbacController {
       await this.platformAuthorization.hasPermission(
         user.id,
         platformPermission,
+        user.authSessionId,
       )
     ) {
       return user;
     }
-    await this.rbac.requireStorePermission(user.id, storeId, storePermission);
+    await this.rbac.requireStorePermission(
+      user.id,
+      storeId,
+      storePermission,
+      user.authSessionId,
+    );
     return user;
   }
 }

@@ -448,14 +448,15 @@ Live checkout, product orders and APK Buy remain outside this test milestone.
 
 ### ROLES-1 — Unified role visibility and controlled permission editing
 
-User Management > Roles presents the five approved role types: Platform
-Superadmin, Platform Admin, Platform Staff, Store Admin and Store Staff. Platform
-roles remain global; Store roles apply only to the selected Store. Superadmin
-authority remains protected outside ordinary role assignment and editing.
+User Management > Roles presents four default roles: Platform Superadmin,
+Platform Admin, Store Admin and Store Staff. Platform roles remain global; Store
+roles apply only to the selected Store. Superadmin authority remains protected
+outside ordinary role assignment and editing. Superadmin can add custom Platform
+roles using permissions from the backend registry.
 
 Superadmin may configure ordinary roles and each Store's permission limit.
-Delegated platform role managers may change Platform Staff permissions only
-within their own authority. Delegated Store role managers may configure Store
+Delegated platform role managers may change lower-privilege custom Platform
+roles only within their own authority. Delegated Store role managers may configure Store
 roles within that Store's permission limit. An actual Store Admin may configure
 only Staff's daily operational permissions in their own Store, bounded by their
 own permissions and the Store limit. Staff cannot receive user, role, account or
@@ -530,12 +531,13 @@ with no active admin uses controlled first-admin repair. Protected Superadmins,
 deleted accounts/links and Store permission ceilings remain protected.
 
 
-### USERS-2 — Five roles and user/Store deletion
+### USERS-2 — User/Store deletion and role display
 
-The approved role model is Platform Superadmin, Platform Admin, Platform Staff,
-Store Admin and Staff. Store Owner/Admin and Manager/Staff are consolidated in
-product language. Historical database role values remain compatibility details.
-User Management replaces Access Control; Roles replaces Platform Roles.
+The approved default role model is Platform Superadmin, Platform Admin, Store
+Admin and Staff. Support Admin and Platform Staff are retired. Store Owner/Admin
+and Manager/Staff membership values are represented in product language by the
+two default Store roles. Historical database role values remain compatibility
+details. User Management replaces Access Control; Roles replaces Platform Roles.
 
 Superadmins may delete ordinary accounts; protected Superadmin removal remains
 out of scope. Store-associated accounts are soft deleted, lose login access and
@@ -780,9 +782,11 @@ Product rules:
    codes such as `stores.view`, `users.view`, `roles.assign` and
    `kiosks.configure`.
 3. Store role assignment must never assign a role from another Store.
-4. SelfX platform roles remain separate from Store roles. `SELFX_SUPER_ADMIN`
-   remains protected platform authority; `SELFX_STAFF_ADMIN` is a constrained
-   platform administration role.
+4. SelfX platform roles remain separate from Store roles. Default roles are
+   `SELFX_SUPER_ADMIN` and `SELFX_ADMIN`; the Store defaults are Store Admin and
+   Staff. Support Admin is retired. Superadmin may create custom Platform roles
+   from the backend permission registry while protected Superadmin authority
+   remains inaccessible to ordinary Admins.
 5. Permission definitions and Store role assignment are initially controlled by
    authorized SelfX platform administrators.
 6. Store management UI includes Store Users and Store Roles views in dedicated
@@ -796,7 +800,7 @@ Product rules:
    Store capability on the next protected request without requiring the user to
    log in again.
 10. Store RBAC must not create, mutate, demote or delete SelfX platform roles.
-    Normal Store users and `SELFX_STAFF_ADMIN` must not be able to assign or
+    Normal Store users and `SELFX_ADMIN` must not be able to assign or
     remove `SELFX_SUPER_ADMIN`.
 11. Global Superadmin kiosk fleet management remains a platform capability and
     must not be moved under normal Store-scoped menus or authorization.
@@ -1135,13 +1139,18 @@ Performs restricted store-level tasks.
 
 Performs permitted kiosk-related operations.
 
-### SelfX Support Administrator
+### SelfX Admin
 
-Provides controlled customer support.
+Performs permitted SelfX platform operations, with Superadmin-only authorities
+remaining protected.
 
 ### SelfX Super Administrator
 
 Manages the SelfX SaaS platform.
+
+The default SelfX roles are Superadmin and Admin. The default Store roles are
+Store Admin and Staff. Support Administrator is retired. Superadmin may create
+custom Platform roles and assign permissions from the backend-owned registry.
 
 Exact role/permission mappings belong in Technical Requirements.
 

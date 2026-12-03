@@ -835,7 +835,7 @@ RBAC-1.1 deployment-readiness validation must additionally prove:
 - Prisma client generation and schema validation pass on the deployment target;
 - Store RBAC migration constraints protect permission codes, Store role
   ownership, membership-role assignment and duplicate edges;
-- `SELFX_SUPER_ADMIN` remains immutable from Staff Admin and Store RBAC paths;
+- `SELFX_SUPER_ADMIN` remains immutable from Admin and Store RBAC paths;
 - cross-Store IDOR attempts are rejected by backend authorization and composite
   Store checks;
 - effective permissions are deny-by-default, DB-authoritative and immediately
@@ -852,7 +852,10 @@ RBAC-1.1 deployment-readiness validation must additionally prove:
 Goal:
 
 Implement the global SelfX permission registry, configurable Platform roles and
-Store permission ceilings while preserving RBAC-1 Store users/roles.
+Store permission ceilings while preserving RBAC-1 Store users/roles. The default
+roles are Platform Superadmin, Platform Admin, Store Admin and Staff; Support
+Admin and Platform Staff are retired. Superadmin may create custom Platform
+roles from registered permissions.
 
 Implementation scope:
 
@@ -1152,8 +1155,11 @@ Phase 3 implements the predefined organization/store roles:
 
 SelfX platform roles remain separate:
 
-- SELFX_SUPPORT_ADMIN
+- SELFX_ADMIN
 - SELFX_SUPER_ADMIN
+
+The default Store roles are Store Admin and Staff. Support Admin is retired.
+Superadmin may create custom Platform roles using registered permissions.
 
 Platform roles must not be represented as merchant organization memberships.
 

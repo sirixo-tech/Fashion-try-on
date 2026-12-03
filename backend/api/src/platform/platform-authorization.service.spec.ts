@@ -40,7 +40,7 @@ describe("RBAC-1.1 platform authority boundaries", () => {
     userIds = [];
     await new AccessControlService(prisma).listPlatformRoles();
     adminMap = await prisma.platformAccessRole.findUniqueOrThrow({
-      where: { systemCode: "platform-staff-admin" },
+      where: { systemCode: "platform-admin" },
       select: { id: true, permissions: { select: { permissionId: true } } },
     });
     // Bootstrap identities follow saved role maps; use explicit permissions rather than relying on read-time defaults.
@@ -87,11 +87,11 @@ describe("RBAC-1.1 platform authority boundaries", () => {
     await prisma.$disconnect();
   });
 
-  it("keeps Superadmin global while Staff Admin cannot reach Superadmin-only authorities", async () => {
+  it("keeps Superadmin global while Admin cannot reach Superadmin-only authorities", async () => {
     const superadmin = await createUser("super");
     const staffAdmin = await createUser("staff");
     await assign(superadmin.id, PlatformRole.SELFX_SUPER_ADMIN);
-    await assign(staffAdmin.id, PlatformRole.SELFX_STAFF_ADMIN);
+    await assign(staffAdmin.id, PlatformRole.SELFX_ADMIN);
 
     for (const permission of Object.values(PLATFORM_PERMISSIONS)) {
       await expect(

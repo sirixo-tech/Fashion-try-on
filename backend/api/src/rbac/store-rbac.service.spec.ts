@@ -135,14 +135,19 @@ describe.skipIf(!url)("Application-wide Store roles", () => {
     });
     return { id, roleId: role.id };
   }
-  async function save(actor: string, code: string, codes: string[]) {
+  async function save(
+    actor: string,
+    code: string,
+    codes: string[],
+    authSessionId?: string,
+  ) {
     const role = (await readGlobalStoreRoles(db)).find(
       (r) => r.systemCode === code,
     )!;
     return global.replace(actor, code, {
       permissionCodes: codes,
       expectedUpdatedAt: role.updatedAt.toISOString(),
-    });
+    }, authSessionId);
   }
   function controller(actor: string, authSessionId?: string) {
     return new RolesWorkspaceController(
@@ -368,7 +373,7 @@ describe.skipIf(!url)("Application-wide Store roles", () => {
     const superadmin = await user(true),
       actor = await user();
     const platformRole = (await access.listPlatformRoles()).data.find(
-      (r) => r.systemCode === "platform-support-admin",
+      (r) => r.systemCode === "platform-admin",
     )!;
     const previous = platformRole.permissions.map((p) => p.code);
     try {
@@ -543,7 +548,9 @@ describe.skipIf(!url)("Application-wide Store roles", () => {
     await expect(
       controller(actor, authSessionId).context(request),
     ).rejects.toMatchObject(denied);
-    await expect(save(actor, "staff", [])).rejects.toMatchObject(denied);
+    await expect(
+      save(actor, "staff", [], authSessionId),
+    ).rejects.toMatchObject(denied);
     expect(
       (await controller(actor, authSessionId).store(request, tenant)).policy
         .canEditStaff,

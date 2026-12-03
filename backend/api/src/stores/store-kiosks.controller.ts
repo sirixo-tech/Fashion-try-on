@@ -48,6 +48,7 @@ export class StoreKiosksController {
       user.id,
       storeId,
       permission,
+      user.authSessionId,
     );
     return user;
   }

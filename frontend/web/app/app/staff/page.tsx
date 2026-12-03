@@ -431,7 +431,7 @@ export default function StaffPage() {
                   },
                   {
                     value: "platform",
-                    label: "Platform Staff",
+                    label: "Admin",
                     disabled: !canViewPlatformUsers,
                   },
                 ]}

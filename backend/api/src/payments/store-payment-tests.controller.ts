@@ -53,7 +53,12 @@ export class StorePaymentTestsController {
         "PAYMENT_IMPERSONATION_RESTRICTED",
         "Exit Store impersonation to configure or test a payment account.",
       );
-    await this.rbac.requireStorePaymentPermission(user.id, storeId, managing);
+    await this.rbac.requireStorePaymentPermission(
+      user.id,
+      storeId,
+      managing,
+      user.authSessionId,
+    );
     return user;
   }
 

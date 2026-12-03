@@ -4,7 +4,7 @@ import type { StorePermission } from "./stores";
 export type RolesContext = {
   canViewPlatform: boolean;
   canEditPlatformAdmin: boolean;
-  canEditPlatformStaff: boolean;
+  canEditPlatformRoles: boolean;
   assignablePlatformCodes: string[];
   roles: PlatformRole[];
   permissions: AccessPermission[];

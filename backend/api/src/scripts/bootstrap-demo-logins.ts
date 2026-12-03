@@ -41,14 +41,9 @@ const PLATFORM_USERS: readonly DemoPlatformUser[] = [
     platformRole: PlatformRole.SELFX_SUPER_ADMIN,
   },
   {
-    email: "platform-staff-admin@selfx.local",
-    displayName: "SelfX Demo Staff Admin",
-    platformRole: PlatformRole.SELFX_STAFF_ADMIN,
-  },
-  {
-    email: "support-admin@selfx.local",
-    displayName: "SelfX Demo Support Admin",
-    platformRole: PlatformRole.SELFX_SUPPORT_ADMIN,
+    email: "admin@selfx.local",
+    displayName: "SelfX Demo Admin",
+    platformRole: PlatformRole.SELFX_ADMIN,
   },
 ];
 

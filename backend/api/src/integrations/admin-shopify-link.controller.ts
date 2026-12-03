@@ -56,12 +56,14 @@ export class AdminShopifyLinkController {
       !(await this.platformAuthorization.hasPermission(
         user.id,
         PLATFORM_PERMISSIONS.integrationsManage,
+        user.authSessionId,
       ))
     ) {
       await this.rbac.requireStorePermission(
         user.id,
         dto.storeId,
         STORE_PERMISSION_CODES.integrationsManage,
+        user.authSessionId,
       );
     }
     return this.links.approve(user.id, linkToken, dto.storeId);

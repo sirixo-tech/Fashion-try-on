@@ -357,7 +357,7 @@ unknown test records a new status diagnostic where possible.
 ### ROLES-1 — Review and edit scoped role permissions
 
 Superadmin opens User Management > Roles and sees one Role Registry containing
-Platform Superadmin, Platform Admin, Platform Staff, Store Admin and Store Staff,
+Platform Superadmin, Platform Admin, Store Admin and Store Staff,
 without separate scope tabs. Select any role to show its permission checkboxes;
 the selected role has a clear border and highlight. For Store roles, select an
 active Store. Platform/Store labels keep each role's scope explicit. Review the
@@ -2456,21 +2456,21 @@ Webhook delivery is treated as at-least-once.
 
 ---
 
-# 10. SelfX Support and Platform Journeys
+# 10. SelfX Platform Administration Journeys
 
-## 10.1 Support View
+## 10.1 Store Administration View
 
 ### Primary Actor
 
-SelfX Support Admin
+SelfX Admin or Superadmin
 
 ### Main Flow
 
-1. Support user opens an organization support context.
-2. SelfX checks platform support permission.
-3. Support sees permitted organization/store operational information.
+1. Admin opens an authorized Store context.
+2. SelfX checks the assigned Platform permission.
+3. Admin sees permitted Store operational information.
 4. Sensitive secrets/passwords are never exposed.
-5. Any sensitive support actions are audited.
+5. Any sensitive administrative actions are audited.
 
 ---
 
@@ -2489,13 +2489,18 @@ Authorized SelfX Admin
 1. Admin selects organization/store context.
 2. Admin requests impersonation.
 3. SelfX records the real actor, effective context, and administrator auth session.
-4. Impersonation remains active until explicitly ended or the administrator auth
-   session is revoked or expires.
-5. UI visibly indicates impersonation.
-6. Admin performs allowed actions under the effective context.
-7. Audit events preserve the real actor.
-8. Admin explicitly exits, logs out, or the auth session expires.
-9. Impersonation session is revoked/closed.
+4. Each authenticated login session has its own independent Store context; a
+   user's other browser/device sessions are unaffected.
+5. Repeating the same start request in that login session returns the existing
+   impersonation. Starting a different Store context replaces only that
+   session's current context.
+6. Impersonation remains active until explicitly ended or the administrator
+   auth session is revoked or expires.
+7. UI visibly indicates impersonation.
+8. Admin performs allowed actions under the effective context.
+9. Audit events preserve the real platform actor.
+10. Admin explicitly exits, logs out, or the auth session expires.
+11. Ending impersonation affects only the current authenticated login session.
 
 ### Security Rules
 

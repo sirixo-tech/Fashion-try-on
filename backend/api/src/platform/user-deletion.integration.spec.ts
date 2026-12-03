@@ -811,10 +811,10 @@ describe.skipIf(!url)(
       const access = new AccessControlService(db as PrismaService);
       expect(
         (await access.listPlatformRoles()).data.map((r) => r.name).sort(),
-      ).toEqual(["Platform Admin", "Platform Staff"]);
+      ).toEqual(["Admin"]);
       await expect(
         access.createPlatformRole(superId, { name: "Custom" }),
-      ).rejects.toMatchObject(code("FIXED_ROLES_ONLY"));
+      ).resolves.toMatchObject({ name: "Custom", systemCode: null });
     });
   },
 );

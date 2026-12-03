@@ -252,8 +252,8 @@ Authorization must consider:
 
 SelfX platform roles are separate from organization memberships.
 
-Do not model SelfX Support Admins or SelfX Super Admins as members of a fake
-or internal merchant organization.
+Do not model SelfX platform administrators as members of a fake or internal
+merchant organization.
 
 Organization/store roles include:
 
@@ -265,10 +265,11 @@ Organization/store roles include:
 - STORE_STAFF
 - KIOSK_OPERATOR
 
-SelfX platform roles include:
-
-- SELFX_SUPPORT_ADMIN
-- SELFX_SUPER_ADMIN
+SelfX has four default roles: Superadmin and Admin at the Platform level, and
+Store Admin and Staff at the Store level. The duplicate Support Admin role is
+retired. Superadmin may add application-wide custom Platform roles and grant
+permissions from the backend permission registry; protected Superadmin-only
+permissions and bootstrap authority remain inaccessible to ordinary Admins.
 
 Platform authorization and organization/store authorization are separate
 concerns.

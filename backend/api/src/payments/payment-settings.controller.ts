@@ -93,6 +93,7 @@ export class PlatformPaymentGatewaysController {
         writing
           ? PLATFORM_PERMISSIONS.integrationsManage
           : PLATFORM_PERMISSIONS.integrationsView,
+        user.authSessionId,
       ))
     )
       throw new ApiErrorException(
@@ -209,7 +210,12 @@ export class StorePaymentSettingsController {
         "PAYMENT_IMPERSONATION_RESTRICTED",
         "Payment credentials and selection cannot be changed during Store impersonation.",
       );
-    await this.rbac.requireStorePaymentPermission(user.id, storeId, writing);
+    await this.rbac.requireStorePaymentPermission(
+      user.id,
+      storeId,
+      writing,
+      user.authSessionId,
+    );
     return user;
   }
 }

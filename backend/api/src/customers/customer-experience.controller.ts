@@ -347,6 +347,7 @@ export class CustomerStoreQrController {
       manage
         ? STORE_PERMISSION_CODES.integrationsManage
         : STORE_PERMISSION_CODES.integrationsView,
+      actor.authSessionId,
     );
     return actor;
   }

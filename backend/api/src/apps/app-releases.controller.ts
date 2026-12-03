@@ -66,16 +66,19 @@ export class AppReleasesController {
       await this.platform.requirePermission(
         user.id,
         PLATFORM_PERMISSIONS.appReleasesManage,
+        user.authSessionId,
       );
     else if (
       !(await this.platform.hasPermission(
         user.id,
         PLATFORM_PERMISSIONS.appReleasesView,
+        user.authSessionId,
       ))
     )
       await this.platform.requirePermission(
         user.id,
         PLATFORM_PERMISSIONS.appReleasesManage,
+        user.authSessionId,
       );
     return user;
   }
@@ -165,6 +168,7 @@ export class AppReleasesController {
     await this.platform.requirePermission(
       user.id,
       PLATFORM_PERMISSIONS.appReleasesManage,
+      user.authSessionId,
     );
     return this.releases.download(id, false);
   }
@@ -235,11 +239,13 @@ export class StoreAppDownloadsController {
       user.id,
       storeId,
       "kiosks.view",
+      user.authSessionId,
     );
     const access = await this.rbac.effectivePermissions(
       user.id,
       storeId,
       false,
+      user.authSessionId,
     );
     if (
       !access.featureKeys.some((key) =>

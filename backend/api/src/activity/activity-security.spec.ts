@@ -62,11 +62,9 @@ describe("audit projection", () => {
     );
   });
   it("preserves existing non-Superadmin role defaults", () => {
-    for (const role of [
-      PlatformRole.SELFX_STAFF_ADMIN,
-      PlatformRole.SELFX_SUPPORT_ADMIN,
-    ])
-      expect(permissionsForPlatformRole(role)).not.toContain("AUDIT_LOGS_VIEW");
+    expect(permissionsForPlatformRole(PlatformRole.SELFX_ADMIN)).not.toContain(
+      "AUDIT_LOGS_VIEW",
+    );
     expect(
       permissionsForPlatformRole(PlatformRole.SELFX_SUPER_ADMIN),
     ).toContain("AUDIT_LOGS_EXPORT");

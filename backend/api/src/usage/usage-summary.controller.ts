@@ -47,6 +47,7 @@ export class UsageSummaryController {
       await this.platformAuthorization.hasPermission(
         user.id,
         PLATFORM_PERMISSIONS.usageView,
+        user.authSessionId,
       )
     ) {
       return this.usage.summary(query);
@@ -56,12 +57,14 @@ export class UsageSummaryController {
         user.id,
         query.storeId,
         STORE_PERMISSION_CODES.analyticsView,
+        user.authSessionId,
       );
       return this.usage.summary(query);
     }
     await this.platformAuthorization.requirePermission(
       user.id,
       PLATFORM_PERMISSIONS.usageView,
+      user.authSessionId,
     );
     return this.usage.summary(query);
   }

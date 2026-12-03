@@ -147,12 +147,14 @@ export class StoreOrderPaymentsController {
       !(await this.platform.hasPermission(
         user.id,
         PLATFORM_PERMISSIONS.storesUpdate,
+        user.authSessionId,
       ))
     )
       await this.rbac.requireStorePermission(
         user.id,
         storeId,
         STORE_PERMISSION_CODES.storesUpdate,
+        user.authSessionId,
       );
     return user;
   }

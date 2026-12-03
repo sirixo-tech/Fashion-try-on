@@ -319,14 +319,12 @@ describe("Content report HTTP authorization and validation", () => {
     expect(permissionsForPlatformRole("SELFX_SUPER_ADMIN")).toContain(
       "CONTENT_REPORTS_MANAGE",
     );
-    for (const role of ["SELFX_STAFF_ADMIN", "SELFX_SUPPORT_ADMIN"] as const) {
-      expect(permissionsForPlatformRole(role)).not.toContain(
-        "CONTENT_REPORTS_VIEW",
-      );
-      expect(permissionsForPlatformRole(role)).not.toContain(
-        "CONTENT_REPORTS_MANAGE",
-      );
-    }
+    expect(permissionsForPlatformRole("SELFX_ADMIN")).not.toContain(
+      "CONTENT_REPORTS_VIEW",
+    );
+    expect(permissionsForPlatformRole("SELFX_ADMIN")).not.toContain(
+      "CONTENT_REPORTS_MANAGE",
+    );
     expect(
       platformPermissionsWithViewImplied(["CONTENT_REPORTS_MANAGE"]),
     ).toContain("CONTENT_REPORTS_VIEW");

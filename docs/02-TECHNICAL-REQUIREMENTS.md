@@ -535,8 +535,8 @@ editing rights from a role label or client-supplied Store id.
 
 Reuse existing permission replacement routes with centralized hierarchy checks.
 Only Superadmin may change the Store permission ceiling; other managers cannot
-grant beyond it. Platform managers can edit only lower Platform Staff authority,
-including metadata/status changes, and change only permissions they hold.
+grant beyond it. Superadmin manages custom Platform roles; other authorized
+Platform role managers cannot grant permissions they do not hold.
 Store Admin delegation is restricted to the approved Staff operational set.
 Disable all permission mutations while impersonating; scope reads to the target
 Store. Default role maps are populated only at initial creation, never restored
@@ -1026,8 +1026,8 @@ tenant compatibility layer.
   registry. Controllers and services must authorize from stored roles and
   permissions, not from client-supplied role names.
 - Platform authorization remains separate in `platform_role_assignments`.
-  `SELFX_SUPER_ADMIN` is immutable full platform authority; `SELFX_STAFF_ADMIN`
-  may administer operational Store RBAC without becoming a Store member.
+  `SELFX_SUPER_ADMIN` is immutable full platform authority; `SELFX_ADMIN`
+  may administer permitted Platform operations without becoming a Store member.
 - RBAC-1 seeds system Store roles for existing Stores and backfills current
   tenant memberships to compatible system roles.
 - Existing-user Store membership assignment is supported. Email invitation
@@ -1537,10 +1537,11 @@ Protected route coverage:
     STORE_STAFF
     KIOSK_OPERATOR
     SelfX platform roles are separate from organization memberships.
-    Platform roles include:
-    SELFX_SUPPORT_ADMIN
-    SELFX_SUPER_ADMIN
-    Do not model SelfX Support Admins or SelfX Super Admins as memberships in a fake/internal merchant organization.
+    Platform roles include the default Superadmin and Admin roles. Store Admin
+    and Staff are the two default Store roles. Support Admin is retired; do not
+    create or assign it. Superadmin may create custom Platform roles from the
+    backend permission registry. Do not model Platform admins as memberships in
+    a fake/internal merchant organization.
     Platform authorization and organization/store authorization are separate concerns.
     SelfX platform privileges should use explicit platform permissions rather than scattered unconditional Super Admin bypasses.
     Phase 3 starts with predefined roles, but authorization must still be permission-driven. Role names resolve centrally to permissions plus store scope; controllers and services must not scatter checks such as `role === "ADMIN"`.
@@ -1716,7 +1717,11 @@ Protected route coverage:
     effective role/context
     start/end time
     selected application-wide Store role
-    only one active session per actor
+    at most one active impersonation per authenticated administrator session;
+    distinct login sessions for the same administrator remain independent
+    repeating the same start request in one login session reuses its active
+    impersonation; starting another Store replaces only that session's context
+    ending impersonation affects only the authenticated session that owns it
     Impersonation must be:
     permission-controlled
     clearly visible

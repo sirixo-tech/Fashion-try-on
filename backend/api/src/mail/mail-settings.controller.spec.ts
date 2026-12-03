@@ -36,7 +36,7 @@ describe("Mail Settings access and validation", () => {
       expect.arrayContaining(["recipient", "idempotencyKey"]),
     );
   });
-  it("denies Store users and platform staff even when general platform permissions exist", async () => {
+  it("denies Store users and Platform Admin even when general platform permissions exist", async () => {
     const auth = {
       requireAccessUser: vi.fn().mockResolvedValue({ id: "staff" }),
     };

@@ -137,6 +137,7 @@ export class PlatformPaymentTestsController {
         managing
           ? PLATFORM_PERMISSIONS.integrationsManage
           : PLATFORM_PERMISSIONS.integrationsView,
+        user.authSessionId,
       ))
     )
       throw new ApiErrorException(

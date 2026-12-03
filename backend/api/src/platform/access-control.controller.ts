@@ -58,8 +58,11 @@ export class AccessControlController {
       request.headers.authorization,
     );
     const [isSuperadmin, permissions] = await Promise.all([
-      this.platformAuthorization.isSuperadmin(user.id),
-      this.platformAuthorization.allPlatformPermissionsForUser(user.id),
+      this.platformAuthorization.isSuperadmin(user.id, user.authSessionId),
+      this.platformAuthorization.allPlatformPermissionsForUser(
+        user.id,
+        user.authSessionId,
+      ),
     ]);
     return { isSuperadmin, permissions };
   }
@@ -73,13 +76,17 @@ export class AccessControlController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.requireAnyPlatformPermissionForUser(user.id, [
-      PLATFORM_PERMISSIONS.permissionsView,
-      PLATFORM_PERMISSIONS.platformRolesManage,
-      PLATFORM_PERMISSIONS.storeRolesView,
-      PLATFORM_PERMISSIONS.storeRolesManage,
-      PLATFORM_PERMISSIONS.permissionsManage,
-    ]);
+    await this.requireAnyPlatformPermissionForUser(
+      user.id,
+      [
+        PLATFORM_PERMISSIONS.permissionsView,
+        PLATFORM_PERMISSIONS.platformRolesManage,
+        PLATFORM_PERMISSIONS.storeRolesView,
+        PLATFORM_PERMISSIONS.storeRolesManage,
+        PLATFORM_PERMISSIONS.permissionsManage,
+      ],
+      user.authSessionId,
+    );
     return this.accessControl.listPermissions();
   }
 
@@ -105,11 +112,26 @@ export class AccessControlController {
     @Req() request: FastifyRequest,
     @Body() dto: CreatePlatformRoleDto,
   ): Promise<PlatformRoleDto> {
-    const user = await this.requireAnyPlatformPermission(request, [
-      PLATFORM_PERMISSIONS.platformRolesManage,
-      PLATFORM_PERMISSIONS.permissionsManage,
-    ]);
-    return this.accessControl.createPlatformRole(user.id, dto);
+    const user = await this.auth.requireAccessUser(
+      request.headers.authorization,
+    );
+    if (
+      !(await this.platformAuthorization.isSuperadmin(
+        user.id,
+        user.authSessionId,
+      ))
+    ) {
+      await this.platformAuthorization.requirePermission(
+        user.id,
+        PLATFORM_PERMISSIONS.platformRolesManage,
+        user.authSessionId,
+      );
+    }
+    return this.accessControl.createPlatformRole(
+      user.id,
+      dto,
+      user.authSessionId,
+    );
   }
 
   @Patch("roles/:roleId")
@@ -124,7 +146,12 @@ export class AccessControlController {
       PLATFORM_PERMISSIONS.platformRolesManage,
       PLATFORM_PERMISSIONS.permissionsManage,
     ]);
-    return this.accessControl.updatePlatformRole(user.id, roleId, dto);
+    return this.accessControl.updatePlatformRole(
+      user.id,
+      roleId,
+      dto,
+      user.authSessionId,
+    );
   }
 
   @Put("roles/:roleId/permissions")
@@ -143,6 +170,7 @@ export class AccessControlController {
       user.id,
       roleId,
       dto,
+      user.authSessionId,
     );
   }
 
@@ -231,26 +259,38 @@ export class AccessControlController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    await this.requireAnyPlatformPermissionForUser(user.id, permissions);
+    await this.requireAnyPlatformPermissionForUser(
+      user.id,
+      permissions,
+      user.authSessionId,
+    );
     return user;
   }
 
   private async requireAnyPlatformPermissionForUser(
     userId: string,
     permissions: readonly PlatformPermission[],
+    authSessionId?: string | null,
   ): Promise<void> {
     const fallbackPermission = permissions[0];
     if (!fallbackPermission) {
       throw new Error("At least one Platform permission is required.");
     }
     for (const permission of permissions) {
-      if (await this.platformAuthorization.hasPermission(userId, permission)) {
+      if (
+        await this.platformAuthorization.hasPermission(
+          userId,
+          permission,
+          authSessionId,
+        )
+      ) {
         return;
       }
     }
     await this.platformAuthorization.requirePermission(
       userId,
       fallbackPermission,
+      authSessionId,
     );
   }
 }

@@ -180,7 +180,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
               child: Container(
                 width: 78,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: person ? Colors.white : CustomerColors.canvas,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: selected
@@ -731,6 +731,8 @@ class _PreviewCard extends StatelessWidget {
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   );
 
+  bool get _catalogGarmentImage => imageUrl != null || assetPath != null;
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(7),
@@ -755,10 +757,18 @@ class _PreviewCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: _catalogGarmentImage
+                        ? CustomerColors.canvas
+                        : Colors.white,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
                 bytes != null
                     ? Image.memory(bytes!, fit: BoxFit.cover)
                     : assetPath != null
-                    ? Image.asset(assetPath!, fit: BoxFit.cover)
+                    ? Image.asset(assetPath!, fit: BoxFit.contain)
                     : photo != null
                     ? CustomerAssetImage(
                         experience: experience,
@@ -769,7 +779,7 @@ class _PreviewCard extends StatelessWidget {
                     : imageUrl != null
                     ? Image.network(
                         imageUrl!,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => Center(
                           child: Icon(icon, color: CustomerColors.muted),
                         ),

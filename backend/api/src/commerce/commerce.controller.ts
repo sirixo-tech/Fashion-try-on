@@ -143,6 +143,7 @@ export class StoreCommerceController {
         writing
           ? PLATFORM_PERMISSIONS.storesUpdate
           : PLATFORM_PERMISSIONS.storesView,
+        user.authSessionId,
       ))
     ) {
       await this.rbac.requireStorePermission(
@@ -151,6 +152,7 @@ export class StoreCommerceController {
         writing
           ? STORE_PERMISSION_CODES.storesUpdate
           : STORE_PERMISSION_CODES.storesView,
+        user.authSessionId,
       );
     }
     return user;

@@ -39,8 +39,7 @@ const demoLoginGroups = [
     label: "Platform",
     accounts: [
       { label: "Super Admin", email: "super-admin@selfx.local" },
-      { label: "Admin", email: "platform-staff-admin@selfx.local" },
-      { label: "Staff", email: "support-admin@selfx.local" },
+      { label: "Admin", email: "admin@selfx.local" },
     ],
   },
   {

@@ -63,6 +63,7 @@ export class AdminCustomCreditPlansController {
       write
         ? PLATFORM_PERMISSIONS.pricingManage
         : PLATFORM_PERMISSIONS.pricingView,
+      actor.authSessionId,
     );
     return actor;
   }

@@ -58,7 +58,7 @@ const members = [
     roles: [role],
   },
 ];
-const platformRole = { ...role, id: "support", name: "Platform Staff" };
+const platformRole = { ...role, id: "platform", name: "Admin" };
 const store = {
   id: "north",
   name: "North Studio",

@@ -51,7 +51,11 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.listPlatformApplications(user.id, query);
+    return this.applications.listPlatformApplications(
+      user.id,
+      query,
+      user.authSessionId,
+    );
   }
 
   @Get("organization-applications/:applicationId")
@@ -67,7 +71,11 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.getPlatformApplication(user.id, applicationId);
+    return this.applications.getPlatformApplication(
+      user.id,
+      applicationId,
+      user.authSessionId,
+    );
   }
 
   @Post("organization-applications/:applicationId/start-review")
@@ -82,7 +90,11 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.startReview(user.id, applicationId);
+    return this.applications.startReview(
+      user.id,
+      applicationId,
+      user.authSessionId,
+    );
   }
 
   @Post("organization-applications/:applicationId/request-information")
@@ -102,6 +114,7 @@ export class PlatformOrganizationApplicationsController {
       user.id,
       applicationId,
       dto.reviewNotes,
+      user.authSessionId,
     );
   }
 
@@ -118,7 +131,12 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.approve(user.id, applicationId, dto.reviewNotes);
+    return this.applications.approve(
+      user.id,
+      applicationId,
+      dto.reviewNotes,
+      user.authSessionId,
+    );
   }
 
   @Post("organization-applications/:applicationId/reject")
@@ -134,7 +152,12 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.reject(user.id, applicationId, dto.reviewNotes);
+    return this.applications.reject(
+      user.id,
+      applicationId,
+      dto.reviewNotes,
+      user.authSessionId,
+    );
   }
 
   @Post("organization-applications/:applicationId/activation-requirements")
@@ -150,7 +173,12 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.createRequirement(user.id, applicationId, dto);
+    return this.applications.createRequirement(
+      user.id,
+      applicationId,
+      dto,
+      user.authSessionId,
+    );
   }
 
   @Post(
@@ -174,6 +202,7 @@ export class PlatformOrganizationApplicationsController {
       applicationId,
       requirementId,
       dto.metadata,
+      user.authSessionId,
     );
   }
 
@@ -198,6 +227,7 @@ export class PlatformOrganizationApplicationsController {
       applicationId,
       requirementId,
       dto.metadata,
+      user.authSessionId,
     );
   }
 
@@ -213,7 +243,11 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.activateOrganization(user.id, organizationId);
+    return this.applications.activateOrganization(
+      user.id,
+      organizationId,
+      user.authSessionId,
+    );
   }
 
   @Post("organizations/:organizationId/suspend")
@@ -227,6 +261,10 @@ export class PlatformOrganizationApplicationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.applications.suspendOrganization(user.id, organizationId);
+    return this.applications.suspendOrganization(
+      user.id,
+      organizationId,
+      user.authSessionId,
+    );
   }
 }

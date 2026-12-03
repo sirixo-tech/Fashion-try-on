@@ -399,9 +399,12 @@ time and creation time. Store purge queues cleanup in the same database transact
 Historical audit rows retain actor and deleted-Store context after FK SET NULL.
 
 Migration `20261018010000_five_roles` consolidates memberships into canonical
-store-admin/staff role assignments and retires other role definitions. Ordinary
-Platform roles retain internal codes platform-staff-admin/platform-support-admin
-but display Platform Admin/Platform Staff. Old enums remain compatibility data.
+store-admin/staff role assignments and retires other role definitions. The
+2026-12-03 role migration retires the duplicate Platform Support Admin and
+Platform Staff roles, renames the remaining ordinary Platform role to Admin,
+and leaves old migration files as historical records. Support Admin assignments
+are removed, not promoted. The active Prisma enum contains SELFX_ADMIN and
+SELFX_SUPER_ADMIN; custom Platform roles are stored in the role registry.
 The new products.manage permission is backfilled only for Stores that already
 held stores.update, preserving the existing ceiling for other Stores.
 
@@ -792,8 +795,10 @@ Compatibility:
   organization row.
 - Existing membership role enums are backfilled to matching system Store roles
   for continuity.
-- `PlatformRole` adds `SELFX_STAFF_ADMIN`; platform roles remain outside Store
-  memberships and must not be represented as Store roles.
+- Earlier schema migrations added legacy Platform enum values. The active
+  PlatformRole enum now contains only `SELFX_ADMIN` and `SELFX_SUPER_ADMIN`;
+  platform roles remain outside Store memberships and custom roles use the
+  registry tables.
 - Permission registry synchronization is additive. Historical permission rows
   are not removed solely because a later application version omits a code.
 
@@ -816,8 +821,7 @@ New persistence:
 Compatibility and constraints:
 
 - The existing `platform_role_assignments` table remains the protected
-  bootstrap role source for `SELFX_SUPER_ADMIN`, `SELFX_STAFF_ADMIN` and
-  `SELFX_SUPPORT_ADMIN`.
+  bootstrap role source for `SELFX_SUPER_ADMIN` and `SELFX_ADMIN`.
 - Configurable Platform roles are not Store roles and must not be represented
   as organization memberships.
 - `store_permission_grants.store_tenant_id` points at the STORE-1 product Store
@@ -1059,10 +1063,14 @@ Important fields:
 - `created_at`
 - `updated_at`
 
-Platform roles:
+Default Platform roles:
 
-- SELFX_SUPPORT_ADMIN
+- SELFX_ADMIN
 - SELFX_SUPER_ADMIN
+
+The default Store roles are Store Admin and Staff. Support Admin is retired;
+its assignments are removed during the role migration and are not promoted to
+Admin. Superadmin may create custom Platform roles using registered permissions.
 
 Constraints:
 
@@ -1076,7 +1084,7 @@ Indexes:
 
 Rules:
 
-- SelfX Support Admin and SelfX Super Admin are platform roles, not organization memberships;
+- Platform roles are not organization memberships;
 - do not model platform admins as members of a fake/internal merchant organization;
 - platform authorization and organization/store authorization are separate concerns;
 - platform role changes are security-sensitive and must be audited.
@@ -1342,8 +1350,12 @@ Organization/store roles:
 
 SelfX platform roles are assigned through `platform_role_assignments`, not through `organization_memberships`:
 
-- SELFX_SUPPORT_ADMIN
 - SELFX_SUPER_ADMIN
+
+The default Platform role is SELFX_ADMIN alongside SELFX_SUPER_ADMIN. The
+default Store roles are Store Admin and Staff. Support Admin is retired; its
+assignments are removed rather than promoted. Superadmin may create custom
+Platform roles using registered permissions.
 
 Initial role-to-permission mapping may live in application configuration/code.
 
@@ -2719,6 +2731,13 @@ Important fields:
 An administrator explicitly ends impersonation. Logout/revocation or expiry of
 the linked auth session also ends it. There is no separate fixed impersonation
 timeout and no support-reason field.
+
+An authenticated administrator login session may own at most one active Store
+impersonation. Separate login sessions for the same administrator are
+independent. Repeating a start for the same Store and effective role reuses the
+active session; starting a different Store replaces only that login session's
+current context. Ending the session never ends another login session's
+impersonation.
 
 Indexes:
 

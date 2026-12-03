@@ -149,7 +149,7 @@ beforeEach(() => {
     pagination: { total: 1 },
   } as never);
   vi.mocked(listPlatformRoles).mockResolvedValue({
-    data: [{ ...role, id: "platform", name: "Platform Staff" }],
+    data: [{ ...role, id: "platform", name: "Admin" }],
   } as never);
   vi.mocked(listPlatformUsers).mockResolvedValue({
     data: [

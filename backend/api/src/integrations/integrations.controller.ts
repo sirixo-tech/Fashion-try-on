@@ -83,6 +83,7 @@ export class IntegrationsController {
       user.id,
       dto.storeId,
       STORE_PERMISSION_CODES.productsManage,
+      user.authSessionId,
     );
     await this.entitlements?.assertStoreHasFeature(
       dto.storeId,
@@ -135,6 +136,7 @@ export class IntegrationsController {
       user.id,
       storeId,
       STORE_PERMISSION_CODES.productsManage,
+      user.authSessionId,
     );
     await this.entitlements?.assertStoreHasFeature(
       storeId,
@@ -299,12 +301,12 @@ export class IntegrationsController {
       request.headers.authorization,
     );
     for (const permission of platformPermissions) {
-      if (await this.platformAuthorization.hasPermission(user.id, permission)) {
+      if (await this.platformAuthorization.hasPermission(user.id, permission, user.authSessionId)) {
         return user;
       }
     }
     if (storeId) {
-      await this.rbac.requireStorePermission(user.id, storeId, storePermission);
+      await this.rbac.requireStorePermission(user.id, storeId, storePermission, user.authSessionId);
       if (featureKey) {
         await this.entitlements?.assertStoreHasFeature(storeId, featureKey);
       }
@@ -317,6 +319,7 @@ export class IntegrationsController {
     await this.platformAuthorization.requirePermission(
       user.id,
       fallbackPermission,
+      user.authSessionId,
     );
     return user;
   }

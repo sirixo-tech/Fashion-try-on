@@ -88,6 +88,7 @@ export class ProductStockController {
       writing
         ? STORE_PERMISSION_CODES.productsManage
         : STORE_PERMISSION_CODES.storesView,
+      user.authSessionId,
     );
     return user;
   }

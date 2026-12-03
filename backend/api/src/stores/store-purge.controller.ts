@@ -30,7 +30,7 @@ export class StorePurgeController {
     const actor = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    if (!(await this.authorization.isSuperadmin(actor.id)))
+    if (!(await this.authorization.isSuperadmin(actor.id, actor.authSessionId)))
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
         "PLATFORM_PERMISSION_DENIED",

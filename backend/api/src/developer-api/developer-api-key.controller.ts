@@ -92,7 +92,7 @@ export class DeveloperApiKeyController {
       request.headers.authorization,
     );
     for (const permission of platformPermissions) {
-      if (await this.platformAuthorization.hasPermission(user.id, permission)) {
+      if (await this.platformAuthorization.hasPermission(user.id, permission, user.authSessionId)) {
         return user;
       }
     }
@@ -103,6 +103,7 @@ export class DeveloperApiKeyController {
     await this.platformAuthorization.requirePermission(
       user.id,
       fallbackPermission,
+      user.authSessionId,
     );
     return user;
   }

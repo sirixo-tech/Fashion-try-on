@@ -118,7 +118,7 @@ const users = [
   makeUser("suspended", "Taylor Reed", "taylor@example.test", {
     status: "SUSPENDED",
     platformRoles: [
-      { id: "platform-staff", name: "Platform Staff", isActive: true },
+      { id: "platform-admin", name: "Admin", isActive: true },
     ],
   }),
   makeUser("unlinked", "Sam Rivera", "sam@example.test", {

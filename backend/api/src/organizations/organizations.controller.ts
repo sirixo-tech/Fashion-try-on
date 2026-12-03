@@ -72,7 +72,12 @@ export class OrganizationsController {
       user.authSessionId,
     );
     const permissions = current.store
-      ? await this.rbac.effectivePermissions(user.id, current.store.id)
+      ? await this.rbac.effectivePermissions(
+          user.id,
+          current.store.id,
+          true,
+          user.authSessionId,
+        )
       : null;
     const creditSummary = current.store
       ? await this.entitlements.getStoreCreditSummary(current.store.id)

@@ -65,7 +65,7 @@ export class PlatformSettingsController {
     @Body() dto: UpdateLoginPageSettingsDto,
   ): Promise<LoginPageSettingsResponseDto> {
     const user = await this.requireAccessManager(request);
-    if (!(await this.platformAuthorization.isSuperadmin(user.id))) {
+    if (!(await this.platformAuthorization.isSuperadmin(user.id, user.authSessionId))) {
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
         ACCESS_CONTROL_ERROR_CODES.protectedSuperadmin,
@@ -93,7 +93,7 @@ export class PlatformSettingsController {
     @Body() dto: UpdateGarmentPreviewSettingsDto,
   ): Promise<GarmentPreviewPlatformSettingsResponseDto> {
     const user = await this.requireAccessManager(request);
-    if (!(await this.platformAuthorization.isSuperadmin(user.id))) {
+    if (!(await this.platformAuthorization.isSuperadmin(user.id, user.authSessionId))) {
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
         ACCESS_CONTROL_ERROR_CODES.protectedSuperadmin,
@@ -124,7 +124,7 @@ export class PlatformSettingsController {
     @Body() dto: UpdateMediaUploadSettingsDto,
   ): Promise<MediaUploadSettingsResponseDto> {
     const user = await this.requireAccessManager(request);
-    if (!(await this.platformAuthorization.isSuperadmin(user.id))) {
+    if (!(await this.platformAuthorization.isSuperadmin(user.id, user.authSessionId))) {
       throw new ApiErrorException(
         HttpStatus.FORBIDDEN,
         ACCESS_CONTROL_ERROR_CODES.protectedSuperadmin,
@@ -141,6 +141,7 @@ export class PlatformSettingsController {
     await this.platformAuthorization.requirePermission(
       user.id,
       PLATFORM_PERMISSIONS.permissionsManage,
+      user.authSessionId,
     );
     return user;
   }
