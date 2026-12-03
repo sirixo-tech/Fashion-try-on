@@ -197,8 +197,11 @@ class _CustomerShellState extends State<CustomerShell>
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) =>
-          CustomerScannedProductSheet(result: result, priceText: priceText),
+      builder: (_) => CustomerScannedProductSheet(
+        experience: experience,
+        result: result,
+        priceText: priceText,
+      ),
     );
     if (tryOn == true) await tryScannedProduct(result);
   });
@@ -232,68 +235,68 @@ class _CustomerShellState extends State<CustomerShell>
       );
       return;
     }
-    final activeStore = experience.storeVisit?['store'] as Map?;
-    final activeStoreId = activeStore?['id'] as String?;
-    final hasMatchingStoreVisit = activeStoreId == targetStoreId;
+    final hasMatchingStoreVisit = experience.hasActiveStoreVisitFor(
+      targetStoreId,
+    );
+    final hasPersonalCredit = (experience.remaining ?? 0) > 0;
+    final sessionStoreId = (experience.session?['store'] as Map?)?['id'];
     if (hasMatchingStoreVisit &&
-        experience.storeMode &&
-        experience.session != null) {
+        experience.storeSponsoredSession &&
+        sessionStoreId == targetStoreId &&
+        experience.session != null &&
+        experience.run?['status'] != 'COMPLETED' &&
+        experience.run?['status'] != 'FAILED') {
       experience.chooseStoreProduct(product);
       if (mounted) setState(() => tab = 1);
       return;
     }
-    final needsStoreQr = !hasMatchingStoreVisit;
-    if (needsStoreQr || experience.session != null) {
-      final shouldContinue = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const CustomerText('Start a Store Try-On?'),
-          content: CustomerText(
-            needsStoreQr
-                ? experience.session != null
-                      ? 'To try this product, join ${store['name']} with its Store QR. This will leave your current Try-On session.'
-                      : 'To try this product, join ${store['name']} with its Store QR. The Store pays and your personal credits are not used.'
-                : 'Starting this Store Try-On will leave your current session. The Store pays; your personal credits are not used.',
+    final shouldContinue = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: CustomerText(
+          hasMatchingStoreVisit
+              ? 'Use Store-sponsored Try-On?'
+              : hasPersonalCredit
+              ? 'Use a personal credit?'
+              : 'Personal credit unavailable',
+        ),
+        content: CustomerText(
+          hasMatchingStoreVisit
+              ? 'Your active visit to ${store['name']} will pay for this Try-On. Your personal credits will not be used.${experience.session != null ? ' Your current Try-On session will be replaced.' : ''}'
+              : hasPersonalCredit
+              ? 'No active visit to ${store['name']} is linked to this product. You can continue with one personal credit; scanning the Store QR is optional.${experience.session != null ? ' Your current Try-On session will be replaced.' : ''}'
+              : 'No active visit to ${store['name']} is linked to this product, and you have no personal credits available. Add credits or scan the Store QR while visiting the Store.',
+        ),
+        actions: [
+          CustomerSecondaryButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const CustomerText('Cancel'),
           ),
-          actions: [
-            CustomerSecondaryButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const CustomerText('Cancel'),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: CustomerText(
+              hasMatchingStoreVisit
+                  ? 'Continue'
+                  : hasPersonalCredit
+                  ? 'Use personal credit'
+                  : 'View plans',
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: CustomerText(needsStoreQr ? 'Scan Store QR' : 'Continue'),
-            ),
-          ],
+          ),
+        ],
+      ),
+    );
+    if (shouldContinue != true || !mounted) return;
+    if (!hasMatchingStoreVisit && !hasPersonalCredit) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CustomerPlansScreen(experience: experience),
         ),
       );
-      if (shouldContinue != true || !mounted) return;
-      if (needsStoreQr) {
-        final scan = await Navigator.push<CustomerScanResult>(
-          context,
-          MaterialPageRoute(builder: (_) => const CustomerStoreScanner()),
-        );
-        if (scan == null || !mounted) return;
-        if (scan.kind != CustomerScanKind.storeQr) {
-          await customerInfo(
-            context,
-            'Scan a Store QR',
-            'A product barcode identifies the item. Scan the Store QR to start its Store-sponsored Try-On.',
-          );
-          return;
-        }
-        await experience.joinStore(scan.value);
-        if (!mounted) return;
-        final joinedStore = experience.storeVisit?['store'] as Map?;
-        if (joinedStore?['id'] != targetStoreId) {
-          await customerInfo(
-            context,
-            'Different Store scanned',
-            'That QR opens ${joinedStore?['name'] ?? 'another Store'}, but this product belongs to ${store['name']}. Scan the product Store’s QR to continue.',
-          );
-          return;
-        }
-      }
+      return;
+    }
+    if (!hasMatchingStoreVisit && experience.storeMode) {
+      await experience.leaveStore();
       if (!mounted) return;
     }
     final ready = await prepareCustomerStudio(
@@ -301,6 +304,7 @@ class _CustomerShellState extends State<CustomerShell>
       experience,
       product: product,
       demoModelId: experience.demoModelId,
+      storeSponsored: hasMatchingStoreVisit,
     );
     if (!ready || !mounted) return;
     setState(() => tab = 1);
@@ -313,7 +317,7 @@ class _CustomerShellState extends State<CustomerShell>
     bool uploadPerson = false,
     Json? wardrobeItem,
   }) => run(() async {
-    if (wardrobeItem != null && experience.storeMode) {
+    if (wardrobeItem != null && experience.storeProductMode) {
       await customerInfo(
         context,
         'Wardrobe',

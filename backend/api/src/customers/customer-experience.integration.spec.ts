@@ -746,6 +746,34 @@ describe.skipIf(!url)(
         service.storeProducts(customer.id, visit.id),
       ).rejects.toThrow();
     });
+    it("limits each Store visit to three hours", async () => {
+      const before = Date.now();
+      const { visit } = await storeVisit();
+      expect(new Date(visit.expiresAt).getTime()).toBeGreaterThanOrEqual(
+        before + 3 * 60 * 60 * 1000,
+      );
+      expect(new Date(visit.expiresAt).getTime()).toBeLessThanOrEqual(
+        Date.now() + 3 * 60 * 60 * 1000,
+      );
+    });
+    it("rejects a Store visit after its expiry", async () => {
+      const { visit, store } = await storeVisit();
+      const product = await storeProduct(store.id);
+      const input = await inputs(customer, visit.id);
+      await db.customerStoreVisit.update({
+        where: { id: visit.id },
+        data: { expiresAt: new Date(Date.now() - 1) },
+      });
+      await expect(service.storeProducts(customer.id, visit.id)).rejects.toThrow();
+      await expect(
+        service.createRun(customer, { ...input, productId: product.id }),
+      ).rejects.toThrow();
+      expect((await service.summary(customer)).trial).toMatchObject({
+        reserved: 0,
+        used: 0,
+        remaining: 3,
+      });
+    });
     it("never allows arbitrary personal outfits or a different Store product to bill a Store", async () => {
       const { visit } = await storeVisit();
       const input = await inputs(customer, visit.id);
@@ -804,6 +832,39 @@ describe.skipIf(!url)(
           where: { kioskTryOnRunId: run.id, entryType: "CREDIT_CONSUMED" },
         }),
       ).toBe(0);
+    });
+    it("lets a customer use personal credits for an eligible Store product without an active visit", async () => {
+      const { store, visit } = await storeVisit();
+      await db.customerStoreVisit.update({
+        where: { id: visit.id },
+        data: { endedAt: new Date() },
+      });
+      const product = await storeProduct(store.id);
+      const input = await inputs();
+      const beforeStoreCredits = (await entitlements.getCreditBalance(store.id))
+        .availableCredits;
+      const run = await service.createRun(customer, {
+        sessionId: input.sessionId,
+        clientRequestId: input.clientRequestId,
+        personAssetId: input.personAssetId,
+        productId: product.id,
+      });
+      expect(run.payer).toBe("PERSONAL");
+      const storedRun = await db.kioskTryOnRun.findUniqueOrThrow({
+        where: { id: run.id },
+      });
+      expect(storedRun.organizationId).toBeNull();
+      expect(storedRun.customerCreditState).toBe("RESERVED");
+      expect(storedRun.productId).toBe(product.id);
+      expect(storedRun.productStoreNameSnapshot).toBe("Synthetic Store");
+      expect((await service.summary(customer)).trial).toMatchObject({
+        reserved: 1,
+        used: 0,
+        remaining: 3,
+      });
+      expect(
+        (await entitlements.getCreditBalance(store.id)).availableCredits,
+      ).toBe(beforeStoreCredits);
     });
     it("keeps the daily Store limit across QR rescans and never falls back to personal credits", async () => {
       const { store, qr, visit } = await storeVisit(1),

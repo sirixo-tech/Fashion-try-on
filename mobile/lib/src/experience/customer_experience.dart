@@ -96,6 +96,7 @@ class CustomerExperience extends ChangeNotifier {
   int _epoch = 0;
   bool _disposed = false;
   Timer? _poll;
+  Timer? _storeVisitExpiryTimer;
   bool _polling = false;
   CustomerExperience(this.auth) {
     _owner = auth.profile?.id;
@@ -105,7 +106,20 @@ class CustomerExperience extends ChangeNotifier {
       summary?['personalCreditsRemaining'] as int? ??
       (summary?['trial'] as Map?)?['remaining'] as int?;
   bool get available => summary?['generationAvailable'] == true;
-  bool get storeMode => storeVisit != null;
+  bool get hasActiveStoreVisit {
+    final expiresAt = DateTime.tryParse(
+      storeVisit?['expiresAt'] as String? ?? '',
+    );
+    return storeVisit != null &&
+        expiresAt != null &&
+        expiresAt.isAfter(DateTime.now());
+  }
+
+  bool hasActiveStoreVisitFor(String storeId) =>
+      hasActiveStoreVisit && (storeVisit?['store'] as Map?)?['id'] == storeId;
+  bool get storeMode => hasActiveStoreVisit;
+  bool get storeSponsoredSession => session?['payer'] == 'STORE';
+  bool get storeProductMode => storeMode || storeSponsoredSession;
   bool get generating =>
       run != null && !['COMPLETED', 'FAILED'].contains(run!['status']);
   bool get hasUncertainRequest => _requestId != null && run == null;
@@ -114,7 +128,11 @@ class CustomerExperience extends ChangeNotifier {
       !busy &&
       !generating &&
       person != null &&
-      (storeMode ? product != null : outfit != null && (remaining ?? 0) > 0);
+      (product != null
+          ? storeSponsoredSession
+                ? hasActiveStoreVisit
+                : (remaining ?? 0) > 0
+          : !storeSponsoredSession && outfit != null && (remaining ?? 0) > 0);
 
   Uint8List? cachedAssetImage(CustomerPhoto photo) {
     final entry = _assetImageCache.remove(photo.id);
@@ -234,6 +252,7 @@ class CustomerExperience extends ChangeNotifier {
       _clearAssetImageCache();
       _assetImagePreloads.clear();
       _poll?.cancel();
+      _storeVisitExpiryTimer?.cancel();
       _owner = auth.profile?.id;
       summary = session = run = storeVisit = product = null;
       person = outfit = null;
@@ -377,11 +396,19 @@ class CustomerExperience extends ChangeNotifier {
     Json? storeProduct,
     Json? selectedDemoProduct,
     String? selectedDemoModelId,
+    bool storeSponsored = false,
   }) async {
     if (generating || hasUncertainRequest) {
       throw const CustomerApiException(
         'TRYON_PENDING',
         'Check your current Try-On before starting another.',
+      );
+    }
+    final useStoreVisit = storeSponsored && hasActiveStoreVisit;
+    if (storeSponsored && !useStoreVisit) {
+      throw const CustomerApiException(
+        'STORE_SESSION_EXPIRED',
+        'This Store visit has expired. Scan its QR again to use Store-sponsored Try-On.',
       );
     }
     final epoch = _epoch;
@@ -390,11 +417,16 @@ class CustomerExperience extends ChangeNotifier {
       method: 'POST',
       body: {
         // The API uses the account's recorded Terms/Privacy acceptance.
-        if (storeVisit != null) 'storeVisitId': storeVisit!['id'],
+        if (useStoreVisit) 'storeVisitId': storeVisit!['id'],
       },
     );
     if (!_valid(epoch)) return;
     _poll?.cancel();
+    if (!hasActiveStoreVisit) {
+      _storeVisitExpiryTimer?.cancel();
+      storeVisit = null;
+      products = [];
+    }
     session = data;
     product = storeProduct;
     demoProduct = selectedDemoProduct;
@@ -480,7 +512,7 @@ class CustomerExperience extends ChangeNotifier {
         busy ||
         generating ||
         hasUncertainRequest ||
-        storeMode) {
+        storeProductMode) {
       return;
     }
     final epoch = _epoch, sessionId = session!['id'];
@@ -514,7 +546,9 @@ class CustomerExperience extends ChangeNotifier {
       demoModelId = null;
       usingAvatar = false;
       avatarError = null;
-    } else if (purpose == 'GARMENT' && !storeMode) {
+    } else if (purpose == 'GARMENT' &&
+        !storeSponsoredSession &&
+        product == null) {
       outfit = null;
       outfitPreview = null;
       demoProduct = null;
@@ -526,7 +560,7 @@ class CustomerExperience extends ChangeNotifier {
   }
 
   void chooseStoreProduct(Json selected) {
-    if (!storeMode ||
+    if (!hasActiveStoreVisit ||
         session == null ||
         busy ||
         generating ||
@@ -648,7 +682,7 @@ class CustomerExperience extends ChangeNotifier {
           'sessionId': session!['id'],
           'clientRequestId': _requestId,
           'personAssetId': person!.id,
-          if (storeMode)
+          if (product != null)
             'productId': product!['id']
           else
             'garmentAssetId': outfit!.id,
@@ -776,6 +810,7 @@ class CustomerExperience extends ChangeNotifier {
     _pendingSavedLoad = null;
     savedLoading = productsLoading = busy = false;
     _poll?.cancel();
+    _storeVisitExpiryTimer?.cancel();
     run = session = product = storeVisit = null;
     demoProduct = null;
     demoModelId = null;
@@ -806,6 +841,14 @@ class CustomerExperience extends ChangeNotifier {
     ++_epoch;
     savedLoading = productsLoading = busy = false;
     storeVisit = data;
+    _storeVisitExpiryTimer?.cancel();
+    final expiresAt = DateTime.parse(data['expiresAt'] as String);
+    _storeVisitExpiryTimer = Timer(expiresAt.difference(DateTime.now()), () {
+      storeVisit = null;
+      products = [];
+      hasMoreProducts = false;
+      _notify();
+    });
     demoProduct = null;
     demoLoading = false;
     session = run = product = null;
@@ -863,6 +906,7 @@ class CustomerExperience extends ChangeNotifier {
       );
     }
     if (!_valid(epoch)) return;
+    _storeVisitExpiryTimer?.cancel();
     ++_epoch;
     savedLoading = productsLoading = busy = false;
     storeVisit = session = run = product = null;
@@ -881,6 +925,7 @@ class CustomerExperience extends ChangeNotifier {
     _disposed = true;
     ++_epoch;
     _poll?.cancel();
+    _storeVisitExpiryTimer?.cancel();
     auth.removeListener(_authChanged);
     _clearAssetImageCache();
     personPreview = outfitPreview = null;

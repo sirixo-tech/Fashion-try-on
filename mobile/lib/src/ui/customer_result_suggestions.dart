@@ -6,10 +6,10 @@ import 'customer_demo_catalog.dart';
 
 /// Uses only the catalog already available in this customer or Store visit.
 List<Json> suggestedResultGarments(CustomerExperience experience) {
-  final catalog = experience.storeMode
+  final catalog = experience.storeProductMode
       ? experience.products
       : experience.demoProducts;
-  final current = experience.storeMode
+  final current = experience.storeProductMode
       ? experience.product
       : experience.demoProduct;
   final currentId = current?['id'];
@@ -99,7 +99,7 @@ class CustomerResultSuggestions extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
               final item = suggestions[index];
-              final image = experience.storeMode
+              final image = experience.storeProductMode
                   ? ((item['image'] as Map?)?['url'] as String?)
                   : demoProductImage(item['id'] as String);
               return InkWell(
@@ -120,7 +120,7 @@ class CustomerResultSuggestions extends StatelessWidget {
                           children: [
                             image == null
                                 ? const Icon(Icons.checkroom_outlined)
-                                : experience.storeMode
+                                : experience.storeProductMode
                                 ? Image.network(image, fit: BoxFit.cover)
                                 : Image.asset(image, fit: BoxFit.cover),
                             Align(
@@ -128,7 +128,9 @@ class CustomerResultSuggestions extends StatelessWidget {
                               child: IconButton.filledTonal(
                                 tooltip:
                                     experience.isGarmentSaved(
-                                      experience.storeMode ? 'STORE' : 'DEMO',
+                                      experience.storeProductMode
+                                          ? 'STORE'
+                                          : 'DEMO',
                                       item['id'] as String,
                                     )
                                     ? 'Remove from saved garments'
@@ -136,7 +138,9 @@ class CustomerResultSuggestions extends StatelessWidget {
                                 onPressed: () async {
                                   try {
                                     await experience.toggleSavedGarment(
-                                      experience.storeMode ? 'STORE' : 'DEMO',
+                                      experience.storeProductMode
+                                          ? 'STORE'
+                                          : 'DEMO',
                                       item['id'] as String,
                                     );
                                   } catch (error) {
@@ -155,7 +159,9 @@ class CustomerResultSuggestions extends StatelessWidget {
                                 },
                                 icon: Icon(
                                   experience.isGarmentSaved(
-                                        experience.storeMode ? 'STORE' : 'DEMO',
+                                        experience.storeProductMode
+                                            ? 'STORE'
+                                            : 'DEMO',
                                         item['id'] as String,
                                       )
                                       ? Icons.favorite_rounded

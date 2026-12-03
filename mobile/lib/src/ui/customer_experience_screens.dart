@@ -88,6 +88,7 @@ Future<bool> prepareCustomerStudio(
   Json? product,
   Json? demoProduct,
   String? demoModelId,
+  bool? storeSponsored,
   VoidCallback? onSessionStarting,
 }) async {
   if (!experience.generating && !experience.hasUncertainRequest) {
@@ -99,7 +100,9 @@ Future<bool> prepareCustomerStudio(
       );
       return false;
     }
-    if (!experience.storeMode && (experience.remaining ?? 0) < 1) {
+    final useStoreVisit =
+        storeSponsored ?? (product != null && experience.storeMode);
+    if (!useStoreVisit && (experience.remaining ?? 0) < 1) {
       await Navigator.push<void>(
         context,
         MaterialPageRoute(
@@ -114,6 +117,7 @@ Future<bool> prepareCustomerStudio(
       storeProduct: product,
       selectedDemoProduct: demoProduct,
       selectedDemoModelId: demoModelId,
+      storeSponsored: useStoreVisit,
     );
     final storeImage = (product?['image'] as Json?)?['url'] as String?;
     if (context.mounted && storeImage != null && storeImage.isNotEmpty) {
@@ -1591,8 +1595,8 @@ class _CustomerStudioState extends State<CustomerStudio> {
                         final ready = await prepareCustomerStudio(
                           context,
                           exp,
-                          product: exp.storeMode ? item : null,
-                          demoProduct: exp.storeMode ? null : item,
+                          product: exp.storeProductMode ? item : null,
+                          demoProduct: exp.storeProductMode ? null : item,
                           demoModelId: selectedModelId,
                         );
                         if (ready && exp.canGenerate) await exp.generate();
@@ -1683,7 +1687,7 @@ class _CustomerStudioState extends State<CustomerStudio> {
                       onTap: () => pick('PERSON'),
                     ),
                     const SizedBox(height: 16),
-                    if (exp.storeMode)
+                    if (exp.product != null)
                       PremiumPanel(
                         child: Row(
                           children: [
@@ -1814,11 +1818,12 @@ class _CustomerStudioState extends State<CustomerStudio> {
 }
 
 Widget _payer(CustomerExperience exp) => CustomerNotice(
-  exp.run?['payer'] == 'STORE' && !exp.storeMode
-      ? 'Store-sponsored Try-On. The Store pays; your personal credits are not used.'
-      : exp.storeMode
-      ? '${(exp.storeVisit!['store'] as Map)['name']} pays for this Try-On. Your personal credits will not be used.'
-      : 'Personal Try-On · ${exp.remaining ?? 0} free trial credits left. One credit is used when a result is saved.',
+  exp.run?['payer'] == 'STORE' ||
+          (exp.storeSponsoredSession && exp.hasActiveStoreVisit)
+      ? '${((exp.session?['store'] as Map?)?['name'] ?? 'The Store')} pays for this Try-On. Your personal credits will not be used.'
+      : exp.storeSponsoredSession && !exp.hasActiveStoreVisit
+      ? 'This Store visit has expired. Start a personal Try-On or scan the Store QR again.'
+      : 'Personal Try-On · ${exp.remaining ?? 0} credits available. One credit is used when a result is saved.',
 );
 
 class _PhotoCard extends StatelessWidget {
@@ -3076,10 +3081,12 @@ class _CustomerStoreScannerState extends State<CustomerStoreScanner>
 }
 
 class CustomerScannedProductSheet extends StatefulWidget {
+  final CustomerExperience experience;
   final Json result;
   final String priceText;
   const CustomerScannedProductSheet({
     super.key,
+    required this.experience,
     required this.result,
     required this.priceText,
   });
@@ -3092,6 +3099,62 @@ class CustomerScannedProductSheet extends StatefulWidget {
 class _CustomerScannedProductSheetState
     extends State<CustomerScannedProductSheet> {
   bool descriptionExpanded = false;
+  bool favoriteBusy = false;
+
+  Future<void> _toggleFavorite(String productId) async {
+    setState(() => favoriteBusy = true);
+    try {
+      await widget.experience.toggleSavedGarment('STORE', productId);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: CustomerText(CustomerExperience.message(error))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => favoriteBusy = false);
+    }
+  }
+
+  Future<void> _showBarcode(String barcode) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const CustomerText('Product barcode'),
+      content: SizedBox(
+        width: 280,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: CustomerColors.line),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: _Ean13Barcode(data: barcode),
+            ),
+            const SizedBox(height: 14),
+            SelectableText(
+              barcode,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const CustomerText('Done'),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -3100,6 +3163,9 @@ class _CustomerScannedProductSheetState
     final image = product['image'] as Json?;
     final imageUrl = image?['url'] as String?;
     final description = product['description'] as String?;
+    final productId = product['id'] as String?;
+    final barcode =
+        product['scannedBarcode'] as String? ?? product['barcode'] as String?;
     final tryOnAvailable = product['tryOnAvailable'] == true;
     final showMore = (description?.length ?? 0) > 180;
     final productName =
@@ -3112,7 +3178,7 @@ class _CustomerScannedProductSheetState
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 180),
+            constraints: const BoxConstraints(maxWidth: 220),
             child: AspectRatio(
               aspectRatio: .75,
               child: ClipRRect(
@@ -3124,15 +3190,83 @@ class _CustomerScannedProductSheetState
                     borderRadius: BorderRadius.circular(18),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: imageUrl != null && imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
-                          fit: BoxFit.contain,
-                          semanticLabel: productName,
-                          errorBuilder: (_, _, _) =>
-                              const _ProductImageFallback(),
-                        )
-                      : const _ProductImageFallback(),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      imageUrl != null && imageUrl.isNotEmpty
+                          ? Image.network(
+                              imageUrl,
+                              fit: BoxFit.contain,
+                              semanticLabel: productName,
+                              errorBuilder: (_, _, _) =>
+                                  const _ProductImageFallback(),
+                            )
+                          : const _ProductImageFallback(),
+                      PositionedDirectional(
+                        top: 10,
+                        end: 10,
+                        child: Column(
+                          children: [
+                            if (productId != null)
+                              ListenableBuilder(
+                                listenable: widget.experience,
+                                builder: (context, _) {
+                                  final saved = widget.experience
+                                      .isGarmentSaved('STORE', productId);
+                                  return IconButton.filled(
+                                    tooltip: tr(
+                                      context,
+                                      saved
+                                          ? 'Remove from saved garments'
+                                          : 'Save garment',
+                                    ),
+                                    onPressed: favoriteBusy
+                                        ? null
+                                        : () => _toggleFavorite(productId),
+                                    style: IconButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: .96,
+                                      ),
+                                      foregroundColor: CustomerColors.orange,
+                                      shadowColor: Colors.black.withValues(
+                                        alpha: .16,
+                                      ),
+                                      elevation: 3,
+                                    ),
+                                    icon: Icon(
+                                      saved
+                                          ? Icons.favorite_rounded
+                                          : Icons.favorite_border_rounded,
+                                    ),
+                                  );
+                                },
+                              ),
+                            if (productId != null && barcode != null)
+                              const SizedBox(height: 8),
+                            if (barcode != null &&
+                                RegExp(r'^\d{13}$').hasMatch(barcode))
+                              IconButton.filled(
+                                tooltip: tr(context, 'Show product barcode'),
+                                onPressed: () => _showBarcode(barcode),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  backgroundColor: Colors.white.withValues(
+                                    alpha: .96,
+                                  ),
+                                  foregroundColor: CustomerColors.ink,
+                                  shadowColor: Colors.black.withValues(
+                                    alpha: .16,
+                                  ),
+                                  elevation: 3,
+                                ),
+                                icon: const Icon(Icons.view_week_rounded),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -3268,6 +3402,112 @@ class _CustomerScannedProductSheetState
       ),
     );
   }
+}
+
+class _Ean13Barcode extends StatelessWidget {
+  final String data;
+  const _Ean13Barcode({required this.data});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 82,
+    child: CustomPaint(painter: _Ean13BarcodePainter(data)),
+  );
+}
+
+class _Ean13BarcodePainter extends CustomPainter {
+  static const _left = [
+    '0001101',
+    '0011001',
+    '0010011',
+    '0111101',
+    '0100011',
+    '0110001',
+    '0101111',
+    '0111011',
+    '0110111',
+    '0001011',
+  ];
+  static const _leftG = [
+    '0100111',
+    '0110011',
+    '0011011',
+    '0100001',
+    '0011101',
+    '0111001',
+    '0000101',
+    '0010001',
+    '0001001',
+    '0010111',
+  ];
+  static const _right = [
+    '1110010',
+    '1100110',
+    '1101100',
+    '1000010',
+    '1011100',
+    '1001110',
+    '1010000',
+    '1000100',
+    '1001000',
+    '1110100',
+  ];
+  static const _parity = [
+    'LLLLLL',
+    'LLGLGG',
+    'LLGGLG',
+    'LLGGGL',
+    'LGLLGG',
+    'LGGLLG',
+    'LGGGLL',
+    'LGLGLG',
+    'LGLGGL',
+    'LGGLGL',
+  ];
+  final String data;
+  _Ean13BarcodePainter(this.data);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!RegExp(r'^\d{13}$').hasMatch(data)) return;
+    final first = int.parse(data[0]);
+    final modules = StringBuffer('101');
+    for (var i = 1; i <= 6; i++) {
+      final digit = int.parse(data[i]);
+      modules.write(
+        _parity[first][i - 1] == 'L' ? _left[digit] : _leftG[digit],
+      );
+    }
+    modules.write('01010');
+    for (var i = 7; i < 13; i++) {
+      modules.write(_right[int.parse(data[i])]);
+    }
+    modules.write('101');
+
+    const quietModules = 8;
+    final moduleWidth = size.width / (95 + quietModules * 2);
+    final normalHeight = size.height - 10;
+    final guardHeight = size.height;
+    final paint = Paint()..color = CustomerColors.ink;
+    final bits = modules.toString();
+    for (var i = 0; i < bits.length; i++) {
+      if (bits[i] != '1') continue;
+      final isGuard = i < 3 || (i >= 45 && i < 50) || i >= 92;
+      canvas.drawRect(
+        Rect.fromLTWH(
+          (i + quietModules) * moduleWidth,
+          0,
+          moduleWidth,
+          isGuard ? guardHeight : normalHeight,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Ean13BarcodePainter oldDelegate) =>
+      oldDelegate.data != data;
 }
 
 class _ProductImageFallback extends StatelessWidget {

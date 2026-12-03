@@ -5,11 +5,12 @@
 From the app scanner, a customer scans a product barcode and sees its image,
 name, Store, price and optional description; the barcode is not repeated as
 visible text. An inactive product still shows these details, with Try-On marked
-unavailable. **Try this on** starts a Store-sponsored session only for an
-available product after joining that
-product's Store using its Store QR. If a different Store is active, the app
-explains that switching ends the current Try-On session and asks the customer to
-scan the matching Store QR. After a successful Try-On, My Looks keeps the
+unavailable. A matching active Store visit sponsors eligible Store products;
+the customer scans the Store QR once, then can scan multiple product barcodes
+until that three-hour visit expires. The QR itself does not rotate. Without a
+matching active visit, **Try this on** clearly offers personal-credit Try-On
+without requiring a Store QR. Replacing an existing session requires an
+explicit payer confirmation. After a successful Try-On, My Looks keeps the
 product name, Store, price and SelfX barcode with the result.
 
 ## Human session expiry (2026-11-28)

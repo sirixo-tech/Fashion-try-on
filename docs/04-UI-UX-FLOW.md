@@ -9,8 +9,11 @@ barcode as visible text. Long descriptions start with a short preview; **Read
 more** enables scrolling in the details while **Try it on** and **Done** stay
 visible. Available items show **Try it on**; inactive items show
 **Unavailable for Try-On** and keep **Done**. Missing images use the shared
-garment placeholder. Starting Try-On for another Store explains the Store QR
-requirement and possible loss of the current session before navigation. Store
+garment placeholder. A matching active Store visit sponsors eligible products
+for up to three hours; after one Store QR scan, subsequent product barcode
+scans reuse that visit. The QR itself does not rotate. Without a matching
+active visit, offer a clearly labeled personal-credit Try-On and do not require
+the Store QR. Confirm the payer before replacing an existing session. Store
 catalog tables show compact product names without long descriptions. Authorized
 Store managers can print imported-product labels while products are active or
 inactive. Mobile secondary actions such as **Cancel** and **Done** use the

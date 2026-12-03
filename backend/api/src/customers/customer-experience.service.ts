@@ -663,8 +663,10 @@ export class CustomerExperienceService
         "STORE_PRODUCT_REQUIRED",
         "Choose an eligible product from this Store.",
       );
-    if (!visit && (!input.garmentAssetId || input.productId))
+    if (!visit && !input.garmentAssetId && !input.productId)
       fail("CUSTOMER_OUTFIT_REQUIRED", "Choose your outfit photo.");
+    if (input.productId && input.garmentAssetId)
+      fail("CUSTOMER_OUTFIT_CONFLICT", "Choose one outfit for this Try-On.");
     const person = await this.requireInput(
       customer.id,
       session.id,
@@ -682,15 +684,40 @@ export class CustomerExperienceService
       person.contentType!,
       personBody,
     );
-    const product = visit
+    const personalProductStore =
+      !visit && input.productId
+        ? await this.db.product.findFirst({
+            where: {
+              id: input.productId,
+              scope: "STORE",
+              productVertical: "GARMENT",
+              organization: { status: "ACTIVE" },
+            },
+            select: {
+              organizationId: true,
+              organization: { select: { name: true } },
+            },
+          })
+        : null;
+    if (!visit && input.productId && !personalProductStore?.organizationId)
+      fail(
+        "CUSTOMER_PRODUCT_NOT_FOUND",
+        "This Store product is unavailable.",
+        404,
+      );
+    const product = input.productId
       ? await this.catalog.resolveKioskProductForTryOn(
-          visit.qr.organizationId,
-          input.productId!,
+          visit?.qr.organizationId ?? personalProductStore!.organizationId!,
+          input.productId,
         )
       : null;
+    const productStoreName =
+      visit?.qr.organization.name ??
+      personalProductStore?.organization?.name ??
+      null;
     let garment: TryOnAsset;
     if (product) {
-      // Catalog assets are selected server-side; a Store session never accepts a shopper's arbitrary outfit.
+      // Catalog assets are selected server-side; Store sessions reject arbitrary outfits.
       const copy = await this.storeCatalogCopy(
         customer,
         session.id,
@@ -886,7 +913,7 @@ export class CustomerExperienceService
             productId: input.productId,
             productNameSnapshot: product?.name ?? null,
             productBarcodeSnapshot: product?.barcode ?? null,
-            productStoreNameSnapshot: visit?.qr.organization.name ?? null,
+            productStoreNameSnapshot: productStoreName,
             productPriceAmountCents:
               product?.minimumPriceAmountCents ??
               product?.priceAmountCents ??
@@ -1514,7 +1541,7 @@ export class CustomerExperienceService
         id: createSelfxId(),
         customerId,
         qrId: qr.id,
-        expiresAt: new Date(Date.now() + 2 * 3600000),
+        expiresAt: new Date(Date.now() + 3 * 3600000),
       },
     });
     return {
@@ -1678,6 +1705,7 @@ export class CustomerExperienceService
       where: {
         customerId,
         endedAt: null,
+        expiresAt: { gt: new Date() },
         qr: {
           revokedAt: null,
           expiresAt: { gt: new Date() },

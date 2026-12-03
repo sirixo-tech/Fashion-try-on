@@ -98,7 +98,8 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
 
   Future<void> pick(String purpose, CustomerPhotoSource source) =>
       run(() async {
-        if (purpose == 'GARMENT' && exp.storeMode) {
+        if (purpose == 'GARMENT' &&
+            (exp.storeProductMode || exp.product != null)) {
           widget.onChooseProduct();
           return;
         }
@@ -118,7 +119,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
     if (!await ensureSession() || !mounted) return;
     if (person) {
       await exp.chooseDemoModel(item['id'] as String);
-    } else if (exp.storeMode) {
+    } else if (exp.storeProductMode) {
       exp.chooseStoreProduct(item);
     } else {
       await exp.chooseDemoProduct(item['id'] as String);
@@ -256,8 +257,8 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
       final ready = await prepareCustomerStudio(
         context,
         exp,
-        product: exp.storeMode ? item : null,
-        demoProduct: exp.storeMode ? null : item,
+        product: exp.storeProductMode ? item : null,
+        demoProduct: exp.storeProductMode ? null : item,
         demoModelId: selectedModelId,
         onSessionStarting: () {
           if (!mounted) return;
@@ -266,8 +267,8 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
             _suggestedModelId = selectedModelId;
             _suggestedPersonPhoto = exp.person;
             _suggestedPersonPreview = exp.personPreview;
-            _suggestedDemoProduct = exp.storeMode ? null : item;
-            _suggestedStoreProduct = exp.storeMode ? item : null;
+            _suggestedDemoProduct = exp.storeProductMode ? null : item;
+            _suggestedStoreProduct = exp.storeProductMode ? item : null;
           });
         },
       );
@@ -304,7 +305,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
         builder: (context, size) {
           final tight = size.maxHeight < 550;
           final models = exp.demoModels;
-          final products = exp.storeMode
+          final products = exp.storeProductMode
               ? exp.products
               : _interestOrderedDemoProducts(exp.demoProducts);
           return Padding(
@@ -468,7 +469,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: _PreviewCard(
-                                      label: exp.storeMode
+                                      label: exp.product != null
                                           ? 'Store product'
                                           : 'Garment photo',
                                       experience: exp,
@@ -498,7 +499,8 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                                       onRemove:
                                           blocked ||
                                               exp.outfit == null ||
-                                              exp.storeMode
+                                              exp.storeProductMode ||
+                                              exp.product != null
                                           ? null
                                           : () => exp.clearSelectedPhoto(
                                               'GARMENT',
@@ -509,7 +511,10 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                                               'GARMENT',
                                               CustomerPhotoSource.gallery,
                                             ),
-                                      onCamera: blocked || exp.storeMode
+                                      onCamera:
+                                          blocked ||
+                                              exp.storeProductMode ||
+                                              exp.product != null
                                           ? null
                                           : () => pick(
                                               'GARMENT',
@@ -525,7 +530,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                               child: ListView(
                                 children: [
                                   if (exp.demoLoading ||
-                                      (exp.storeMode &&
+                                      (exp.storeProductMode &&
                                           exp.productsLoading &&
                                           products.isEmpty))
                                     const LinearProgressIndicator(),
@@ -543,7 +548,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                                         ),
                                       ],
                                     ),
-                                  if (exp.storeMode &&
+                                  if (exp.storeProductMode &&
                                       exp.productsError != null)
                                     CustomerText(
                                       exp.productsError!,
@@ -551,7 +556,7 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                                         color: Color(0xFF9A3025),
                                       ),
                                     ),
-                                  if (exp.storeMode &&
+                                  if (exp.storeProductMode &&
                                       exp.products.isEmpty &&
                                       exp.productsError != null)
                                     TextButton(
@@ -580,9 +585,10 @@ class _CustomerQuickTryOnState extends State<CustomerQuickTryOn> {
                                       'Garments',
                                       products,
                                       person: false,
-                                      storeProducts: exp.storeMode,
+                                      storeProducts: exp.storeProductMode,
                                     ),
-                                  if (exp.storeMode && exp.hasMoreProducts)
+                                  if (exp.storeProductMode &&
+                                      exp.hasMoreProducts)
                                     TextButton(
                                       onPressed: exp.productsLoading
                                           ? null

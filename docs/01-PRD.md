@@ -13,6 +13,17 @@ barcodes. My Looks retains the SelfX product barcode, name, Store name and price
 snapshot with the result. Store catalog rows stay compact while customer product
 details retain descriptions.
 
+### CUSTOMER-MOBILE-33 — Store visit expiry and scanned-product payer choice (2026-12-03)
+
+A successful Store QR scan starts a three-hour visit. The QR itself does not
+rotate. While a matching visit is active, Store catalog products are
+Store-sponsored and subsequent product barcode scans reuse that visit. After
+expiry, or when no matching visit exists, a customer may choose to try an
+eligible scanned Store product using one personal credit without scanning the
+Store QR. The app must clearly identify the payer before replacing an existing
+Try-On session. It must never silently switch payer. Store visit expiry is
+enforced by the API; an expired visit cannot sponsor a Try-On.
+
 ## Human session expiry (2026-11-28)
 
 Human web/mobile logins use DigitalTag timing defaults: 24 hours before idle enforcement, 15 minutes inactivity thereafter, and a 30-hour hard maximum. All three are backend env-configurable. Access and refresh both enforce server session validity; background traffic never counts as activity. Migration, client navigation, tests and rollout requirements are defined in [HUMAN-SESSION-POLICY.md](HUMAN-SESSION-POLICY.md). This supersedes earlier human session expiry and delayed access-token revocation behavior. Device and integration authentication are unchanged.
