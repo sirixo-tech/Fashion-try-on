@@ -3178,9 +3178,10 @@ class _CustomerScannedProductSheetState
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
-            child: AspectRatio(
-              aspectRatio: .75,
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: SizedBox(
+              width: double.infinity,
+              height: 300,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: Container(

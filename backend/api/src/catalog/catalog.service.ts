@@ -299,7 +299,7 @@ export class CatalogService {
     const rows = await this.prisma.$queryRaw<ProductRow[]>`
       SELECT
         EXISTS (SELECT 1 FROM external_product_mappings xm WHERE xm.product_id = p.id AND xm.organization_id = p.organization_id AND xm.external_variant_id IS NULL) AS externally_managed,
-        (SELECT xm.metadata FROM external_product_mappings xm WHERE xm.product_id = p.id AND xm.organization_id = p.organization_id AND xm.external_variant_id IS NULL LIMIT 1) AS source_metadata,
+        (SELECT xm.metadata_json FROM external_product_mappings xm WHERE xm.product_id = p.id AND xm.organization_id = p.organization_id AND xm.external_variant_id IS NULL LIMIT 1) AS source_metadata,
         p.id,
         p.name,
         p.barcode,
