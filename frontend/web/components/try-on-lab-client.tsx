@@ -544,14 +544,6 @@ export function TryOnLabClient() {
         eyebrow="Try-On Lab"
         title="Garment Lab"
         description="Validate garment Try-On with guided inputs and clear result feedback."
-        status={
-          <GarmentLabStatusBadge
-            run={run}
-            analyzing={analyzing}
-            submitting={submitting}
-            ready={canGenerate}
-          />
-        }
       />
 
       <PageSection>
@@ -637,13 +629,21 @@ export function TryOnLabClient() {
 
           <Card className="xl:sticky xl:top-4">
             <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <SparklesIcon
-                  className="size-5 text-primary"
-                  aria-hidden="true"
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <SparklesIcon
+                    className="size-5 text-primary"
+                    aria-hidden="true"
+                  />
+                  Try-On Result
+                </CardTitle>
+                <GarmentLabStatusBadge
+                  run={run}
+                  analyzing={analyzing}
+                  submitting={submitting}
+                  ready={canGenerate}
                 />
-                Try-On Result
-              </CardTitle>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <GarmentResultPanel

@@ -97,7 +97,6 @@ export function PageHeader({
   title,
   description,
   breadcrumbs,
-  status,
   primaryAction,
   secondaryActions,
   backAction,
@@ -107,7 +106,6 @@ export function PageHeader({
   title: string;
   description?: string;
   breadcrumbs?: ReactNode;
-  status?: ReactNode;
   primaryAction?: StateAction | ReactNode;
   secondaryActions?: ReactNode;
   backAction?: StateAction;
@@ -128,25 +126,28 @@ export function PageHeader({
       {backAction ? (
         <ActionButton action={backAction} variant="ghost" />
       ) : null}
-      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="w-full min-w-0 space-y-2 sm:flex-1">
+      <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
           {eyebrow ? (
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
+            <p
+              data-page-eyebrow="true"
+              className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground"
+            >
               {eyebrow}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {title}
-            </h1>
-            {status}
-          </div>
+          <h1 data-page-heading="true" className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {title}
+          </h1>
           {description ? (
-            <p className="max-w-4xl text-sm leading-6 text-muted-foreground">{description}</p>
+            <p data-page-description="true" className="text-sm leading-6 text-muted-foreground">{description}</p>
           ) : null}
         </div>
         {actions || secondaryActions || renderedPrimaryAction ? (
-          <div className="flex w-full flex-wrap items-center justify-start gap-2 sm:w-auto sm:justify-end">
+          <div
+            data-page-actions="true"
+            className="flex w-full flex-wrap items-center justify-start gap-2 lg:w-auto lg:flex-none lg:justify-end"
+          >
             {secondaryActions}
             {actions}
             {renderedPrimaryAction}

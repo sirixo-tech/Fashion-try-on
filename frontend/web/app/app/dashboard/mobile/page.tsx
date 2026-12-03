@@ -58,7 +58,7 @@ export default function MobileDashboardPage() {
     <main className="capitalio-dashboard-content mx-auto min-w-0 max-w-[112rem] space-y-6 px-4 py-6 md:px-8 lg:py-8">
       <header className="flex flex-wrap items-start justify-between gap-5">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 data-page-heading="true" className="text-2xl font-semibold tracking-tight">
             <DashboardTypeName type="mobile" />
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

@@ -173,7 +173,6 @@ export default function PricingFeaturesPage() {
         eyebrow="Platform"
         title="Plan Features"
         description="Edit customer-facing feature labels used on plans and billing pages. System keys stay fixed for entitlement checks."
-        status={<Badge variant="secondary">{features.length} features</Badge>}
         actions={
           <Button variant="outline" onClick={() => void load()}>
             <RefreshCwIcon aria-hidden="true" />

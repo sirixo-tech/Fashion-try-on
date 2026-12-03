@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 
 import {
-  Badge,
   Button,
   PageContainer,
   PageHeader,
@@ -150,10 +149,6 @@ export default function AnalyticsPage() {
     void loadSummary();
   }, [loadSummary]);
 
-  const scopeLabel =
-    summary?.scope.mode === "STORE"
-      ? (summary.scope.storeName ?? selectedStoreName ?? "Selected Store")
-      : (selectedStoreName ?? "Your Store");
   const maxDaily = Math.max(
     1,
     ...(summary?.daily ?? []).map((row) => row.tryOnsGenerated),
@@ -165,7 +160,6 @@ export default function AnalyticsPage() {
         eyebrow="Workspace"
         title="Analytics"
         description="Try-On activity and product performance for your Store."
-        status={<Badge variant="secondary">{scopeLabel}</Badge>}
         actions={
           <Button variant="outline" onClick={() => void loadSummary()}>
             <RefreshCwIcon aria-hidden="true" />

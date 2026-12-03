@@ -17,7 +17,6 @@ import {
   EyeIcon,
   MailIcon,
   MapPinIcon,
-  PlusIcon,
   RefreshCwIcon,
   SearchIcon,
   ShieldAlertIcon,
@@ -179,11 +178,6 @@ export default function StoresPage() {
     }
   }, [accessToken]);
 
-  const activeCount = useMemo(
-    () => stores.filter((store) => store.status === "ACTIVE").length,
-    [stores],
-  );
-
   async function removeStore(storeId: string) {
     if (!accessToken) {
       return;
@@ -274,7 +268,6 @@ export default function StoresPage() {
     <AdminUiScope>
       <PageContainer width="wide">
         <PageHeader
-          eyebrow="Platform"
           title="Stores"
           description="Create and manage merchant Store accounts and subscriptions."
           actions={
@@ -283,25 +276,12 @@ export default function StoresPage() {
                 <RefreshCwIcon aria-hidden="true" />
                 Refresh
               </Button>
-              <Button onClick={() => router.push("/app/stores/create")}>
-                <PlusIcon aria-hidden="true" />
-                Add Store
-              </Button>
             </div>
-          }
-          status={
-            <StatusBadge status="ACTIVE" label={`${activeCount} active`} />
           }
         />
 
         <PageSection>
           <div className="space-y-5">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">
-                {total} merchant Store accounts found.
-              </p>
-            </div>
-
             <div className="selfx-stores-toolbar mb-4 flex w-full flex-col gap-3 md:flex-row md:items-end">
               <label className="flex flex-1 flex-col gap-2 text-sm">
                 <span className="font-medium">Search</span>
@@ -673,6 +653,11 @@ function StoreDirectoryCard({
                     type="button"
                     variant="outline"
                     size="icon-sm"
+                    className={
+                      active
+                        ? "selfx-icon-action--warning"
+                        : "selfx-icon-action--success"
+                    }
                     aria-label={active ? "Suspend Store" : "Reactivate Store"}
                     title={active ? "Suspend Store" : "Reactivate Store"}
                     disabled={statusChanging || store.status === "ARCHIVED"}
@@ -713,6 +698,7 @@ function StoreDirectoryCard({
                     type="button"
                     variant="outline"
                     size="icon-sm"
+                    className="selfx-icon-action--destructive"
                     aria-label="Archive Store"
                     title="Archive Store"
                     disabled={deleting || store.status === "ARCHIVED"}

@@ -7,6 +7,7 @@ import { AdminUiScope } from "../theme/admin-ui-scope";
 
 import { AppHeader } from "./app-header";
 import { AppSidebar } from "./app-sidebar";
+import { AccountMenu } from "./account-menu";
 import type { DashboardSwitch } from "./dashboard-type-name";
 import { Sheet, SheetContent, SheetTitle } from "@selfx/ui/components/sheet";
 import { cn } from "@selfx/ui/lib/utils";
@@ -25,6 +26,11 @@ export function AppShell({
   onLogout,
   onNavigateTo,
   dashboardSwitch,
+  title,
+  headerAction,
+  sidebarFooter,
+  brand,
+  compactBrand,
 }: {
   children: ReactNode;
   navItems: SelfxNavItem[];
@@ -37,57 +43,83 @@ export function AppShell({
   onLogout?: () => void;
   onNavigateTo?: (href: string) => void;
   dashboardSwitch?: DashboardSwitch;
+  title?: string;
+  headerAction?: ReactNode;
+  sidebarFooter?: ReactNode;
+  brand?: ReactNode;
+  compactBrand?: ReactNode;
 }) {
   const [mobileOpened, setMobileOpened] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
 
-  const mobileSidebar = (
-    <AppSidebar
-      items={navItems}
-      activePath={activePath}
+  const sidebarProps = {
+    items: navItems,
+    activePath,
+    footer: sidebarFooter,
+    brand,
+    compactBrand,
+    onNavigateTo,
+    dashboardSwitch,
+  };
+  const mobileAccountMenu = appearance === "admin" ? null : (
+    <AccountMenu
       user={user}
       onLogout={onLogout}
-      onNavigate={() => setMobileOpened(false)}
       onNavigateTo={onNavigateTo}
-      dashboardSwitch={dashboardSwitch}
+    />
+  );
+  const mobileSidebar = (
+    <AppSidebar
+      {...sidebarProps}
+      accountMenu={mobileAccountMenu}
+      onNavigate={() => setMobileOpened(false)}
     />
   );
   const desktopSidebar = (
     <AppSidebar
-      items={navItems}
-      activePath={activePath}
-      user={user}
+      {...sidebarProps}
+      accountMenu={
+        appearance === "admin" ? null : (
+          <AccountMenu
+            user={user}
+            onLogout={onLogout}
+            onNavigateTo={onNavigateTo}
+            collapsed={desktopCollapsed}
+          />
+        )
+      }
       collapsed={desktopCollapsed}
       onToggleCollapsed={() => setDesktopCollapsed((collapsed) => !collapsed)}
-      onLogout={onLogout}
-      onNavigateTo={onNavigateTo}
-      dashboardSwitch={dashboardSwitch}
     />
   );
-  const mobileChrome = (
+  const mobileNavigation = (
+    <Sheet open={mobileOpened} onOpenChange={setMobileOpened}>
+      <SheetContent side="left" className="w-64 p-0" showCloseButton={false}>
+        <SheetTitle className="sr-only">Primary navigation</SheetTitle>
+        {appearance === "admin" ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-2 top-3"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpened(false)}
+          >
+            <XIcon aria-hidden="true" />
+          </Button>
+        ) : null}
+        {mobileSidebar}
+      </SheetContent>
+    </Sheet>
+  );
+  const mobileChrome = appearance === "admin" ? (
+    mobileNavigation
+  ) : (
     <>
       <AppHeader
-        branded={appearance === "admin"}
         mobileOpened={mobileOpened}
         onToggleMobile={() => setMobileOpened((opened) => !opened)}
       />
-      <Sheet open={mobileOpened} onOpenChange={setMobileOpened}>
-        <SheetContent side="left" className="w-64 p-0" showCloseButton={false}>
-          <SheetTitle className="sr-only">Primary navigation</SheetTitle>
-          {appearance === "admin" ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-2 top-3"
-              aria-label="Close navigation"
-              onClick={() => setMobileOpened(false)}
-            >
-              <XIcon aria-hidden="true" />
-            </Button>
-          ) : null}
-          {mobileSidebar}
-        </SheetContent>
-      </Sheet>
+      {mobileNavigation}
     </>
   );
 
@@ -115,18 +147,24 @@ export function AppShell({
       <div className="flex">
         <aside
           className={cn(
-            "sticky top-0 hidden h-dvh shrink-0 border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:block",
+            appearance === "admin"
+              ? "sticky top-0 hidden h-dvh shrink-0 p-3 transition-[width] duration-200 md:block"
+              : "sticky top-0 hidden h-dvh shrink-0 border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:block",
             desktopCollapsed
               ? appearance === "admin"
-                ? "w-18"
+                ? "w-[5.5rem]"
                 : "w-20"
               : appearance === "admin"
-                ? "w-68"
+                ? "w-[22rem]"
                 : "w-64",
           )}
         >
           {appearance === "admin" ? (
-            <AdminUiScope chrome>{desktopSidebar}</AdminUiScope>
+            <AdminUiScope chrome>
+              <div className="h-full overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar shadow-sm">
+                {desktopSidebar}
+              </div>
+            </AdminUiScope>
           ) : (
             desktopSidebar
           )}
@@ -136,6 +174,20 @@ export function AppShell({
           id="selfx-workspace-content"
           tabIndex={-1}
         >
+          {appearance === "admin" ? (
+            <AdminUiScope chrome>
+              <AppHeader
+                admin
+                title={title}
+                action={headerAction}
+                user={user}
+                onLogout={onLogout}
+                onNavigateTo={onNavigateTo}
+                mobileOpened={mobileOpened}
+                onToggleMobile={() => setMobileOpened((opened) => !opened)}
+              />
+            </AdminUiScope>
+          ) : null}
           {children}
         </div>
       </div>

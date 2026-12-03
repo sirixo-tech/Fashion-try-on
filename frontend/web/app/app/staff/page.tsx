@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 
 import {
-  Badge,
   AdminUiScope,
   Button,
   Checkbox,
@@ -374,11 +373,6 @@ export default function StaffPage() {
           eyebrow="People"
           title="Staff"
           description="Manage staff accounts, assigned roles and access."
-          status={
-            <Badge variant="secondary">
-              {scope === "platform" ? "Platform" : selectedStoreName}
-            </Badge>
-          }
           actions={
             <div className="flex flex-wrap gap-2">
               <Button

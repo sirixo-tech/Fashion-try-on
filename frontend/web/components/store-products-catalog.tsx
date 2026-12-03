@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeftIcon,
   CheckCircleIcon,
   CircleOffIcon,
   CloudDownloadIcon,
@@ -253,10 +252,6 @@ export function StoreProductsCatalog({
     }
   }, [canUpdateProducts]);
 
-  const activeCount = useMemo(
-    () => products.filter((product) => product.active).length,
-    [products],
-  );
   const verticalLabel =
     productVertical === "JEWELLERY" ? "Jewellery" : "Garments";
   const isMerchantGarments = merchantWorkspace && productVertical === "GARMENT";
@@ -382,32 +377,15 @@ export function StoreProductsCatalog({
     <AdminUiScope>
       <PageContainer width="wide">
         <PageHeader
-          eyebrow="Store Catalog"
           title={verticalLabel}
-          description={
-            store
-              ? `${store.name} ${verticalItemLabel} for SelfX Try-On.`
-              : `Manage Store ${verticalItemLabel} for SelfX Try-On.`
-          }
+          description={`Manage ${verticalItemLabel} available for SelfX Try-On.`}
           actions={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                render={
-                  <Link
-                    href={
-                      merchantWorkspace
-                        ? "/app/dashboard"
-                        : `/app/stores/${storeId}`
-                    }
-                  />
-                }
-                variant="outline"
-              >
-                <ArrowLeftIcon aria-hidden="true" />
-                {merchantWorkspace ? "Dashboard" : "Store"}
-              </Button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
                 variant="outline"
+                size="icon"
+                aria-label="Refresh products"
+                title="Refresh products"
                 disabled={loading}
                 onClick={() => {
                   clearApiReadCache();
@@ -415,7 +393,6 @@ export function StoreProductsCatalog({
                 }}
               >
                 <RefreshCwIcon aria-hidden="true" />
-                Refresh
               </Button>
               {canUpdateProducts && (
                 <>
@@ -427,51 +404,30 @@ export function StoreProductsCatalog({
                     <CloudDownloadIcon aria-hidden="true" />
                     {syncBusy ? "Syncing..." : "Sync to Kiosks"}
                   </Button>
-                  {isMerchantGarments ? (
-                    <>
-                      <Button
-                        variant="outline"
-                        disabled={bulkVtoBusy}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button variant="outline" disabled={bulkVtoBusy} />
+                      }
+                    >
+                      Imported products
+                      <ChevronDownIcon aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
                         onClick={() => confirmImportedVtoChange(true)}
                       >
                         <CheckCircleIcon aria-hidden="true" />
                         Enable Imported
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={bulkVtoBusy}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
                         onClick={() => confirmImportedVtoChange(false)}
                       >
                         <CircleOffIcon aria-hidden="true" />
                         Disable Imported
-                      </Button>
-                    </>
-                  ) : (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button variant="outline" disabled={bulkVtoBusy} />
-                        }
-                      >
-                        Imported products
-                        <ChevronDownIcon aria-hidden="true" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => confirmImportedVtoChange(true)}
-                        >
-                          <CheckCircleIcon aria-hidden="true" />
-                          Enable Imported
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => confirmImportedVtoChange(false)}
-                        >
-                          <CircleOffIcon aria-hidden="true" />
-                          Disable Imported
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <Button
                     render={
                       <Link
@@ -486,14 +442,6 @@ export function StoreProductsCatalog({
                 </>
               )}
             </div>
-          }
-          status={
-            !loading ? (
-              <StatusBadge
-                status="ACTIVE"
-                label={`${activeCount} active on this page`}
-              />
-            ) : undefined
           }
         />
 

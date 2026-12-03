@@ -416,7 +416,6 @@ export function PricingPlanEditor({
               ? "Create a plan once, then assign it manually to Store accounts."
               : "Update pricing, credits, channels and kiosk rental controls."
           }
-          status={<Badge variant="secondary">{form.status}</Badge>}
           actions={
             <>
               <Link

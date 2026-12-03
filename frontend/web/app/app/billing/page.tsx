@@ -9,7 +9,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -256,17 +255,6 @@ export default function BillingPage() {
     void loadSummary();
   }, [loadSummary]);
 
-  const filteredStoreName = useMemo(
-    () => storeOptions.find((store) => store.id === storeId)?.name ?? null,
-    [storeId, storeOptions],
-  );
-
-  const pageStatus = canChooseStoreScope
-    ? filteredStoreName
-      ? filteredStoreName
-      : "All clients"
-    : (billingStore?.subscription.subscription?.status ?? "Store billing");
-
   return (
     <AdminUiScope>
       <PageContainer width="wide">
@@ -278,7 +266,6 @@ export default function BillingPage() {
               ? "Review client plans, credit balances and usage from one place."
               : "Review your plan, credit balance, billing history and available credit packs."
           }
-          status={<Badge variant="secondary">{pageStatus}</Badge>}
           actions={
             <Button
               variant="outline"

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   ActivityIcon,
   BarChart3Icon,
@@ -18,6 +19,7 @@ import {
   MonitorIcon,
   MailIcon,
   PackageIcon,
+  PlusIcon,
   PrinterIcon,
   QrCodeIcon,
   SettingsIcon,
@@ -52,6 +54,8 @@ import { useSession } from "@/lib/session";
 import { StoreRegionalDisplay } from "@/lib/regional-settings";
 import { safeLoginNextPath } from "@/lib/login-next";
 import { WorkspaceLoading } from "@/components/workspace-loading";
+import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
+import { SidebarClock } from "@/components/sidebar-clock";
 import {
   endStoreImpersonation,
   type EffectiveStorePermissions,
@@ -344,6 +348,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
     merchantRoute && (!storeContextLoaded || !platformAccess);
   const merchantRouteAllowed =
     !merchantRoute || canSeeHref(pathname, resolvedNavigationAccess);
+  const pageTitle = titleForPath(pathname, navItems);
   const mobileDashboard = pathname === "/app/dashboard/mobile";
   const canSwitchDashboard =
     storeContextLoaded &&
@@ -398,6 +403,36 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       }
       navItems={filteredNavItems}
       activePath={activePathFor(pathname)}
+      title={pageTitle}
+      headerAction={
+        pathname === "/app/stores" ? (
+          <Button
+            size="sm"
+            aria-label="Add Store"
+            className="gap-1.5 px-2.5 sm:gap-2 sm:px-4"
+            onClick={() => router.push("/app/stores/create")}
+          >
+            <PlusIcon aria-hidden="true" />
+            <span className="hidden sm:inline">Add Store</span>
+          </Button>
+        ) : null
+      }
+      brand={
+        <SelfxBrandLogo
+          priority
+          className="h-10 w-auto max-w-[12rem] object-contain"
+        />
+      }
+      compactBrand={
+        <Image
+          src="/brand/selfx-favicon-32.png"
+          alt="SelfX"
+          width={36}
+          height={36}
+          className="size-9 object-contain"
+        />
+      }
+      sidebarFooter={<SidebarClock regional={currentStore?.regional} />}
       organizations={currentStore ? [currentStore] : []}
       activeOrganizationId={currentStore?.id ?? null}
       user={session.user}
@@ -488,6 +523,30 @@ function activePathFor(pathname: string): string {
     return "/app/products/garments";
   }
   return pathname;
+}
+
+function titleForPath(pathname: string, items: SelfxNavItem[]): string {
+  const specialTitles: Record<string, string> = {
+    "/app/dashboard/mobile": "Mobile Dashboard",
+    "/app/stores/create": "Add Store",
+    "/app/products/garments/new": "Add Garment",
+    "/app/products/jewellery/new": "Add Jewellery",
+  };
+  if (specialTitles[pathname]) return specialTitles[pathname];
+
+  const matches: Array<{ href: string; label: string }> = [];
+  function visit(item: SelfxNavItem) {
+    if (
+      item.href &&
+      (pathname === item.href || pathname.startsWith(`${item.href}/`))
+    ) {
+      matches.push({ href: item.href, label: item.label });
+    }
+    item.children?.forEach(visit);
+  }
+  items.forEach(visit);
+  matches.sort((left, right) => right.href.length - left.href.length);
+  return matches[0]?.label ?? "SelfX";
 }
 
 function loginUrlForCurrentPage(): string {

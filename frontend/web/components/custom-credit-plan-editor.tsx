@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeftIcon, SaveIcon } from "lucide-react";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -125,7 +124,6 @@ export function CustomCreditPlanEditor() {
         eyebrow="Platform"
         title={plan ? "Edit custom credit plan" : "New custom credit plan"}
         description="Set the Mobile custom quantity price. All Mobile plans include the same Try-On access."
-        status={<Badge variant="secondary">{status}</Badge>}
         actions={
           <Link
             href={listHref}

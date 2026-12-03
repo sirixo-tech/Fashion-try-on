@@ -302,11 +302,6 @@ export default function StoreDashboardPage() {
               ) : null}
             </div>
           }
-          status={
-            store ? (
-              <StatusBadge status={store.status} label={store.status} />
-            ) : null
-          }
         />
 
         {error ? (

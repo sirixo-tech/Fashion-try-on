@@ -215,11 +215,6 @@ export default function PricingControlPage() {
           eyebrow="Platform"
           title="Plans"
           description="Central plan, credit and kiosk rental configuration."
-          status={
-            <Badge variant="secondary">
-              {loading ? "Loading…" : `${plans.length} plans`}
-            </Badge>
-          }
           actions={
             <>
               <Link
@@ -535,6 +530,7 @@ function PricingPlanCard({
                     type="button"
                     variant="outline"
                     size="icon-sm"
+                    className="selfx-icon-action--destructive"
                     aria-label={`Archive ${plan.name}`}
                     title="Archive plan"
                     disabled={!canManage || archiving}

@@ -128,11 +128,6 @@ export default function MobilePlansPage() {
         eyebrow="Platform"
         title="Mobile Plans"
         description="Create plans for personal mobile Try-On."
-        status={
-          <Badge variant="secondary">
-            {plans.length + (customPlan ? 1 : 0)} plans
-          </Badge>
-        }
         actions={
           <>
             <Button variant="outline" onClick={() => void load()}>

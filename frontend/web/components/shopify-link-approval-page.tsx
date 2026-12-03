@@ -20,7 +20,6 @@ import {
   PageHeader,
   SectionCard,
   SelectMenu,
-  StatusBadge,
 } from "@selfx/ui";
 
 import {
@@ -174,12 +173,6 @@ export function ShopifyLinkApprovalPage({ linkToken }: { linkToken: string }) {
             : platformStoreSelection
               ? "Choose the SelfX Store that should receive products from this Shopify shop."
               : "Approve this Shopify shop for your SelfX account. Product settings stay inside Shopify."
-        }
-        status={
-          <StatusBadge
-            status={completed ? "APPROVED" : "PENDING_ACTIVATION"}
-            label={completed ? "Approved" : "Approval required"}
-          />
         }
       />
 

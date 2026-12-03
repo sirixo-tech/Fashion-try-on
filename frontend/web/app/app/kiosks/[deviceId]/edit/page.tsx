@@ -25,7 +25,6 @@ import {
   PageHeader,
   PageSection,
   SelectMenu,
-  StatusBadge,
 } from "@selfx/ui";
 
 import { SafeApiError } from "@/lib/api";
@@ -347,11 +346,6 @@ export default function KioskEditPage() {
               <ArrowLeftIcon aria-hidden="true" />
               Back to Kiosks
             </Button>
-          }
-          status={
-            device ? (
-              <StatusBadge status={device.status} label={device.status} />
-            ) : undefined
           }
         />
 

@@ -221,7 +221,6 @@ export function MobilePlanEditor({ planId }: { planId?: string }) {
         eyebrow="Platform"
         title={planId ? "Edit mobile plan" : "New mobile plan"}
         description="Configure plan pricing and Try-On credits."
-        status={<Badge variant="secondary">{draft.status}</Badge>}
         actions={
           <>
             {!planId && (

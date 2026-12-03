@@ -343,7 +343,6 @@ export default function JewelleryTryOnLabPage() {
         eyebrow="Try-On Lab"
         title="Jewellery Lab"
         description="Validate jewellery Try-On with guided inputs and clear result feedback."
-        status={<RunStatusBadge run={run} readyToRun={readyToRun} />}
       />
 
       {error ? (
@@ -503,13 +502,16 @@ export default function JewelleryTryOnLabPage() {
 
           <Card className="xl:sticky xl:top-4">
             <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <SparklesIcon
-                  className="size-5 text-primary"
-                  aria-hidden="true"
-                />
-                Try-On Result
-              </CardTitle>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <SparklesIcon
+                    className="size-5 text-primary"
+                    aria-hidden="true"
+                  />
+                  Try-On Result
+                </CardTitle>
+                <RunStatusBadge run={run} readyToRun={readyToRun} />
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <ResultPanel run={run} busy={busy} />

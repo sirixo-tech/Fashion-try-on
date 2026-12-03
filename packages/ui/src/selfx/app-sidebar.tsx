@@ -9,57 +9,41 @@ import {
   type ReactNode,
 } from "react";
 import {
-  BadgeCheckIcon,
-  BellIcon,
   ChevronRightIcon,
-  CreditCardIcon,
-  LogOutIcon,
-  MoonIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
-  SparklesIcon,
-  SunIcon,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@selfx/ui/components/avatar";
 import { Button } from "@selfx/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@selfx/ui/components/dropdown-menu";
 import { SelfxLogo } from "./selfx-logo";
 import { Switch } from "../components/switch";
 import { ControlTooltip } from "../components/tooltip";
 import { DashboardTypeName, type DashboardSwitch } from "./dashboard-type-name";
 import { cn } from "@selfx/ui/lib/utils";
-import { useSelfxTheme } from "../theme/selfx-ui-provider";
-import type { SelfxNavItem, SelfxUserSummary } from "./types";
+import type { SelfxNavItem } from "./types";
 
 export function AppSidebar({
   items,
   activePath,
-  user,
   collapsed = false,
   footer,
+  accountMenu,
+  brand,
+  compactBrand,
   onNavigate,
   onNavigateTo,
-  onLogout,
   onToggleCollapsed,
   dashboardSwitch,
 }: {
   items: SelfxNavItem[];
   activePath?: string;
-  user?: SelfxUserSummary | null;
   collapsed?: boolean;
   footer?: ReactNode;
+  accountMenu?: ReactNode;
+  brand?: ReactNode;
+  compactBrand?: ReactNode;
   onNavigate?: () => void;
   onNavigateTo?: (href: string) => void;
-  onLogout?: () => void;
   onToggleCollapsed?: () => void;
   dashboardSwitch?: DashboardSwitch;
 }) {
@@ -105,7 +89,11 @@ export function AppSidebar({
             : "justify-between gap-2 px-4",
         )}
       >
-        <SelfxLogo compact={collapsed} />
+        {collapsed ? (
+          compactBrand ?? <SelfxLogo compact />
+        ) : (
+          brand ?? <SelfxLogo />
+        )}
         {onToggleCollapsed ? (
           <Button
             type="button"
@@ -246,20 +234,19 @@ export function AppSidebar({
           );
         })}
       </nav>
-      <div
-        className={cn(
-          "border-t border-sidebar-border",
-          collapsed ? "p-2" : "p-3",
-        )}
-      >
-        <SidebarAccount
-          user={user}
-          onLogout={onLogout}
-          onNavigateTo={onNavigateTo}
-          collapsed={collapsed}
-        />
-        {footer ? <div className="mt-3">{footer}</div> : null}
-      </div>
+      {footer || accountMenu ? (
+        <div
+          data-sidebar-footer="true"
+          data-collapsed={collapsed}
+          className={cn(
+            "border-t border-sidebar-border",
+            collapsed ? "p-2" : "p-3",
+          )}
+        >
+          {accountMenu ? <div className={footer ? "mb-3" : ""}>{accountMenu}</div> : null}
+          {footer}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -413,153 +400,4 @@ function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
     !event.shiftKey &&
     !event.altKey
   );
-}
-
-function SidebarAccount({
-  user,
-  onLogout,
-  collapsed,
-  onNavigateTo,
-}: {
-  user?: SelfxUserSummary | null;
-  onLogout?: () => void;
-  collapsed: boolean;
-  onNavigateTo?: (href: string) => void;
-}) {
-  const initials = user ? initialsFor(user) : "SX";
-  const { theme, toggleTheme } = useSelfxTheme();
-  const nextThemeLabel = theme === "dark" ? "Light mode" : "Dark mode";
-  const ThemeIcon = theme === "dark" ? SunIcon : MoonIcon;
-  const showStoreCommercialActions = user?.hasPlatformAccess === false;
-
-  return (
-    <DropdownMenu>
-      <ControlTooltip content="Open account menu" side="right">
-        <DropdownMenuTrigger
-          className={cn(
-            "flex w-full min-w-0 items-center rounded-xl border border-sidebar-border bg-background text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/35",
-            collapsed ? "justify-center p-2" : "gap-3 p-3",
-          )}
-          aria-label="Open account menu"
-        >
-          <Avatar>
-            <AvatarFallback className="bg-muted font-sans text-sm font-semibold text-foreground">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-          {!collapsed ? (
-            <>
-              <div className="min-w-0 flex-1">
-                <span className="block truncate font-sans text-[15px] font-medium leading-5 text-sidebar-foreground">
-                  {user?.displayName ?? "SelfX user"}
-                </span>
-                {user?.email ? (
-                  <span className="block truncate font-sans text-[13px] font-normal leading-4 text-sidebar-muted">
-                    {user.email}
-                  </span>
-                ) : null}
-              </div>
-              <ChevronRightIcon
-                size={16}
-                strokeWidth={1.9}
-                aria-hidden="true"
-                className="rotate-90 text-sidebar-muted"
-              />
-            </>
-          ) : null}
-        </DropdownMenuTrigger>
-      </ControlTooltip>
-      <DropdownMenuContent
-        aria-label="Account menu"
-        side="right"
-        align="end"
-        sideOffset={8}
-        className="w-72 rounded-xl border-sidebar-border bg-sidebar p-0 text-sidebar-foreground shadow-xl"
-      >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="p-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Avatar size="lg">
-                <AvatarFallback className="bg-muted font-sans text-sm font-semibold text-foreground">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <span className="block truncate font-sans text-[15px] font-medium leading-5">
-                  {user?.displayName ?? "SelfX user"}
-                </span>
-                {user?.email ? (
-                  <span className="block truncate font-sans text-[13px] font-normal leading-4 text-sidebar-muted">
-                    {user.email}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        {showStoreCommercialActions ? (
-          <>
-            <AccountMenuItem
-              icon={SparklesIcon}
-              label="Upgrade to Pro"
-              disabled
-            />
-            <DropdownMenuSeparator />
-          </>
-        ) : null}
-        <AccountMenuItem
-          icon={BadgeCheckIcon}
-          label="Account & Regional Settings"
-          disabled={!onNavigateTo}
-          onClick={() => onNavigateTo?.("/app/account")}
-        />
-        {showStoreCommercialActions ? (
-          <AccountMenuItem icon={CreditCardIcon} label="Billing" disabled />
-        ) : null}
-        <AccountMenuItem icon={BellIcon} label="Notifications" disabled />
-        <AccountMenuItem
-          icon={ThemeIcon}
-          label={nextThemeLabel}
-          onClick={toggleTheme}
-        />
-        <DropdownMenuSeparator />
-        <AccountMenuItem icon={LogOutIcon} label="Log out" onClick={onLogout} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function AccountMenuItem({
-  icon: Icon,
-  label,
-  disabled,
-  onClick,
-}: {
-  icon: NonNullable<SelfxNavItem["icon"]>;
-  label: string;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <DropdownMenuItem
-      variant={label === "Log out" ? "destructive" : "default"}
-      disabled={disabled}
-      onClick={onClick}
-      className="min-h-11 cursor-pointer gap-3 px-3 font-sans text-[15px] font-medium leading-5 text-sidebar-foreground focus:bg-[color-mix(in_srgb,var(--selfx-primary),white_90%)] focus:text-sidebar-accent-foreground dark:focus:bg-[color-mix(in_srgb,var(--selfx-primary),black_76%)]"
-    >
-      <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
-      {label}
-    </DropdownMenuItem>
-  );
-}
-
-function initialsFor(user: SelfxUserSummary): string {
-  const source = user.displayName || user.email;
-  return source
-    .split(/[.\s@_-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part: string) => part[0]?.toUpperCase())
-    .join("");
 }
