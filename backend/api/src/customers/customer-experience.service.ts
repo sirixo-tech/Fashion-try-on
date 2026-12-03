@@ -1771,7 +1771,9 @@ export class CustomerExperienceService
           id: item.sourceItemId,
           createdAt: item.createdAt,
           product:
-            product && item.source === "STORE"
+            product &&
+            item.source === "STORE" &&
+            "organizationId" in product
               ? {
                   id: product.id,
                   name: product.name,
