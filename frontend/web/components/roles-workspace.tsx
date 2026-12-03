@@ -15,12 +15,14 @@ import {
 } from "@selfx/ui";
 import { useSession } from "@/lib/session";
 import {
-  createPlatformRole,
   getRolesContext,
   replaceGlobalStoreRolePermissions,
   type RolesContext,
 } from "@/lib/roles";
-import { replacePlatformRolePermissions } from "@/lib/access-control";
+import {
+  createPlatformRole,
+  replacePlatformRolePermissions,
+} from "@/lib/access-control";
 
 type RoleView = {
   scope: "platform" | "store";
