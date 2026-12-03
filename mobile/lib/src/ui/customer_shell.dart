@@ -250,54 +250,48 @@ class _CustomerShellState extends State<CustomerShell>
       if (mounted) setState(() => tab = 1);
       return;
     }
-    final shouldContinue = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: CustomerText(
-          hasMatchingStoreVisit
-              ? 'Use Store-sponsored Try-On?'
-              : hasPersonalCredit
-              ? 'Use a personal credit?'
-              : 'Personal credit unavailable',
-        ),
-        content: CustomerText(
-          hasMatchingStoreVisit
-              ? 'Your active visit to ${store['name']} will pay for this Try-On. Your personal credits will not be used.${experience.session != null ? ' Your current Try-On session will be replaced.' : ''}'
-              : hasPersonalCredit
-              ? 'No active visit to ${store['name']} is linked to this product. You can continue with one personal credit; scanning the Store QR is optional.${experience.session != null ? ' Your current Try-On session will be replaced.' : ''}'
-              : 'No active visit to ${store['name']} is linked to this product, and you have no personal credits available. Add credits or scan the Store QR while visiting the Store.',
-        ),
-        actions: [
-          CustomerSecondaryButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const CustomerText('Cancel'),
+    if (!hasMatchingStoreVisit) {
+      final shouldContinue = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: CustomerText(
+            hasPersonalCredit
+                ? 'Use a personal credit?'
+                : 'Personal credit unavailable',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: CustomerText(
-              hasMatchingStoreVisit
-                  ? 'Continue'
-                  : hasPersonalCredit
-                  ? 'Use personal credit'
-                  : 'View plans',
+          content: CustomerText(
+            hasPersonalCredit
+                ? 'No active visit to ${store['name']} is linked to this product. You can continue with one personal credit; scanning the Store QR is optional.${experience.session != null ? ' Your current Try-On session will be replaced.' : ''}'
+                : 'No active visit to ${store['name']} is linked to this product, and you have no personal credits available. Add credits or scan the Store QR while visiting the Store.',
+          ),
+          actions: [
+            CustomerSecondaryButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const CustomerText('Cancel'),
             ),
-          ),
-        ],
-      ),
-    );
-    if (shouldContinue != true || !mounted) return;
-    if (!hasMatchingStoreVisit && !hasPersonalCredit) {
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CustomerPlansScreen(experience: experience),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: CustomerText(
+                hasPersonalCredit ? 'Use personal credit' : 'View plans',
+              ),
+            ),
+          ],
         ),
       );
-      return;
-    }
-    if (!hasMatchingStoreVisit && experience.storeMode) {
-      await experience.leaveStore();
-      if (!mounted) return;
+      if (shouldContinue != true || !mounted) return;
+      if (!hasPersonalCredit) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CustomerPlansScreen(experience: experience),
+          ),
+        );
+        return;
+      }
+      if (experience.storeMode) {
+        await experience.leaveStore();
+        if (!mounted) return;
+      }
     }
     final ready = await prepareCustomerStudio(
       context,
@@ -314,9 +308,14 @@ class _CustomerShellState extends State<CustomerShell>
     Json? product,
     Json? demoProduct,
     String? demoModelId,
+    bool? storeSponsored,
     bool uploadPerson = false,
     Json? wardrobeItem,
   }) => run(() async {
+    if (product != null && storeSponsored == false && experience.storeMode) {
+      await experience.leaveStore();
+      if (!mounted) return;
+    }
     if (wardrobeItem != null && experience.storeProductMode) {
       await customerInfo(
         context,
@@ -331,6 +330,7 @@ class _CustomerShellState extends State<CustomerShell>
       product: product,
       demoProduct: demoProduct,
       demoModelId: demoModelId ?? experience.demoModelId,
+      storeSponsored: storeSponsored,
     );
     if (!ready || !mounted) return;
     if (wardrobeItem != null) {
@@ -472,6 +472,12 @@ class _CustomerShellState extends State<CustomerShell>
                     onTryOnGarment: (item, store) => studio(
                       product: store ? item : null,
                       demoProduct: store ? null : item,
+                      storeSponsored:
+                          store &&
+                          item['storeId'] is String &&
+                          experience.hasActiveStoreVisitFor(
+                            item['storeId'] as String,
+                          ),
                     ),
                   ),
                   auth.profileLoading

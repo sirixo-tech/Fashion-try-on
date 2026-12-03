@@ -19,7 +19,7 @@ class CustomerPhoto {
 
 class CustomerLook {
   final String id, runId, name, payer;
-  final String? productBarcode, storeName;
+  final String? productBarcode, storeName, storeProductId;
   final int? priceAmountCents;
   final int? priceMaximumAmountCents;
   final String? priceCurrency;
@@ -33,6 +33,7 @@ class CustomerLook {
       name = data['name'] as String? ?? 'Your look',
       nameIsDefault = data['nameIsDefault'] == true || data['name'] == null,
       productBarcode = data['productBarcode'] as String?,
+      storeProductId = data['storeProductId'] as String?,
       storeName = data['storeName'] as String?,
       payer = data['payer'] as String,
       priceAmountCents = (data['priceAmountCents'] as num?)?.toInt(),

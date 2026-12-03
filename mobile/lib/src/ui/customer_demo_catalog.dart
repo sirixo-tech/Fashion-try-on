@@ -570,10 +570,29 @@ class _CustomerDemoCatalogState extends State<CustomerDemoCatalog> {
           ),
         if (widget.storeMode && exp.hasMoreProducts) ...[
           const SizedBox(height: 10),
-          OutlinedButton(
-            onPressed: exp.productsLoading ? null : widget.onMoreStoreProducts,
-            child: CustomerText(
-              exp.productsLoading ? 'Loading…' : 'Load more products',
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: exp.productsLoading
+                  ? null
+                  : widget.onMoreStoreProducts,
+              icon: exp.productsLoading
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.expand_more_rounded),
+              label: CustomerText(
+                exp.productsLoading ? 'Loading…' : 'Load more products',
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: CustomerColors.orange,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+              ),
             ),
           ),
         ],

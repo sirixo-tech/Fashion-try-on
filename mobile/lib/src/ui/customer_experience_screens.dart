@@ -2488,20 +2488,39 @@ class _CustomerSavedScreenState extends State<CustomerSavedScreen> {
                                   ),
                                 ],
                               ),
-                              if (look.payer == 'STORE' &&
-                                  look.priceAmountCents != null &&
-                                  look.priceCurrency != null)
+                              if (look.payer == 'STORE')
                                 Padding(
                                   padding: const EdgeInsets.only(top: 10),
-                                  child: Text(
-                                    _lookPriceLabel(look) ?? '',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: CustomerColors.orange,
-                                          fontWeight: FontWeight.w700,
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: CustomerText(
+                                          look.nameIsDefault
+                                              ? 'Store product'
+                                              : look.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleMedium,
                                         ),
+                                      ),
+                                      if (_lookPriceLabel(look)
+                                          case final price?) ...[
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          price,
+                                          textAlign: TextAlign.end,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium
+                                              ?.copyWith(
+                                                color: CustomerColors.orange,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               const SizedBox(height: 14),
@@ -2620,7 +2639,23 @@ class CustomerSavedLookScreen extends StatefulWidget {
 
 class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
   bool busy = false;
+  bool favoriteBusy = false;
   String? error;
+
+  Future<void> _toggleStoreFavorite() async {
+    final productId = widget.look.storeProductId;
+    if (productId == null || favoriteBusy) return;
+    setState(() => favoriteBusy = true);
+    try {
+      await widget.experience.toggleSavedGarment('STORE', productId);
+      if (mounted) setState(() => error = null);
+    } catch (caught) {
+      if (mounted) setState(() => error = CustomerExperience.message(caught));
+    } finally {
+      if (mounted) setState(() => favoriteBusy = false);
+    }
+  }
+
   Future<void> action(Future<void> Function() operation) async {
     setState(() {
       busy = true;
@@ -2650,11 +2685,85 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
           borderRadius: BorderRadius.circular(28),
           child: AspectRatio(
             aspectRatio: .75,
-            child: CustomerAssetImage(
-              experience: widget.experience,
-              photo: widget.look.result,
-              fit: BoxFit.contain,
-              cacheInMemory: true,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CustomerAssetImage(
+                  experience: widget.experience,
+                  photo: widget.look.result,
+                  fit: BoxFit.contain,
+                  cacheInMemory: true,
+                ),
+                if (widget.look.payer == 'STORE' &&
+                    (widget.look.storeProductId != null ||
+                        _isEan13(widget.look.productBarcode)))
+                  PositionedDirectional(
+                    top: 12,
+                    end: 12,
+                    child: Column(
+                      children: [
+                        if (widget.look.storeProductId != null)
+                          ListenableBuilder(
+                            listenable: widget.experience,
+                            builder: (context, _) {
+                              final saved = widget.experience.isGarmentSaved(
+                                'STORE',
+                                widget.look.storeProductId!,
+                              );
+                              return IconButton.filled(
+                                tooltip: tr(
+                                  context,
+                                  saved
+                                      ? 'Remove from saved garments'
+                                      : 'Save garment',
+                                ),
+                                onPressed: favoriteBusy
+                                    ? null
+                                    : _toggleStoreFavorite,
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  backgroundColor: Colors.white.withValues(
+                                    alpha: .96,
+                                  ),
+                                  foregroundColor: CustomerColors.orange,
+                                  shadowColor: Colors.black.withValues(
+                                    alpha: .16,
+                                  ),
+                                  elevation: 3,
+                                ),
+                                icon: Icon(
+                                  saved
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                ),
+                              );
+                            },
+                          ),
+                        if (widget.look.storeProductId != null &&
+                            _isEan13(widget.look.productBarcode))
+                          const SizedBox(height: 8),
+                        if (_isEan13(widget.look.productBarcode))
+                          IconButton.filled(
+                            tooltip: tr(context, 'Show product barcode'),
+                            onPressed: () => _showProductBarcodeDialog(
+                              context,
+                              widget.look.productBarcode!,
+                            ),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              backgroundColor: Colors.white.withValues(
+                                alpha: .96,
+                              ),
+                              foregroundColor: CustomerColors.ink,
+                              shadowColor: Colors.black.withValues(alpha: .16),
+                              elevation: 3,
+                            ),
+                            icon: const Icon(Icons.view_week_rounded),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -2665,7 +2774,7 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
         ),
         if (widget.look.payer == 'STORE' &&
             (widget.look.storeName != null ||
-                widget.look.productBarcode != null)) ...[
+                _lookPriceLabel(widget.look) != null)) ...[
           const SizedBox(height: 16),
           PremiumPanel(
             child: Column(
@@ -2676,12 +2785,6 @@ class _CustomerSavedLookScreenState extends State<CustomerSavedLookScreen> {
                 if (_lookPriceLabel(widget.look) case final price?) ...[
                   const SizedBox(height: 4),
                   CustomerText('Price: $price'),
-                ],
-                if (widget.look.productBarcode != null) ...[
-                  const SizedBox(height: 4),
-                  SelectableText(
-                    '${tr(context, 'Barcode')}: ${widget.look.productBarcode}',
-                  ),
                 ],
               ],
             ),
@@ -2803,6 +2906,53 @@ String? _lookPriceLabel(CustomerLook look) {
       ? 'From $price'
       : price;
 }
+
+bool _isEan13(String? value) =>
+    value != null && RegExp(r'^\d{13}$').hasMatch(value);
+
+Future<void> _showProductBarcodeDialog(BuildContext context, String barcode) =>
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const CustomerText('Product barcode'),
+        content: SizedBox(
+          width: 280,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 18,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: CustomerColors.line),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: _Ean13Barcode(data: barcode),
+              ),
+              const SizedBox(height: 14),
+              SelectableText(
+                barcode,
+                style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const CustomerText('Done'),
+          ),
+        ],
+      ),
+    );
 
 class CustomerStoreCatalog extends StatelessWidget {
   final CustomerExperience experience;
@@ -3100,61 +3250,26 @@ class _CustomerScannedProductSheetState
     extends State<CustomerScannedProductSheet> {
   bool descriptionExpanded = false;
   bool favoriteBusy = false;
+  String? favoriteError;
 
   Future<void> _toggleFavorite(String productId) async {
-    setState(() => favoriteBusy = true);
+    setState(() {
+      favoriteBusy = true;
+      favoriteError = null;
+    });
     try {
       await widget.experience.toggleSavedGarment('STORE', productId);
+      if (mounted) setState(() => favoriteError = null);
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: CustomerText(CustomerExperience.message(error))),
-        );
-      }
+      if (mounted)
+        setState(() => favoriteError = CustomerExperience.message(error));
     } finally {
       if (mounted) setState(() => favoriteBusy = false);
     }
   }
 
-  Future<void> _showBarcode(String barcode) => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const CustomerText('Product barcode'),
-      content: SizedBox(
-        width: 280,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: CustomerColors.line),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: _Ean13Barcode(data: barcode),
-            ),
-            const SizedBox(height: 14),
-            SelectableText(
-              barcode,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const CustomerText('Done'),
-        ),
-      ],
-    ),
-  );
+  Future<void> _showBarcode(String barcode) =>
+      _showProductBarcodeDialog(context, barcode);
 
   @override
   Widget build(BuildContext context) {
@@ -3186,7 +3301,7 @@ class _CustomerScannedProductSheetState
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: CustomerColors.canvas,
                     border: Border.all(color: CustomerColors.line),
                     borderRadius: BorderRadius.circular(18),
                   ),
@@ -3274,6 +3389,10 @@ class _CustomerScannedProductSheetState
           ),
         ),
         const SizedBox(height: 16),
+        if (favoriteError != null) ...[
+          CustomerNotice(favoriteError!, error: true),
+          const SizedBox(height: 12),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

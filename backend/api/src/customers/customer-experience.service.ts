@@ -1309,6 +1309,7 @@ export class CustomerExperienceService
         runId: row.kioskTryOnRunId,
         name: row.productNameSnapshot ?? row.product?.name ?? "Your look",
         nameIsDefault: !row.productNameSnapshot && !row.product,
+        storeProductId: row.organizationId ? row.productId : null,
         productBarcode: row.productBarcodeSnapshot,
         storeName: row.productStoreNameSnapshot,
         priceAmountCents: row.priceAmountCents,
@@ -1724,7 +1725,15 @@ export class CustomerExperienceService
       }),
       this.activeSavedGarmentStoreIds(customerId),
     ]);
-    const storeProducts = allowedStoreIds.length
+    const visibleStoreIds = [
+      ...new Set([
+        ...allowedStoreIds,
+        ...saved
+          .filter((item) => item.source === "STORE" && item.organizationId)
+          .map((item) => item.organizationId!),
+      ]),
+    ];
+    const storeProducts = visibleStoreIds.length
       ? await this.db.product.findMany({
           where: {
             id: {
@@ -1732,11 +1741,12 @@ export class CustomerExperienceService
                 .filter((item) => item.source === "STORE")
                 .map((item) => item.sourceItemId),
             },
-            organizationId: { in: allowedStoreIds },
+            organizationId: { in: visibleStoreIds },
             scope: "STORE",
             active: true,
             vtoEnabled: true,
             productVertical: "GARMENT",
+            organization: { status: "ACTIVE" },
             category: { active: true, scope: "STORE" },
           },
           include: { category: true },
@@ -1765,6 +1775,7 @@ export class CustomerExperienceService
               ? {
                   id: product.id,
                   name: product.name,
+                  storeId: product.organizationId,
                   image: {
                     url:
                       "imageUrl" in product
@@ -1798,15 +1809,14 @@ export class CustomerExperienceService
         )
       )
         fail("PRODUCT_INVALID", "Choose an available Store garment.", 400);
-      const allowedStoreIds = await this.activeSavedGarmentStoreIds(customerId);
       const product = await this.db.product.findFirst({
         where: {
           id: input.id,
-          organizationId: { in: allowedStoreIds },
           scope: "STORE",
           active: true,
           vtoEnabled: true,
           productVertical: "GARMENT",
+          organization: { status: "ACTIVE" },
           category: { active: true, scope: "STORE" },
         },
         include: { category: true },
