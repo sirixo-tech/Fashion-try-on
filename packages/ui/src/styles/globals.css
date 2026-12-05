@@ -1,6 +1,19 @@
 @import "tailwindcss";
 @import "./capitalio.css";
 
+button:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]),
+[role="button"]:not([aria-disabled="true"]):not([data-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+button[aria-disabled="true"],
+button[data-disabled="true"],
+[role="button"][aria-disabled="true"],
+[role="button"][data-disabled="true"] {
+  cursor: not-allowed;
+}
+
 /* Stable tooltip contrast in light/dark mode, including portalled content. */
 .selfx-tooltip-surface {
   color: var(--selfx-tooltip-foreground);

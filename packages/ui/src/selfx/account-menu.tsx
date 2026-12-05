@@ -43,12 +43,13 @@ export function AccountMenu({
   const nextThemeLabel = theme === "dark" ? "Light mode" : "Dark mode";
   const ThemeIcon = theme === "dark" ? SunIcon : MoonIcon;
   const showStoreCommercialActions = user?.hasPlatformAccess === false;
+  const userSecondaryLabel = user?.email || user?.contextLabel;
 
   return (
     <DropdownMenu>
       <ControlTooltip content="Open account menu" side="bottom">
         <DropdownMenuTrigger
-          className={`flex min-h-11 min-w-11 items-center rounded-xl border border-sidebar-border bg-background text-left text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/35 ${collapsed ? "justify-center p-2" : "gap-2 px-2.5 sm:min-w-0 sm:gap-3 sm:px-3"}`}
+          className={`flex min-h-11 min-w-11 cursor-pointer items-center rounded-xl border border-sidebar-border bg-background text-left text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/35 ${collapsed ? "justify-center p-2" : "gap-2 px-2.5 sm:min-w-0 sm:gap-3 sm:px-3"}`}
           aria-label="Open account menu"
         >
           <Avatar>
@@ -61,9 +62,9 @@ export function AccountMenu({
               <span className="block max-w-44 truncate font-sans text-sm font-medium leading-5">
                 {user?.displayName ?? "SelfX user"}
               </span>
-              {user?.email ? (
+              {userSecondaryLabel ? (
                 <span className="block max-w-44 truncate font-sans text-xs leading-4 text-sidebar-muted">
-                  {user.email}
+                  {userSecondaryLabel}
                 </span>
               ) : null}
             </span>
@@ -97,9 +98,9 @@ export function AccountMenu({
                 <span className="block truncate font-sans text-[15px] font-medium leading-5">
                   {user?.displayName ?? "SelfX user"}
                 </span>
-                {user?.email ? (
+                {userSecondaryLabel ? (
                   <span className="block truncate font-sans text-[13px] font-normal leading-4 text-sidebar-muted">
-                    {user.email}
+                    {userSecondaryLabel}
                   </span>
                 ) : null}
               </div>
@@ -157,7 +158,7 @@ function AccountMenuItem({
       variant={label === "Log out" ? "destructive" : "default"}
       disabled={disabled}
       onClick={onClick}
-      className="min-h-11 cursor-pointer gap-3 px-3 font-sans text-[15px] font-medium leading-5 text-sidebar-foreground focus:bg-[color-mix(in_srgb,var(--selfx-primary),white_90%)] focus:text-sidebar-accent-foreground dark:focus:bg-[color-mix(in_srgb,var(--selfx-primary),black_76%)]"
+      className={`min-h-11 gap-3 px-3 font-sans text-[15px] font-medium leading-5 text-sidebar-foreground focus:bg-[color-mix(in_srgb,var(--selfx-primary),white_90%)] focus:text-sidebar-accent-foreground dark:focus:bg-[color-mix(in_srgb,var(--selfx-primary),black_76%)] ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
     >
       <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
       {label}

@@ -192,7 +192,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
   );
 
   Widget _signInHero(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(30),
     child: SizedBox(
       height: 218,
       width: double.infinity,
@@ -200,12 +200,62 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
         fit: StackFit.expand,
         children: [
           const DecoratedBox(
-            decoration: BoxDecoration(color: Color(0xFFFFF5EF)),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFFFBF8), Color(0xFFFFF2E7)],
+              ),
+            ),
           ),
-          PositionedDirectional(top: 8, start: 8, child: const CustomerBrand()),
           PositionedDirectional(
-            top: 4,
-            end: 4,
+            end: -22,
+            bottom: -49,
+            child: Transform.rotate(
+              angle: -.22,
+              child: Container(
+                width: 240,
+                height: 105,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFD7B6),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(140),
+                    topRight: Radius.circular(36),
+                    bottomLeft: Radius.circular(22),
+                    bottomRight: Radius.circular(100),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            end: 32,
+            bottom: -62,
+            child: Transform.rotate(
+              angle: -.22,
+              child: Container(
+                width: 215,
+                height: 92,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFE9D7),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(130),
+                    topRight: Radius.circular(30),
+                    bottomLeft: Radius.circular(18),
+                    bottomRight: Radius.circular(90),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            top: 16,
+            start: 20,
+            child: const CustomerBrand(),
+          ),
+          PositionedDirectional(
+            top: 10,
+            end: 12,
             child: IconButton(
               tooltip: tr(context, 'Language'),
               onPressed: busy
@@ -218,14 +268,14 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                         ),
                       ),
                     ),
-              icon: const Icon(Icons.language),
+              icon: const Icon(Icons.language_rounded, size: 27),
             ),
           ),
           PositionedDirectional(
-            start: 8,
-            bottom: 17,
+            start: 20,
+            bottom: 20,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 255),
+              constraints: const BoxConstraints(maxWidth: 300),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -233,7 +283,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                   CustomerText(
                     'Sign in',
                     style: TextStyle(
-                      fontSize: 34,
+                      fontSize: 38,
                       height: 1.05,
                       fontWeight: FontWeight.w700,
                       color: CustomerColors.ink,
@@ -692,7 +742,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: SingleChildScrollView(
                   controller: scroll,
-                  padding: EdgeInsets.fromLTRB(24, compact ? 4 : 20, 24, 20),
+                  padding: EdgeInsets.fromLTRB(16, compact ? 8 : 20, 16, 20),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight: compact ? viewport.maxHeight - 24 : 0,
@@ -762,7 +812,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                                     ?.copyWith(color: CustomerColors.muted),
                               ),
                             ],
-                            SizedBox(height: compact ? 18 : 24),
+                            SizedBox(height: compact ? 22 : 24),
                             if (error != null) ...[
                               CustomerNotice(error!, error: true),
                               if (accountErrorCode == 'CUSTOMER_ACCOUNT_EXISTS')
@@ -847,6 +897,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                               const SizedBox(height: 16),
                             ],
                             if (credentialForm &&
+                                !compact &&
                                 auth.identity.googleAvailable) ...[
                               SizedBox(
                                 width: double.infinity,
@@ -869,6 +920,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                               SizedBox(height: compact ? 6 : 12),
                             ],
                             if (credentialForm &&
+                                !compact &&
                                 auth.capabilities.apple &&
                                 auth.identity.appleAvailable) ...[
                               SizedBox(
@@ -887,6 +939,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                               const SizedBox(height: 12),
                             ],
                             if (credentialForm &&
+                                !compact &&
                                 (auth.identity.googleAvailable ||
                                     (auth.capabilities.apple &&
                                         auth.identity.appleAvailable))) ...[
@@ -1181,23 +1234,18 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                                     const SizedBox(height: 10),
                                   ],
                                   Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 300,
-                                      ),
-                                      child: CustomerPolicyNotice(
-                                        accepted: acceptedPolicy,
-                                        includeSmsConsent:
-                                            view == CustomerAuthView.signIn,
-                                        onChanged: busy
-                                            ? null
-                                            : (value) => setState(() {
-                                                acceptedPolicy = value ?? false;
-                                                if (acceptedPolicy) {
-                                                  policyError = null;
-                                                }
-                                              }),
-                                      ),
+                                    child: CustomerPolicyNotice(
+                                      accepted: acceptedPolicy,
+                                      includeSmsConsent:
+                                          view == CustomerAuthView.signIn,
+                                      onChanged: busy
+                                          ? null
+                                          : (value) => setState(() {
+                                              acceptedPolicy = value ?? false;
+                                              if (acceptedPolicy) {
+                                                policyError = null;
+                                              }
+                                            }),
                                     ),
                                   ),
                                 ],
@@ -1238,6 +1286,76 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                                     : CustomerText(button),
                               ),
                             ),
+                            if (compact &&
+                                credentialForm &&
+                                (auth.identity.googleAvailable ||
+                                    (auth.capabilities.apple &&
+                                        auth.identity.appleAvailable))) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Expanded(child: Divider()),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                      ),
+                                      child: CustomerText(
+                                        'or continue with',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: CustomerColors.muted,
+                                        ),
+                                      ),
+                                    ),
+                                    const Expanded(child: Divider()),
+                                  ],
+                                ),
+                              ),
+                              if (auth.identity.googleAvailable) ...[
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => oauth('GOOGLE'),
+                                    icon: Image.asset(
+                                      'assets/branding/google-g.png',
+                                      width: 20,
+                                      height: 20,
+                                      fit: BoxFit.contain,
+                                      excludeFromSemantics: true,
+                                    ),
+                                    label: const CustomerText(
+                                      'Continue with Google',
+                                    ),
+                                  ),
+                                ),
+                                if (auth.capabilities.apple &&
+                                    auth.identity.appleAvailable)
+                                  const SizedBox(height: 10),
+                              ],
+                              if (auth.capabilities.apple &&
+                                  auth.identity.appleAvailable)
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => oauth('APPLE'),
+                                    icon: const Icon(
+                                      Icons.apple_rounded,
+                                      size: 23,
+                                    ),
+                                    label: const CustomerText(
+                                      'Continue with Apple',
+                                    ),
+                                  ),
+                                ),
+                            ],
                             if (view == CustomerAuthView.verify ||
                                 view == CustomerAuthView.reset)
                               TextButton(

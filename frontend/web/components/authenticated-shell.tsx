@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -15,6 +15,7 @@ import {
   LayersIcon,
   LayoutDashboardIcon,
   LockKeyholeIcon,
+  LogOutIcon,
   MapPinIcon,
   MonitorIcon,
   MailIcon,
@@ -33,6 +34,7 @@ import {
   Button,
   ErrorState,
   LoadingState,
+  useToast,
   type SelfxNavItem,
 } from "@selfx/ui";
 
@@ -56,6 +58,7 @@ import { safeLoginNextPath } from "@/lib/login-next";
 import { WorkspaceLoading } from "@/components/workspace-loading";
 import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
 import { SidebarClock } from "@/components/sidebar-clock";
+import styles from "@/components/navigation-progress.module.css";
 import {
   endStoreImpersonation,
   type EffectiveStorePermissions,
@@ -211,6 +214,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const session = useSession();
+  const { showToast } = useToast();
   const [currentStore, setCurrentStore] = useState<CurrentStore | null>(null);
   const [contextOwner, setContextOwner] = useState<string | null>(null);
   const actorId = session.user?.id ?? null;
@@ -226,6 +230,73 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
     useState<EffectiveStorePermissions | null>(null);
   const [platformAccessError, setPlatformAccessError] = useState(false);
   const [storeAccessError, setStoreAccessError] = useState(false);
+  const [navigationPending, setNavigationPending] = useState(false);
+  const navigationTimer = useRef<number | null>(null);
+
+  const beginNavigation = useCallback(() => {
+    if (navigationTimer.current !== null) {
+      window.clearTimeout(navigationTimer.current);
+    }
+    navigationTimer.current = window.setTimeout(() => {
+      setNavigationPending(true);
+    }, 120);
+  }, []);
+
+  useEffect(() => {
+    if (navigationTimer.current !== null) {
+      window.clearTimeout(navigationTimer.current);
+      navigationTimer.current = null;
+    }
+    setNavigationPending(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    function handleNavigationClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (
+        anchor.target ||
+        anchor.hasAttribute("download") ||
+        anchor.origin !== window.location.origin
+      ) {
+        return;
+      }
+      const nextUrl = new URL(anchor.href);
+      if (nextUrl.pathname === window.location.pathname) {
+        return;
+      }
+      beginNavigation();
+    }
+
+    function handlePopState() {
+      if (window.location.pathname !== pathname) beginNavigation();
+    }
+
+    document.addEventListener("click", handleNavigationClick, true);
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("selfx:navigation-start", beginNavigation);
+    return () => {
+      document.removeEventListener("click", handleNavigationClick, true);
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("selfx:navigation-start", beginNavigation);
+      if (navigationTimer.current !== null) {
+        window.clearTimeout(navigationTimer.current);
+        navigationTimer.current = null;
+      }
+    };
+  }, [beginNavigation, pathname]);
 
   useEffect(() => {
     if (session.status !== "authenticated") {
@@ -366,6 +437,19 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
     return <WorkspaceLoading description="Opening sign in…" />;
   }
 
+  const shellUser = impersonation
+    ? {
+        ...session.user,
+        displayName: impersonation.targetStoreName,
+        email: "",
+        hasPlatformAccess: false,
+        contextLabel:
+          impersonation.effectiveRoleCode === "store-admin"
+            ? "Store Admin"
+            : "Staff",
+      }
+    : session.user;
+
   async function endActiveImpersonation() {
     if (session.status !== "authenticated" || !impersonation) {
       return;
@@ -377,6 +461,12 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       await endStoreImpersonation(session.accessToken, impersonation.id);
       setImpersonation(null);
       window.dispatchEvent(new Event("selfx:impersonation-changed"));
+      showToast({
+        title: "Impersonation ended",
+        description: `You left ${impersonation.targetStoreName}.`,
+        variant: "success",
+      });
+      beginNavigation();
       router.replace("/app/stores");
     } catch {
       setStoreAccessError(true);
@@ -392,12 +482,14 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         canSwitchDashboard
           ? {
               type: mobileDashboard ? "mobile" : "business",
-              onChange: (type) =>
+              onChange: (type) => {
+                beginNavigation();
                 router.push(
                   type === "mobile"
                     ? "/app/dashboard/mobile"
                     : "/app/dashboard",
-                ),
+                );
+              },
             }
           : undefined
       }
@@ -405,17 +497,46 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       activePath={activePathFor(pathname)}
       title={pageTitle}
       headerAction={
-        pathname === "/app/stores" ? (
-          <Button
-            size="sm"
-            aria-label="Add Store"
-            className="gap-1.5 px-2.5 sm:gap-2 sm:px-4"
-            onClick={() => router.push("/app/stores/create")}
-          >
-            <PlusIcon aria-hidden="true" />
-            <span className="hidden sm:inline">Add Store</span>
-          </Button>
-        ) : null
+        <div className="flex min-w-0 items-center gap-2">
+          {impersonation ? (
+            <>
+              <span
+                className="max-w-24 truncate text-[11px] font-medium text-amber-800 sm:max-w-48 sm:text-xs"
+                title={`Impersonating ${impersonation.targetStoreName}`}
+              >
+                Impersonating {impersonation.targetStoreName}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="End impersonation"
+                title="End impersonation"
+                className="gap-1.5 border-amber-300 px-2.5 text-amber-900 hover:bg-amber-50 sm:px-3"
+                disabled={endingImpersonation}
+                onClick={() => void endActiveImpersonation()}
+              >
+                <LogOutIcon aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {endingImpersonation ? "Ending…" : "End impersonation"}
+                </span>
+              </Button>
+            </>
+          ) : pathname === "/app/stores" ? (
+            <Button
+              size="sm"
+              aria-label="Add Store"
+              className="gap-1.5 px-2.5 sm:gap-2 sm:px-4"
+              onClick={() => {
+                beginNavigation();
+                router.push("/app/stores/create");
+              }}
+            >
+              <PlusIcon aria-hidden="true" />
+              <span className="hidden sm:inline">Add Store</span>
+            </Button>
+          ) : null}
+        </div>
       }
       brand={
         <SelfxBrandLogo
@@ -435,28 +556,23 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       sidebarFooter={<SidebarClock regional={currentStore?.regional} />}
       organizations={currentStore ? [currentStore] : []}
       activeOrganizationId={currentStore?.id ?? null}
-      user={session.user}
-      onNavigateTo={(href) => router.push(href)}
+      user={shellUser}
+      onNavigateTo={(href) => {
+        beginNavigation();
+        router.push(href);
+      }}
       onLogout={() => {
         void session.logout().then(() => router.push("/login"));
       }}
     >
-      {impersonation ? (
-        <div className="border-b border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="font-semibold">
-              You are impersonating · {impersonation.targetStoreName}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={endingImpersonation}
-              onClick={() => void endActiveImpersonation()}
-            >
-              End impersonation
-            </Button>
-          </div>
+      {navigationPending ? (
+        <div
+          className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-primary/15"
+          role="progressbar"
+          aria-label="Loading page"
+          aria-valuetext="Loading"
+        >
+          <div className={`h-full w-1/3 bg-primary ${styles.indicator}`} />
         </div>
       ) : null}
       {organizationError || platformAccessError || storeAccessError ? (

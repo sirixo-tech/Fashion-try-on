@@ -22,6 +22,7 @@ export type SelfxOrganizationOption = {
 export type SelfxUserSummary = {
   email: string;
   displayName?: string | null;
+  contextLabel?: string | null;
   hasPlatformAccess?: boolean;
 };
 

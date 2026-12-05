@@ -1,5 +1,5 @@
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthenticatedShell } from "@/components/authenticated-shell";
@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   pathname: "/app/analytics",
   getStoreAccess: vi.fn(),
   getPlatformAccess: vi.fn(),
+  endImpersonation: vi.fn(),
+  showToast: vi.fn(),
   pageMounted: vi.fn(),
   router: { push: vi.fn(), replace: vi.fn() },
 }));
@@ -32,15 +34,21 @@ vi.mock("@/lib/current-store", async (original) => ({
 vi.mock("@/lib/access-control", () => ({
   getCurrentPlatformAccess: mocks.getPlatformAccess,
 }));
+vi.mock("@/lib/stores", () => ({
+  endStoreImpersonation: mocks.endImpersonation,
+}));
 vi.mock("@selfx/ui", () => ({
   AppShell: ({
     children,
     dashboardSwitch,
+    headerAction,
   }: {
     children: ReactNode;
     dashboardSwitch?: { type: string; onChange: (type: string) => void };
+    headerAction?: ReactNode;
   }) => (
     <main>
+      <header>{headerAction}</header>
       {dashboardSwitch ? (
         <button
           onClick={() =>
@@ -55,11 +63,12 @@ vi.mock("@selfx/ui", () => ({
       {children}
     </main>
   ),
-  Button: ({ children }: { children: ReactNode }) => (
-    <button>{children}</button>
+  Button: ({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button {...props}>{children}</button>
   ),
   LoadingState: ({ label }: { label: string }) => <p>{label}</p>,
   ErrorState: ({ title }: { title: string }) => <p>{title}</p>,
+  useToast: () => ({ showToast: mocks.showToast }),
 }));
 
 const storeContext = {
@@ -151,7 +160,8 @@ describe("merchant-only shell routes", () => {
         <MerchantPage />
       </AuthenticatedShell>,
     );
-    expect(await screen.findByText(/You are impersonating ·/)).toBeTruthy();
+    expect(await screen.findByText("Impersonating Store")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Leave impersonation" })).toBeTruthy();
     expect(screen.queryByText("Toggle mobile")).toBeNull();
     expect(mocks.pageMounted).not.toHaveBeenCalled();
   });
@@ -229,7 +239,45 @@ describe("merchant-only shell routes", () => {
       </AuthenticatedShell>,
     );
     expect(await screen.findByText("Merchant page")).toBeTruthy();
-    expect(screen.getByText(/You are impersonating ·/)).toBeTruthy();
+    expect(screen.getByText("Impersonating Test Store")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Leave impersonation" })).toBeTruthy();
+  });
+
+  it("ends impersonation from the shared header and confirms it with a toast", async () => {
+    mocks.getPlatformAccess.mockResolvedValue({
+      isSuperadmin: true,
+      permissions: [],
+    });
+    mocks.getStoreAccess.mockResolvedValue({
+      ...storeContext,
+      impersonation: {
+        id: "impersonation-1",
+        targetStoreName: "Test Store",
+        expiresAt: "2026-09-17T18:00:00Z",
+      },
+    });
+
+    render(
+      <AuthenticatedShell>
+        <MerchantPage />
+      </AuthenticatedShell>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Leave impersonation" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.endImpersonation).toHaveBeenCalledWith(
+        "test-token",
+        "impersonation-1",
+      ),
+    );
+    expect(mocks.showToast).toHaveBeenCalledWith({
+      title: "Left impersonation.",
+      variant: "success",
+    });
+    expect(mocks.router.replace).toHaveBeenCalledWith("/app/stores");
   });
 
   it("does not bypass the target Store plan during impersonation", async () => {

@@ -50,6 +50,7 @@ import {
   PageSection,
   SelectMenu,
   StatusBadge,
+  useToast,
 } from "@selfx/ui";
 
 import { SafeApiError } from "@/lib/api";
@@ -84,6 +85,7 @@ const statusLabels: Record<StoreStatus | "ALL", string> = {
 export default function StoresPage() {
   const router = useRouter();
   const session = useSession();
+  const { showToast } = useToast();
   const accessToken =
     session.status === "authenticated" ? session.accessToken : null;
   const [stores, setStores] = useState<AdminStore[]>([]);
@@ -224,6 +226,15 @@ export default function StoresPage() {
       await startStoreImpersonation(accessToken, store.id, impersonationRole);
       setImpersonationStore(null);
       window.dispatchEvent(new Event("selfx:impersonation-changed"));
+      showToast({
+        title: `Impersonating ${store.name}`,
+        description:
+          impersonationRole === "store-admin"
+            ? "Store Admin access is active."
+            : "Staff access is active.",
+        variant: "success",
+      });
+      window.dispatchEvent(new Event("selfx:navigation-start"));
       router.push("/app/dashboard");
     } catch (caught) {
       setError(messageFor(caught));

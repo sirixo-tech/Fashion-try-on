@@ -114,7 +114,7 @@ function ToastViewport({
 
   return (
     <div
-      className="fixed right-4 top-4 z-50 grid w-[min(26rem,calc(100vw-2rem))] gap-3"
+      className="fixed right-3 top-20 z-50 grid w-[min(24rem,calc(100vw-1.5rem))] gap-2 sm:right-4 sm:w-[min(24rem,calc(100vw-2rem))] md:top-24"
       role="region"
       aria-label="Notifications"
     >
@@ -150,21 +150,21 @@ function ToastItem({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-lg border bg-card p-4 pr-12 text-card-foreground shadow-soft ring-1 ring-foreground/5",
+        "relative overflow-hidden rounded-lg border bg-card p-3 pr-10 text-card-foreground shadow-soft ring-1 ring-foreground/5",
         styles.container,
       )}
       role={toast.variant === "error" ? "alert" : "status"}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-start gap-2">
         <span
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-full",
+            "grid size-8 shrink-0 place-items-center rounded-full",
             styles.iconFrame,
           )}
         >
-          <Icon className={cn("size-5", styles.icon)} aria-hidden="true" />
+          <Icon className={cn("size-4", styles.icon)} aria-hidden="true" />
         </span>
-        <div className="min-w-0 pt-1">
+        <div className="min-w-0">
           <div className="font-semibold leading-5">{toast.title}</div>
           {toast.description ? (
             <div className="mt-1 text-sm leading-5 text-muted-foreground">
@@ -175,11 +175,11 @@ function ToastItem({
       </div>
       <button
         type="button"
-        className="absolute right-3 top-3 grid size-8 place-items-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
+        className="absolute right-2 top-2 grid size-7 cursor-pointer place-items-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
         aria-label="Dismiss notification"
         onClick={() => dismissToast(toast.id)}
       >
-        <XIcon className="size-4" aria-hidden="true" />
+        <XIcon className="size-3.5" aria-hidden="true" />
       </button>
       <div className="absolute inset-x-0 bottom-0 h-1 bg-muted">
         <div

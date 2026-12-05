@@ -40,11 +40,16 @@ vi.mock("@/lib/users", () => ({
 }));
 vi.mock("@/lib/access-control", () => ({ getCurrentPlatformAccess: vi.fn() }));
 
-const pushMock = vi.hoisted(() => vi.fn());
+const pushMock = vi.hoisted(() => ({ push: vi.fn(), showToast: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ storeId: "store-1" }),
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ push: pushMock.push }),
+}));
+
+vi.mock("@selfx/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@selfx/ui")>()),
+  useToast: () => ({ showToast: pushMock.showToast }),
 }));
 
 vi.mock("@/lib/session", () => ({
@@ -272,7 +277,8 @@ describe("STORE-1 web Store management", () => {
       deletedUsers: 1,
       preservedUsers: 0,
     });
-    pushMock.mockReset();
+    pushMock.push.mockReset();
+    pushMock.showToast.mockReset();
     vi.mocked(useSession).mockReturnValue({
       status: "authenticated",
       accessToken: "staff-token",
@@ -457,7 +463,11 @@ describe("STORE-1 web Store management", () => {
         "store-admin",
       ),
     );
-    expect(pushMock).toHaveBeenCalledWith("/app/dashboard");
+    expect(pushMock.showToast).toHaveBeenCalledWith({
+      title: "Impersonating SelfX Demo Store",
+      variant: "success",
+    });
+    expect(pushMock.push).toHaveBeenCalledWith("/app/dashboard");
   });
 
   it("opens the dedicated Store creation page from the directory", async () => {
@@ -465,7 +475,7 @@ describe("STORE-1 web Store management", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Add Store/i }));
 
-    expect(pushMock).toHaveBeenCalledWith("/app/stores/create");
+    expect(pushMock.push).toHaveBeenCalledWith("/app/stores/create");
   });
 
   it("shows suspended Stores with a reactivation action", async () => {
