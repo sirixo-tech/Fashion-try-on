@@ -145,7 +145,7 @@ export class PlatformAuthorizationService {
             ? role.isActive
               ? role.permissions.map((p) => p.permission.code)
               : []
-            : [...permissionsForPlatformRole(assignment.role)];
+            : [];
         }),
       ),
     ]);

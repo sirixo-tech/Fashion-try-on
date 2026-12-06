@@ -61,7 +61,10 @@ function setup() {
       }
     }),
   };
-  const rbac = { ensureStoreRbacInTransaction: vi.fn() };
+  const rbac = {
+    ensureStoreRbacInTransaction: vi.fn(),
+    assignInitialMembershipRoleInTransaction: vi.fn(),
+  };
   const entitlements = {
     activatePlanForStore: vi
       .fn()
@@ -115,6 +118,12 @@ describe("Store onboarding", () => {
       tx,
       response.id,
       true,
+    );
+    expect(rbac.assignInitialMembershipRoleInTransaction).toHaveBeenCalledWith(
+      tx,
+      response.id,
+      tx.organizationMembership.create.mock.calls[0]![0].data.id,
+      "ORGANIZATION_OWNER",
     );
     expect(entitlements.activatePlanForStore).toHaveBeenCalledWith(
       { organizationId: response.id, pricingPlanId: input.pricingPlanId },

@@ -244,7 +244,7 @@ export class StoreRbacController {
       STORE_PERMISSION_CODES.usersInvite,
     );
     await this.requireStoreTeamLocationsEntitlement(storeId);
-    return this.rbac.addUser(user.id, storeId, dto);
+    return this.rbac.addUser(user.id, storeId, dto, user.authSessionId);
   }
 
   @Patch("users/:membershipId/status")
@@ -263,7 +263,13 @@ export class StoreRbacController {
       STORE_PERMISSION_CODES.usersDeactivate,
     );
     await this.requireStoreTeamLocationsEntitlement(storeId);
-    return this.rbac.updateUserStatus(user.id, storeId, membershipId, dto);
+    return this.rbac.updateUserStatus(
+      user.id,
+      storeId,
+      membershipId,
+      dto,
+      user.authSessionId,
+    );
   }
 
   @Put("users/:membershipId/roles")
@@ -282,7 +288,13 @@ export class StoreRbacController {
       STORE_PERMISSION_CODES.rolesAssign,
     );
     await this.requireStoreTeamLocationsEntitlement(storeId);
-    return this.rbac.replaceUserRoles(user.id, storeId, membershipId, dto);
+    return this.rbac.replaceUserRoles(
+      user.id,
+      storeId,
+      membershipId,
+      dto,
+      user.authSessionId,
+    );
   }
 
   private async requireStoreTeamLocationsEntitlement(

@@ -108,9 +108,10 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
       await this.rbac.ensureStoreRbacInTransaction(tx, organization.id, true);
       await this.entitlements.ensureTrialCredits(organization.id, tx);
 
+      const membershipId = createSelfxId();
       await tx.organizationMembership.create({
         data: {
-          id: createSelfxId(),
+          id: membershipId,
           orgId: organization.id,
           userId: user.id,
           role: OrganizationMembershipRole.ORGANIZATION_OWNER,
@@ -119,6 +120,12 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
           joinedAt: now,
         },
       });
+      await this.rbac.assignInitialMembershipRoleInTransaction(
+        tx,
+        organization.id,
+        membershipId,
+        OrganizationMembershipRole.ORGANIZATION_OWNER,
+      );
 
       await this.mail?.storeEvent(
         tx,

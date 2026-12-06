@@ -311,9 +311,10 @@ export class AdminStoresService {
           },
           select: { id: true },
         });
+        const membershipId = createSelfxId();
         await tx.organizationMembership.create({
           data: {
-            id: createSelfxId(),
+            id: membershipId,
             orgId: store.id,
             userId: owner.id,
             role: OrganizationMembershipRole.ORGANIZATION_OWNER,
@@ -323,6 +324,12 @@ export class AdminStoresService {
           },
         });
         await this.rbac.ensureStoreRbacInTransaction(tx, store.id, true);
+        await this.rbac.assignInitialMembershipRoleInTransaction(
+          tx,
+          store.id,
+          membershipId,
+          OrganizationMembershipRole.ORGANIZATION_OWNER,
+        );
         const subscription = await entitlements.activatePlanForStore(
           {
             organizationId: store.id,

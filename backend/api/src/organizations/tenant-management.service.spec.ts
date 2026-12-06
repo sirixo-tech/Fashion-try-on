@@ -25,6 +25,10 @@ import { ApiErrorException } from "../common/api-error.exception.js";
 import { loadSelfxEnv } from "../config/load-env.js";
 import { PrismaService } from "../database/prisma.service.js";
 import {
+  STORE_RBAC_ERROR_CODES,
+  StoreRbacService,
+} from "../rbac/store-rbac.service.js";
+import {
   CreateMembershipDto,
   UpdateStoreDto,
 } from "./dto/tenant-commands.dto.js";
@@ -46,6 +50,12 @@ describe("TenantManagementService Phase 3B", () => {
     service = new TenantManagementService(
       prisma,
       new TenantAuthorizationService(prisma),
+      new StoreRbacService(prisma),
+      {
+        getStoreCreditSummary: async () => ({
+          subscription: { pricingPlan: { storeLocationLimit: 1 } },
+        }),
+      } as never,
     );
   });
 
@@ -76,11 +86,11 @@ describe("TenantManagementService Phase 3B", () => {
 
     await expectApiCode(
       service.getOrganization(ownerA.id, orgB.id),
-      ORGANIZATION_ERROR_CODES.organizationAccessDenied,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
     await expectApiCode(
       service.updateOrganization(ownerA.id, orgB.id, { name: "nope" }),
-      ORGANIZATION_ERROR_CODES.organizationAccessDenied,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
     const list = await service.listOrganizations(ownerA.id, {});
     expect(list.data.map((org) => org.id)).toEqual([orgA.id]);
@@ -180,11 +190,11 @@ describe("TenantManagementService Phase 3B", () => {
 
     await expectApiCode(
       service.getOrganization(owner.id, pending.id),
-      ORGANIZATION_ERROR_CODES.organizationNotActive,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
     await expectApiCode(
       service.getOrganization(owner.id, suspended.id),
-      ORGANIZATION_ERROR_CODES.suspended,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
   });
 
@@ -198,7 +208,7 @@ describe("TenantManagementService Phase 3B", () => {
 
     await expectApiCode(
       service.getOrganization(staff.id, org.id),
-      ORGANIZATION_ERROR_CODES.membershipInactive,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
   });
 
@@ -619,7 +629,7 @@ describe("TenantManagementService Phase 3B", () => {
     await expectActiveOwnerCount(org.id, 1);
   });
 
-  it("enforces store manager and store staff permission differences", async () => {
+  it("uses shared Staff permissions for historic manager and staff memberships", async () => {
     const owner = await createUser("owner");
     const manager = await createUser("manager");
     const storeStaff = await createUser("store-staff");
@@ -648,20 +658,21 @@ describe("TenantManagementService Phase 3B", () => {
       },
     );
 
-    await expect(
-      service.updateStore(manager.id, org.id, storeA.id, { name: "A1" }),
-    ).resolves.toMatchObject({ name: "A1" });
     await expectApiCode(
-      service.updateStore(manager.id, org.id, storeB.id, { name: "B1" }),
+      service.updateStore(manager.id, org.id, storeA.id, { name: "A1" }),
+      STORE_RBAC_ERROR_CODES.permissionDenied,
+    );
+    await expectApiCode(
+      service.getStore(manager.id, org.id, storeB.id),
       ORGANIZATION_ERROR_CODES.storeAccessDenied,
     );
     await expectApiCode(
       service.updateStore(storeStaff.id, org.id, storeA.id, { name: "A2" }),
-      ORGANIZATION_ERROR_CODES.permissionDenied,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
     await expectApiCode(
       service.listMemberships(storeStaff.id, org.id, {}),
-      ORGANIZATION_ERROR_CODES.permissionDenied,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
   });
 
@@ -685,7 +696,7 @@ describe("TenantManagementService Phase 3B", () => {
     expect(visible.data).toHaveLength(0);
     await expectApiCode(
       service.getOrganization(platformUser.id, org.id),
-      ORGANIZATION_ERROR_CODES.organizationAccessDenied,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
   });
 
@@ -724,7 +735,7 @@ describe("TenantManagementService Phase 3B", () => {
     await service.suspendMembership(owner.id, org.id, membership.id);
     await expectApiCode(
       service.getStore(staff.id, org.id, storeA.id),
-      ORGANIZATION_ERROR_CODES.membershipInactive,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
     );
   });
 
@@ -825,6 +836,8 @@ describe("TenantManagementService Phase 3B", () => {
       storeIds?: string[];
     } = {},
   ) {
+    const rbac = new StoreRbacService(prisma);
+    await rbac.ensureStoreRbac(organizationId);
     const membership = await prisma.organizationMembership.create({
       data: {
         id: createSelfxId(),
@@ -837,6 +850,14 @@ describe("TenantManagementService Phase 3B", () => {
         joinedAt: new Date(),
       },
     });
+    await prisma.$transaction((tx) =>
+      rbac.assignInitialMembershipRoleInTransaction(
+        tx,
+        organizationId,
+        membership.id,
+        role,
+      ),
+    );
     for (const storeId of options.storeIds ?? []) {
       await prisma.membershipStoreScope.create({
         data: {
@@ -915,6 +936,9 @@ async function cleanupTestRecords(
     where: {
       OR: [{ orgId: { in: organizationIds } }, { userId: { in: userIds } }],
     },
+  });
+  await prisma.storeRole.deleteMany({
+    where: { orgId: { in: organizationIds } },
   });
   await prisma.platformRoleAssignment.deleteMany({
     where: { userId: { in: userIds } },

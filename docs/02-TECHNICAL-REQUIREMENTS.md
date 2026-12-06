@@ -437,6 +437,40 @@ management also grants Store read access. Role storage continues to use the
 existing permission codes, with no schema migration. This supersedes ROLES-1
 per-Store editing and ceiling behavior.
 
+Membership role defaults are assigned explicitly in account/onboarding creation
+transactions. Runtime RBAC initialization and permission reads must never rebuild
+missing membership-role assignments. An intentionally empty role assignment stays
+without Store permissions until an authorized role assignment is made.
+
+Ordinary Platform Admins must pass the requested action's saved Platform permission
+or hold a genuinely authorized Store membership; the Admin label grants no Store
+permission bypass. Missing or inactive ordinary Platform role definitions grant no
+authority. The explicit Store bypass is reserved for protected Superadmin and stays
+disabled during impersonation and for membership-only resource/payment operations.
+
+Adding a Store user with only users.invite is limited to the Store's default Staff
+role. Selecting any other role additionally requires roles.assign or the existing
+explicit Platform STORE_USERS_MANAGE authority used by role-assignment endpoints.
+The shared add-user service checks this before creating membership/role rows, uses
+the authenticated session's impersonation context, and validates active tenant-owned
+role IDs for both default and explicitly selected roles.
+
+Store Admin classification and final-active-Admin counts use only active canonical
+store-admin role assignments. Historic membership role labels grant no Admin
+authority and cannot count as replacement Admins after demotion. Ownership
+protection remains a separate safeguard: demotion does not transfer ownership or
+allow ordinary staff editing/removal of the owner. Retaining an active Admin role
+is permitted even when it is the Store's final active Admin assignment.
+
+Store user creation, role replacement and membership status/scope changes recheck
+current authority inside the write transaction after acquiring the Store mutation
+lock. Resolve permissions using that transaction's current account, membership,
+role assignments and saved shared maps; retain the action's explicit Platform
+authority where supported. Forward the authenticated session for revocation and
+impersonation checks. Compatibility membership routes remain membership-only, and
+owner/scope checks use the transaction's current actor. Denial writes no membership
+changes or success audit records.
+
 ### PAYMENTS-1I — Shared secret-field presentation
 
 Use public @selfx/ui SecretInput for saved-secret placeholders and optional typed

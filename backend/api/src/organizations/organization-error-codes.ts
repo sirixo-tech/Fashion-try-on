@@ -15,6 +15,7 @@ export const ORGANIZATION_ERROR_CODES = {
   permissionDenied: "PERMISSION_DENIED",
   storeNotFound: "STORE_NOT_FOUND",
   storeAccessDenied: "STORE_ACCESS_DENIED",
+  locationLimitReached: "STORE_LOCATION_LIMIT_REACHED",
   invalidStoreScope: "INVALID_STORE_SCOPE",
   lastOrganizationOwner: "LAST_ORGANIZATION_OWNER",
   ownerRoleAssignmentForbidden: "OWNER_ROLE_ASSIGNMENT_FORBIDDEN",

@@ -19,11 +19,20 @@ import { createSelfxId } from "@selfx/database";
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "../common/pagination.dto.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { EntitlementsService } from "../entitlements/entitlements.service.js";
 import { adminMembershipWhere, isStoreAdmin } from "../rbac/role-policy.js";
+import {
+  LEGACY_ROLE_DEFAULTS,
+  STORE_RBAC_ERROR_CODES,
+  StoreRbacService,
+} from "../rbac/store-rbac.service.js";
+import {
+  STORE_PERMISSION_CODES,
+  type StorePermissionCode,
+} from "../rbac/store-permissions.js";
 import {
   hasOwnershipAuthority,
   isStoreScopeModeAllowedForRole,
-  MERCHANT_PERMISSIONS,
 } from "./merchant-permissions.js";
 import { MAX_MEMBERSHIP_STORE_IDS } from "./organization-constraints.js";
 import {
@@ -48,7 +57,6 @@ import {
   type TenantOrganizationResponseDto,
 } from "./dto/tenant-response.dto.js";
 import {
-  type TenantAuthorizationResult,
   TenantAuthorizationService,
   throwAccessDenied,
 } from "./tenant-authorization.service.js";
@@ -61,6 +69,11 @@ type MembershipWithRelations = OrganizationMembership & {
   user: Pick<User, "id" | "email" | "displayName">;
 };
 
+type MembershipActor = Pick<
+  OrganizationMembership,
+  "id" | "role" | "status" | "storeScopeMode"
+> | null;
+
 type ImpersonationSessionWithTargetStore =
   Prisma.ImpersonationSessionGetPayload<{
     include: { targetStore: true };
@@ -71,6 +84,8 @@ export class TenantManagementService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authorization: TenantAuthorizationService,
+    private readonly rbac: StoreRbacService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async listOrganizations(
@@ -174,11 +189,13 @@ export class TenantManagementService {
   async getOrganization(
     userId: string,
     organizationId: string,
+    authSessionId?: string | null,
   ): Promise<TenantOrganizationResponseDto> {
-    await this.authorization.authorize(
+    await this.rbac.requireStoreResourcePermission(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.organizationRead,
+      STORE_PERMISSION_CODES.storesView,
+      authSessionId,
     );
     const organization = await this.prisma.organization.findUnique({
       where: { id: organizationId },
@@ -193,11 +210,13 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     input: UpdateOrganizationDto,
+    authSessionId?: string | null,
   ): Promise<TenantOrganizationResponseDto> {
-    await this.authorization.authorize(
+    await this.rbac.requireStoreResourcePermission(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.organizationUpdate,
+      STORE_PERMISSION_CODES.storesUpdate,
+      authSessionId,
     );
 
     const organization = await this.prisma.organization.update({
@@ -229,19 +248,22 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     query: { cursor?: string; pageSize?: number },
+    authSessionId?: string | null,
   ): Promise<StoreListResponseDto> {
-    const auth = await this.authorization.authorize(
+    const { actor } = await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.storeRead,
+      [STORE_PERMISSION_CODES.storesView],
+      authSessionId,
     );
     const pageSize = normalizePageSize(query.pageSize);
-    const authorizedStoreIds =
-      await this.authorization.authorizedStoreIdsForMembership(
-        organizationId,
-        auth.membership.id,
-        auth.membership.storeScopeMode,
-      );
+    const authorizedStoreIds = actor
+      ? await this.authorization.authorizedStoreIdsForMembership(
+          organizationId,
+          actor.id,
+          actor.storeScopeMode,
+        )
+      : null;
 
     const records = await this.prisma.store.findMany({
       where: {
@@ -260,32 +282,45 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     input: CreateStoreDto,
+    authSessionId?: string | null,
   ): Promise<StoreResponseDto> {
-    await this.authorization.authorize(
+    const { actor, locationLimit } = await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.storeCreate,
+      [STORE_PERMISSION_CODES.storesUpdate],
+      authSessionId,
+    );
+    await this.assertMembershipScope(
+      actor,
+      organizationId,
+      MembershipStoreScopeMode.ALL_STORES,
+      [],
     );
 
-    const store = await this.prisma.store.create({
-      data: {
-        id: createSelfxId(),
-        orgId: organizationId,
-        name: input.name,
-        code: input.code,
-        timezone: input.timezone ?? "UTC",
-        addressJson: safeJson(input.addressJson),
-        settings: safeJson(input.settings),
-      },
-    });
+    const store = await this.prisma.$transaction(async (tx) => {
+      await lockOrganizationMutation(tx, organizationId);
+      await this.assertLocationCapacity(tx, organizationId, locationLimit);
+      const created = await tx.store.create({
+        data: {
+          id: createSelfxId(),
+          orgId: organizationId,
+          name: input.name,
+          code: input.code,
+          timezone: input.timezone ?? "UTC",
+          addressJson: safeJson(input.addressJson),
+          settings: safeJson(input.settings),
+        },
+      });
 
-    await createAudit(this.prisma, {
-      action: ORGANIZATION_AUDIT_ACTIONS.storeCreated,
-      actorUserId: userId,
-      organizationId,
-      storeId: store.id,
-      resourceType: "store",
-      resourceId: store.id,
+      await createAudit(tx, {
+        action: ORGANIZATION_AUDIT_ACTIONS.storeCreated,
+        actorUserId: userId,
+        organizationId,
+        storeId: created.id,
+        resourceType: "store",
+        resourceId: created.id,
+      });
+      return created;
     });
 
     return mapStore(store);
@@ -295,14 +330,21 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     storeId: string,
+    authSessionId?: string | null,
   ): Promise<StoreResponseDto> {
-    await this.authorization.authorize(
+    const { actor } = await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.storeRead,
-      { storeId },
+      [STORE_PERMISSION_CODES.storesView],
+      authSessionId,
     );
     const store = await findStoreOrThrow(this.prisma, organizationId, storeId);
+    await this.assertMembershipScope(
+      actor,
+      organizationId,
+      MembershipStoreScopeMode.SELECTED_STORES,
+      [storeId],
+    );
     return mapStore(store);
   }
 
@@ -311,44 +353,61 @@ export class TenantManagementService {
     organizationId: string,
     storeId: string,
     input: UpdateStoreDto,
+    authSessionId?: string | null,
   ): Promise<StoreResponseDto> {
-    const permission =
-      input.status === StoreStatus.CLOSED
-        ? MERCHANT_PERMISSIONS.storeArchive
-        : MERCHANT_PERMISSIONS.storeUpdate;
-    await this.authorization.authorize(userId, organizationId, permission, {
-      storeId,
-    });
-
-    const store = await this.prisma.store.update({
-      where: { orgId_id: { orgId: organizationId, id: storeId } },
-      data: {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.code !== undefined ? { code: input.code } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
-        ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
-        ...(input.addressJson !== undefined
-          ? { addressJson: safeJson(input.addressJson) }
-          : {}),
-        ...(input.settings !== undefined
-          ? { settings: safeJson(input.settings) }
-          : {}),
-      },
-    });
-
-    await createAudit(this.prisma, {
-      action:
-        input.status === StoreStatus.CLOSED
-          ? ORGANIZATION_AUDIT_ACTIONS.storeArchived
-          : ORGANIZATION_AUDIT_ACTIONS.storeUpdated,
-      actorUserId: userId,
+    const { actor, locationLimit } = await this.authorizeTeamAccess(
+      userId,
       organizationId,
-      storeId,
-      resourceType: "store",
-      resourceId: storeId,
-      metadata: safeJson({
-        changed_fields: Object.keys(input),
-      }),
+      [STORE_PERMISSION_CODES.storesUpdate],
+      authSessionId,
+    );
+
+    const store = await this.prisma.$transaction(async (tx) => {
+      await lockOrganizationMutation(tx, organizationId);
+      const current = await findStoreOrThrow(tx, organizationId, storeId);
+      await this.assertMembershipScope(
+        actor,
+        organizationId,
+        MembershipStoreScopeMode.SELECTED_STORES,
+        [storeId],
+      );
+      if (
+        current.status !== StoreStatus.ACTIVE &&
+        input.status === StoreStatus.ACTIVE
+      ) {
+        await this.assertLocationCapacity(tx, organizationId, locationLimit);
+      }
+      const updated = await tx.store.update({
+        where: { orgId_id: { orgId: organizationId, id: storeId } },
+        data: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.code !== undefined ? { code: input.code } : {}),
+          ...(input.status !== undefined ? { status: input.status } : {}),
+          ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+          ...(input.addressJson !== undefined
+            ? { addressJson: safeJson(input.addressJson) }
+            : {}),
+          ...(input.settings !== undefined
+            ? { settings: safeJson(input.settings) }
+            : {}),
+        },
+      });
+
+      await createAudit(tx, {
+        action:
+          input.status === StoreStatus.CLOSED
+            ? ORGANIZATION_AUDIT_ACTIONS.storeArchived
+            : ORGANIZATION_AUDIT_ACTIONS.storeUpdated,
+        actorUserId: userId,
+        organizationId,
+        storeId,
+        resourceType: "store",
+        resourceId: storeId,
+        metadata: safeJson({
+          changed_fields: Object.keys(input),
+        }),
+      });
+      return updated;
     });
 
     return mapStore(store);
@@ -358,16 +417,18 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     query: { cursor?: string; pageSize?: number },
+    authSessionId?: string | null,
   ): Promise<MembershipListResponseDto> {
-    const auth = await this.authorization.authorize(
+    const { actor } = await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.membershipRead,
+      [STORE_PERMISSION_CODES.usersView],
+      authSessionId,
     );
     const pageSize = normalizePageSize(query.pageSize);
     const visibilityWhere = await this.membershipVisibilityWhere(
       organizationId,
-      auth,
+      actor,
     );
 
     const records = await this.prisma.organizationMembership.findMany({
@@ -388,21 +449,14 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     input: CreateMembershipDto,
+    authSessionId?: string | null,
   ): Promise<MembershipResponseDto> {
-    const auth = await this.authorization.authorize(
+    await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.membershipCreate,
+      [STORE_PERMISSION_CODES.usersInvite, STORE_PERMISSION_CODES.rolesAssign],
+      authSessionId,
     );
-    assertCanAssignRole(auth, input.role);
-    assertRoleStoreScopeCompatible(input.role, input.storeScopeMode);
-    await assertScopeStoresBelongToOrganization(
-      this.prisma,
-      organizationId,
-      input.storeScopeMode,
-      input.storeIds ?? [],
-    );
-
     const existingUser = await this.prisma.user.findUnique({
       where: { id: input.userId },
       select: { id: true },
@@ -417,6 +471,32 @@ export class TenantManagementService {
 
     const membership = await this.prisma
       .$transaction(async (tx) => {
+        await lockOrganizationMutation(tx, organizationId);
+        const { actor } = await this.authorizeTeamAccess(
+          userId,
+          organizationId,
+          [
+            STORE_PERMISSION_CODES.usersInvite,
+            STORE_PERMISSION_CODES.rolesAssign,
+          ],
+          authSessionId,
+          tx,
+        );
+        assertCanAssignRole(actor, input.role);
+        assertRoleStoreScopeCompatible(input.role, input.storeScopeMode);
+        await this.assertMembershipScope(
+          actor,
+          organizationId,
+          input.storeScopeMode,
+          input.storeIds ?? [],
+          tx,
+        );
+        await assertScopeStoresBelongToOrganization(
+          tx,
+          organizationId,
+          input.storeScopeMode,
+          input.storeIds ?? [],
+        );
         const membershipId = createSelfxId();
         await tx.organizationMembership.create({
           data: {
@@ -437,6 +517,14 @@ export class TenantManagementService {
           membershipId,
           input.storeScopeMode,
           input.storeIds ?? [],
+        );
+
+        await this.assignMembershipRole(
+          tx,
+          userId,
+          organizationId,
+          membershipId,
+          input.role,
         );
 
         await createAudit(tx, {
@@ -480,31 +568,34 @@ export class TenantManagementService {
     organizationId: string,
     membershipId: string,
     input: UpdateMembershipDto,
+    authSessionId?: string | null,
   ): Promise<MembershipResponseDto> {
-    const auth = await this.authorization.authorize(
+    await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.membershipUpdate,
+      [
+        STORE_PERMISSION_CODES.usersUpdate,
+        ...(input.role !== undefined
+          ? [STORE_PERMISSION_CODES.rolesAssign]
+          : []),
+      ],
+      authSessionId,
     );
-
-    if (input.role !== undefined) {
-      await this.authorization.authorize(
-        userId,
-        organizationId,
-        MERCHANT_PERMISSIONS.membershipRoleUpdate,
-      );
-    }
-
-    if (input.storeScopeMode !== undefined || input.storeIds !== undefined) {
-      await this.authorization.authorize(
-        userId,
-        organizationId,
-        MERCHANT_PERMISSIONS.membershipScopeUpdate,
-      );
-    }
 
     const membership = await this.prisma.$transaction(async (tx) => {
       await lockOrganizationMutation(tx, organizationId);
+      const { actor } = await this.authorizeTeamAccess(
+        userId,
+        organizationId,
+        [
+          STORE_PERMISSION_CODES.usersUpdate,
+          ...(input.role !== undefined
+            ? [STORE_PERMISSION_CODES.rolesAssign]
+            : []),
+        ],
+        authSessionId,
+        tx,
+      );
       const target = await findMembershipOrThrow(
         tx,
         organizationId,
@@ -515,10 +606,27 @@ export class TenantManagementService {
       const nextStoreIds =
         input.storeIds ?? target.storeScopes.map((s) => s.storeId);
 
+      assertCanMutateOwner(actor, target, input.role);
+      await this.assertMembershipScope(
+        actor,
+        organizationId,
+        target.storeScopeMode,
+        target.storeScopes.map((scope) => scope.storeId),
+        tx,
+      );
+      await this.assertMembershipScope(
+        actor,
+        organizationId,
+        nextScopeMode,
+        nextStoreIds,
+        tx,
+      );
       if (input.role !== undefined) {
-        assertCanMutateOwner(auth, target, input.role);
-        assertCanAssignRole(auth, input.role);
-        if (isStoreAdmin(target) && !isStoreAdmin({ role: input.role })) {
+        assertCanAssignRole(actor, input.role);
+        if (
+          isStoreAdmin(target) &&
+          LEGACY_ROLE_DEFAULTS[input.role] !== "store-admin"
+        ) {
           await assertNotFinalActiveOwner(tx, organizationId, target.id);
         }
       }
@@ -539,6 +647,16 @@ export class TenantManagementService {
         },
         include: membershipInclude(),
       });
+
+      if (input.role !== undefined) {
+        await this.assignMembershipRole(
+          tx,
+          userId,
+          organizationId,
+          membershipId,
+          input.role,
+        );
+      }
 
       if (input.storeScopeMode !== undefined || input.storeIds !== undefined) {
         await replaceStoreScopes(
@@ -588,20 +706,36 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     membershipId: string,
+    authSessionId?: string | null,
   ): Promise<MembershipResponseDto> {
-    const auth = await this.authorization.authorize(
+    await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.membershipSuspend,
+      [STORE_PERMISSION_CODES.usersDeactivate],
+      authSessionId,
     );
     const membership = await this.prisma.$transaction(async (tx) => {
       await lockOrganizationMutation(tx, organizationId);
+      const { actor } = await this.authorizeTeamAccess(
+        userId,
+        organizationId,
+        [STORE_PERMISSION_CODES.usersDeactivate],
+        authSessionId,
+        tx,
+      );
       const target = await findMembershipOrThrow(
         tx,
         organizationId,
         membershipId,
       );
-      assertCanMutateOwner(auth, target);
+      assertCanMutateOwner(actor, target);
+      await this.assertMembershipScope(
+        actor,
+        organizationId,
+        target.storeScopeMode,
+        target.storeScopes.map((scope) => scope.storeId),
+        tx,
+      );
       if (isStoreAdmin(target) && target.status === MembershipStatus.ACTIVE) {
         await assertNotFinalActiveOwner(tx, organizationId, target.id);
       }
@@ -630,20 +764,36 @@ export class TenantManagementService {
     userId: string,
     organizationId: string,
     membershipId: string,
+    authSessionId?: string | null,
   ): Promise<MembershipResponseDto> {
-    const auth = await this.authorization.authorize(
+    await this.authorizeTeamAccess(
       userId,
       organizationId,
-      MERCHANT_PERMISSIONS.membershipReactivate,
+      [STORE_PERMISSION_CODES.usersDeactivate],
+      authSessionId,
     );
-    const target = await findMembershipOrThrow(
-      this.prisma,
-      organizationId,
-      membershipId,
-    );
-    assertCanMutateOwner(auth, target);
-
     const membership = await this.prisma.$transaction(async (tx) => {
+      await lockOrganizationMutation(tx, organizationId);
+      const { actor } = await this.authorizeTeamAccess(
+        userId,
+        organizationId,
+        [STORE_PERMISSION_CODES.usersDeactivate],
+        authSessionId,
+        tx,
+      );
+      const target = await findMembershipOrThrow(
+        tx,
+        organizationId,
+        membershipId,
+      );
+      assertCanMutateOwner(actor, target);
+      await this.assertMembershipScope(
+        actor,
+        organizationId,
+        target.storeScopeMode,
+        target.storeScopes.map((scope) => scope.storeId),
+        tx,
+      );
       await tx.organizationMembership.update({
         where: { id: membershipId },
         data: {
@@ -668,13 +818,161 @@ export class TenantManagementService {
     return mapMembership(membership);
   }
 
+  private async authorizeTeamAccess(
+    userId: string,
+    organizationId: string,
+    permissionCodes: StorePermissionCode[],
+    authSessionId?: string | null,
+    tx?: Prisma.TransactionClient,
+  ): Promise<{ actor: MembershipActor; locationLimit: number | null }> {
+    // Finish the plan lookup before the transaction's final authorization check.
+    const transactionSummary = tx
+      ? await this.entitlements.getStoreCreditSummary(organizationId)
+      : null;
+    const access = tx
+      ? await this.rbac.requireStoreUserMutation(
+          tx,
+          userId,
+          organizationId,
+          permissionCodes,
+          authSessionId,
+          false,
+        )
+      : await this.rbac.effectivePermissions(
+          userId,
+          organizationId,
+          false,
+          authSessionId,
+        );
+    if (permissionCodes.some((code) => !access.permissions.includes(code))) {
+      throw new ApiErrorException(
+        HttpStatus.FORBIDDEN,
+        STORE_RBAC_ERROR_CODES.permissionDenied,
+        "Store permission denied.",
+      );
+    }
+    const summary =
+      transactionSummary ??
+      (await this.entitlements.getStoreCreditSummary(organizationId));
+    const plan = summary.subscription?.pricingPlan;
+    if (
+      !plan ||
+      (plan.storeLocationLimit !== null && plan.storeLocationLimit <= 0)
+    ) {
+      throw new ApiErrorException(
+        HttpStatus.PAYMENT_REQUIRED,
+        "STORE_TEAM_LOCATIONS_PLAN_REQUIRED",
+        "Team and location management is not included in this Store's current SelfX plan.",
+      );
+    }
+    // An impersonation role grants no authority over protected owner memberships.
+    if (!access.membershipId)
+      return { actor: null, locationLimit: plan.storeLocationLimit };
+    const membership = await (
+      tx ?? this.prisma
+    ).organizationMembership.findFirst({
+      where: {
+        id: access.membershipId,
+        orgId: organizationId,
+        userId,
+        status: MembershipStatus.ACTIVE,
+        deletedAt: null,
+      },
+      select: { id: true, role: true, status: true, storeScopeMode: true },
+    });
+    if (!membership) throwAccessDenied();
+    return { actor: membership, locationLimit: plan.storeLocationLimit };
+  }
+
+  private async assertLocationCapacity(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    limit: number | null,
+  ): Promise<void> {
+    if (limit === null) return;
+    const activeLocations = await tx.store.count({
+      where: { orgId: organizationId, status: StoreStatus.ACTIVE },
+    });
+    if (activeLocations >= limit) {
+      throw new ApiErrorException(
+        HttpStatus.PAYMENT_REQUIRED,
+        ORGANIZATION_ERROR_CODES.locationLimitReached,
+        "This Store has reached its plan's active location limit.",
+      );
+    }
+  }
+
+  private async assertMembershipScope(
+    actor: MembershipActor,
+    organizationId: string,
+    scopeMode: MembershipStoreScopeMode,
+    storeIds: string[],
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    if (!actor || actor.storeScopeMode === MembershipStoreScopeMode.ALL_STORES)
+      return;
+    const allowed = await this.authorization.authorizedStoreIdsForMembership(
+      organizationId,
+      actor.id,
+      actor.storeScopeMode,
+      tx,
+    );
+    if (
+      scopeMode === MembershipStoreScopeMode.ALL_STORES ||
+      storeIds.some((id) => !allowed?.includes(id))
+    ) {
+      throw new ApiErrorException(
+        HttpStatus.FORBIDDEN,
+        ORGANIZATION_ERROR_CODES.storeAccessDenied,
+        "Store access denied.",
+      );
+    }
+  }
+
+  private async assignMembershipRole(
+    tx: Prisma.TransactionClient,
+    actorUserId: string,
+    organizationId: string,
+    membershipId: string,
+    role: OrganizationMembershipRole,
+  ): Promise<void> {
+    const canonical = await tx.storeRole.findFirst({
+      where: {
+        orgId: organizationId,
+        systemCode: LEGACY_ROLE_DEFAULTS[role],
+        isActive: true,
+      },
+      select: { id: true },
+    });
+    if (!canonical) {
+      throw new ApiErrorException(
+        HttpStatus.NOT_FOUND,
+        STORE_RBAC_ERROR_CODES.roleNotFound,
+        "Store role was not found.",
+      );
+    }
+    await tx.storeMembershipRole.deleteMany({
+      where: { orgId: organizationId, membershipId },
+    });
+    await tx.storeMembershipRole.create({
+      data: {
+        id: createSelfxId(),
+        orgId: organizationId,
+        membershipId,
+        roleId: canonical.id,
+        assignedByUserId: actorUserId,
+      },
+    });
+  }
+
   private async membershipVisibilityWhere(
     organizationId: string,
-    auth: TenantAuthorizationResult,
+    actor: MembershipActor,
   ): Promise<Prisma.OrganizationMembershipWhereInput> {
+    if (!actor) return {};
     if (
-      auth.membership.role === OrganizationMembershipRole.ORGANIZATION_OWNER ||
-      auth.membership.role === OrganizationMembershipRole.ORGANIZATION_ADMIN
+      actor.role === OrganizationMembershipRole.ORGANIZATION_OWNER ||
+      actor.role === OrganizationMembershipRole.ORGANIZATION_ADMIN
     ) {
       return {};
     }
@@ -682,20 +980,20 @@ export class TenantManagementService {
     const authorizedStoreIds =
       await this.authorization.authorizedStoreIdsForMembership(
         organizationId,
-        auth.membership.id,
-        auth.membership.storeScopeMode,
+        actor.id,
+        actor.storeScopeMode,
       );
 
     if (authorizedStoreIds === null) {
       return {};
     }
     if (authorizedStoreIds.length === 0) {
-      return { id: auth.membership.id };
+      return { id: actor.id };
     }
 
     return {
       OR: [
-        { id: auth.membership.id },
+        { id: actor.id },
         { storeScopeMode: MembershipStoreScopeMode.ALL_STORES },
         {
           storeScopes: {
@@ -760,12 +1058,12 @@ async function findMembershipOrThrow(
 }
 
 function assertCanAssignRole(
-  auth: TenantAuthorizationResult,
+  actor: MembershipActor,
   role: OrganizationMembershipRole,
 ): void {
   if (
     role === OrganizationMembershipRole.ORGANIZATION_OWNER &&
-    !hasOwnershipAuthority(auth.membership.role)
+    (!actor || !hasOwnershipAuthority(actor.role))
   ) {
     throw new ApiErrorException(
       HttpStatus.FORBIDDEN,
@@ -776,14 +1074,14 @@ function assertCanAssignRole(
 }
 
 function assertCanMutateOwner(
-  auth: TenantAuthorizationResult,
+  actor: MembershipActor,
   target: Pick<OrganizationMembership, "role" | "id">,
   nextRole?: OrganizationMembershipRole,
 ): void {
   const touchesOwner =
     target.role === OrganizationMembershipRole.ORGANIZATION_OWNER ||
     nextRole === OrganizationMembershipRole.ORGANIZATION_OWNER;
-  if (touchesOwner && !hasOwnershipAuthority(auth.membership.role)) {
+  if (touchesOwner && (!actor || !hasOwnershipAuthority(actor.role))) {
     throw new ApiErrorException(
       HttpStatus.FORBIDDEN,
       ORGANIZATION_ERROR_CODES.ownerMutationForbidden,

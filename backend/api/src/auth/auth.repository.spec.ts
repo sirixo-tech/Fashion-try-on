@@ -18,6 +18,10 @@ describe("Self-service Store creation used by Shopify onboarding", () => {
         create: vi.fn().mockResolvedValue({ id: "store-1" }),
       },
       organizationMembership: { create: vi.fn() },
+      storeRole: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ id: "admin-role" }),
+      },
+      storeMembershipRole: { create: vi.fn() },
     };
     const prisma = {
       $transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
@@ -50,6 +54,14 @@ describe("Self-service Store creation used by Shopify onboarding", () => {
     });
     expect(rbac).toHaveBeenCalledWith(tx, "store-1", true);
     expect(trial).toHaveBeenCalledWith("store-1", tx);
+    expect(tx.storeMembershipRole.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        orgId: "store-1",
+        membershipId:
+          tx.organizationMembership.create.mock.calls[0]![0].data.id,
+        roleId: "admin-role",
+      }),
+    });
   });
 
   it("does not overwrite existing owners or reactivate their Stores", async () => {

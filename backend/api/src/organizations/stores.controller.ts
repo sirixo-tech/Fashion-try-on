@@ -51,7 +51,12 @@ export class StoresController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.listStores(user.id, organizationId, query);
+    return this.tenants.listStores(
+      user.id,
+      organizationId,
+      query,
+      user.authSessionId,
+    );
   }
 
   @Post()
@@ -67,7 +72,12 @@ export class StoresController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.createStore(user.id, organizationId, dto);
+    return this.tenants.createStore(
+      user.id,
+      organizationId,
+      dto,
+      user.authSessionId,
+    );
   }
 
   @Get(":storeId")
@@ -84,7 +94,12 @@ export class StoresController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.getStore(user.id, organizationId, storeId);
+    return this.tenants.getStore(
+      user.id,
+      organizationId,
+      storeId,
+      user.authSessionId,
+    );
   }
 
   @Patch(":storeId")
@@ -102,6 +117,12 @@ export class StoresController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.updateStore(user.id, organizationId, storeId, dto);
+    return this.tenants.updateStore(
+      user.id,
+      organizationId,
+      storeId,
+      dto,
+      user.authSessionId,
+    );
   }
 }

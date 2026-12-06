@@ -109,7 +109,11 @@ export class OrganizationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.getOrganization(user.id, organizationId);
+    return this.tenants.getOrganization(
+      user.id,
+      organizationId,
+      user.authSessionId,
+    );
   }
 
   @Patch(":organizationId")
@@ -125,6 +129,11 @@ export class OrganizationsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.updateOrganization(user.id, organizationId, dto);
+    return this.tenants.updateOrganization(
+      user.id,
+      organizationId,
+      dto,
+      user.authSessionId,
+    );
   }
 }

@@ -22,6 +22,7 @@ import { PrismaService } from "../database/prisma.service.js";
 import { EntitlementsService } from "../entitlements/entitlements.service.js";
 import { PLATFORM_PERMISSIONS } from "../platform/platform-permissions.js";
 import { PlatformAuthorizationService } from "../platform/platform-authorization.service.js";
+import { StoreRbacService } from "../rbac/store-rbac.service.js";
 import {
   ORGANIZATION_AUDIT_ACTIONS,
   ORGANIZATION_ERROR_CODES,
@@ -45,12 +46,16 @@ type ApplicationWithRelations = OrganizationApplication & {
 
 @Injectable()
 export class OrganizationApplicationsService {
+  private readonly rbac: StoreRbacService;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly platformAuthorization: PlatformAuthorizationService,
     private readonly entitlements: EntitlementsService,
     @Optional() private readonly mail?: MailAutomationService,
-  ) {}
+  ) {
+    this.rbac = new StoreRbacService(prisma);
+  }
 
   async createDraft(
     userId: string,
@@ -87,6 +92,13 @@ export class OrganizationApplicationsService {
           storeScopeMode: MembershipStoreScopeMode.ALL_STORES,
         },
       });
+      await this.rbac.ensureStoreRbacInTransaction(tx, organizationId);
+      await this.rbac.assignInitialMembershipRoleInTransaction(
+        tx,
+        organizationId,
+        membershipId,
+        OrganizationMembershipRole.ORGANIZATION_OWNER,
+      );
 
       const created = await tx.organizationApplication.create({
         data: {

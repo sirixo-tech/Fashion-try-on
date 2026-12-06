@@ -440,6 +440,9 @@ async function cleanupTestRecords(
       OR: [{ orgId: { in: organizationIds } }, { userId: { in: userIds } }],
     },
   });
+  await prisma.storeRole.deleteMany({
+    where: { orgId: { in: organizationIds } },
+  });
   await prisma.platformRoleAssignment.deleteMany({
     where: { userId: { in: userIds } },
   });

@@ -54,7 +54,12 @@ export class MembershipsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.listMemberships(user.id, organizationId, query);
+    return this.tenants.listMemberships(
+      user.id,
+      organizationId,
+      query,
+      user.authSessionId,
+    );
   }
 
   @Post()
@@ -70,7 +75,12 @@ export class MembershipsController {
     const user = await this.auth.requireAccessUser(
       request.headers.authorization,
     );
-    return this.tenants.createMembership(user.id, organizationId, dto);
+    return this.tenants.createMembership(
+      user.id,
+      organizationId,
+      dto,
+      user.authSessionId,
+    );
   }
 
   @Patch(":membershipId")
@@ -93,6 +103,7 @@ export class MembershipsController {
       organizationId,
       membershipId,
       dto,
+      user.authSessionId,
     );
   }
 
@@ -114,6 +125,7 @@ export class MembershipsController {
       user.id,
       organizationId,
       membershipId,
+      user.authSessionId,
     );
   }
 
@@ -135,6 +147,7 @@ export class MembershipsController {
       user.id,
       organizationId,
       membershipId,
+      user.authSessionId,
     );
   }
 }

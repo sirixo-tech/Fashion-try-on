@@ -9,6 +9,7 @@ import {
 } from "./dto/users.dto.js";
 import { userSelect, mapUser } from "./users.service.js";
 import { StoreRbacService } from "../rbac/store-rbac.service.js";
+import { hasOwnershipAuthority } from "../organizations/merchant-permissions.js";
 
 import { adminMembershipWhere } from "../rbac/role-policy.js";
 
@@ -58,16 +59,16 @@ export class UserDeletionService {
         );
       for (const storeId of user!.memberships.map((m) => m.orgId).sort())
         await lockStore(tx, storeId);
-      const admins = await tx.organizationMembership.findMany({
+      const protectedMemberships = await tx.organizationMembership.findMany({
         where: {
           userId,
           status: "ACTIVE",
           deletedAt: null,
-          ...adminMembershipWhere,
+          OR: [{ role: "ORGANIZATION_OWNER" }, adminMembershipWhere],
         },
         select: { orgId: true },
       });
-      for (const membership of admins) {
+      for (const membership of protectedMemberships) {
         const others = await tx.organizationMembership.count({
           where: {
             orgId: membership.orgId,
@@ -214,10 +215,10 @@ export class UserDeletionService {
           status: "ACTIVE",
         },
       });
-      if (targetAdmin || platformTarget)
+      if (targetAdmin || hasOwnershipAuthority(member!.role) || platformTarget)
         deletionError(
           "STORE_ADMIN_PROTECTED",
-          "Store staff removal cannot remove a Store Admin or protected Superadmin.",
+          "Store staff removal cannot remove a Store owner, Store Admin or protected Superadmin.",
         );
       await tx.organizationMembership.update({
         where: { id: membershipId },

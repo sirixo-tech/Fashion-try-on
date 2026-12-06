@@ -21,12 +21,15 @@ import { readGlobalStoreRoles } from "./global-store-roles.service.js";
 import { normalizeEmail } from "../auth/auth.service.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { PlatformAuthorizationService } from "../platform/platform-authorization.service.js";
+import { PLATFORM_PERMISSIONS } from "../platform/platform-permissions.js";
 import {
   adminMembershipWhere,
   isStoreAdmin,
   STORE_ROLE_CODES,
 } from "./role-policy.js";
 import {
+  STORE_PERMISSION_CODES,
   STORE_PERMISSION_REGISTRY,
   storePermissionsWithViewImplied,
   type StorePermissionCode,
@@ -94,7 +97,7 @@ const DEFAULT_ROLE_DEFINITIONS = [
   },
 ] as const;
 
-const LEGACY_ROLE_DEFAULTS = {
+export const LEGACY_ROLE_DEFAULTS = {
   [OrganizationMembershipRole.ORGANIZATION_OWNER]: "store-admin",
   [OrganizationMembershipRole.ORGANIZATION_ADMIN]: "store-admin",
   [OrganizationMembershipRole.ORGANIZATION_STAFF]: "staff",
@@ -366,6 +369,7 @@ export class StoreRbacService {
     actorUserId: string,
     storeId: string,
     input: AddStoreUserDto,
+    authSessionId?: string | null,
   ): Promise<StoreUserResponseDto> {
     await this.ensureStoreRbac(storeId);
     const user = await this.prisma.user.findUnique({
@@ -385,13 +389,45 @@ export class StoreRbacService {
         "USER_DELETED",
         "Deleted accounts cannot be added to a Store.",
       );
+    const staffRoleId = await this.defaultRoleId(storeId, "staff");
     const roleIds =
       input.roleIds && input.roleIds.length > 0
         ? input.roleIds
-        : [await this.defaultRoleId(storeId, "staff")];
+        : [staffRoleId];
     await this.assertRolesBelongToStore(storeId, roleIds);
+    if (roleIds.some((roleId) => roleId !== staffRoleId)) {
+      const platform = new PlatformAuthorizationService(this.prisma);
+      if (
+        !(await platform.hasPermission(
+          actorUserId,
+          PLATFORM_PERMISSIONS.storeUsersManage,
+          authSessionId,
+        ))
+      ) {
+        await this.requireStorePermission(
+          actorUserId,
+          storeId,
+          STORE_PERMISSION_CODES.rolesAssign,
+          authSessionId,
+        );
+      }
+    }
     const membership = await this.prisma
       .$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${storeId})::bigint)`;
+        await this.requireStoreUserMutation(
+          tx,
+          actorUserId,
+          storeId,
+          [
+            STORE_PERMISSION_CODES.usersInvite,
+            ...(roleIds.some((id) => id !== staffRoleId)
+              ? [STORE_PERMISSION_CODES.rolesAssign]
+              : []),
+          ],
+          authSessionId,
+        );
+        await this.assertRolesBelongToStore(storeId, roleIds, tx);
         const membershipId = createSelfxId();
         await tx.organizationMembership.create({
           data: {
@@ -447,11 +483,23 @@ export class StoreRbacService {
     storeId: string,
     membershipId: string,
     input: UpdateStoreUserStatusDto,
+    authSessionId?: string | null,
   ): Promise<StoreUserResponseDto> {
     await this.ensureStoreRbac(storeId);
-    const membership = await this.findMembershipOrThrow(storeId, membershipId);
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${storeId})::bigint)`;
+      await this.requireStoreUserMutation(
+        tx,
+        actorUserId,
+        storeId,
+        [STORE_PERMISSION_CODES.usersDeactivate],
+        authSessionId,
+      );
+      const membership = await this.findMembershipOrThrow(
+        storeId,
+        membershipId,
+        tx,
+      );
       await this.assertNotProtectedOwner(
         tx,
         storeId,
@@ -490,6 +538,7 @@ export class StoreRbacService {
     storeId: string,
     membershipId: string,
     input: ReplaceStoreUserRolesDto,
+    authSessionId?: string | null,
   ): Promise<StoreUserResponseDto> {
     await this.ensureStoreRbac(storeId);
     await this.findMembershipOrThrow(storeId, membershipId);
@@ -497,12 +546,31 @@ export class StoreRbacService {
     await this.assertRolesBelongToStore(storeId, roleIds);
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${storeId})::bigint)`;
-      await this.assertNotProtectedOwner(
+      await this.requireStoreUserMutation(
         tx,
+        actorUserId,
         storeId,
-        membershipId,
-        "SUSPENDED",
+        [STORE_PERMISSION_CODES.rolesAssign],
+        authSessionId,
       );
+      await this.findMembershipOrThrow(storeId, membershipId, tx);
+      await this.assertRolesBelongToStore(storeId, roleIds, tx);
+      const retainsAdmin = await tx.storeRole.count({
+        where: {
+          orgId: storeId,
+          id: { in: roleIds },
+          systemCode: "store-admin",
+          isActive: true,
+        },
+      });
+      if (!retainsAdmin) {
+        await this.assertNotProtectedOwner(
+          tx,
+          storeId,
+          membershipId,
+          "SUSPENDED",
+        );
+      }
       await tx.storeMembershipRole.deleteMany({ where: { membershipId } });
       if (roleIds.length > 0) {
         await tx.storeMembershipRole.createMany({
@@ -537,9 +605,10 @@ export class StoreRbacService {
     storeId: string,
     allowPlatformBypass = true,
     authSessionId?: string | null,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<EffectiveStorePermissionsResponseDto> {
-    await this.ensureStoreRbac(storeId);
-    const user = await this.prisma.user.findUnique({
+    if (db === this.prisma) await this.ensureStoreRbac(storeId);
+    const user = await db.user.findUnique({
       where: { id: userId },
       select: { status: true, deletedAt: true },
     });
@@ -553,7 +622,7 @@ export class StoreRbacService {
       };
     }
     const impersonation = authSessionId
-      ? await this.prisma.impersonationSession.findFirst({
+      ? await db.impersonationSession.findFirst({
       where: {
         actorUserId: userId,
         actorUserSessionId: authSessionId,
@@ -574,11 +643,11 @@ export class StoreRbacService {
           "This impersonation session can only access its target Store.",
         );
       }
-      const store = await this.prisma.organization.findUnique({
+      const store = await db.organization.findUnique({
         where: { id: storeId },
         select: { status: true },
       });
-      const role = (await readGlobalStoreRoles(this.prisma)).find(
+      const role = (await readGlobalStoreRoles(db)).find(
         (entry) => entry.systemCode === impersonation.effectiveRoleCode,
       );
       const permissions =
@@ -598,13 +667,14 @@ export class StoreRbacService {
       };
     }
     const platformBypass =
-      allowPlatformBypass && (await this.hasPlatformStoreBypass(userId));
+      allowPlatformBypass && (await this.hasSuperadminStoreBypass(userId, db));
     if (platformBypass) {
       const resources = await this.effectivePermissions(
         userId,
         storeId,
         false,
         authSessionId,
+        db,
       );
       return {
         storeId,
@@ -624,7 +694,7 @@ export class StoreRbacService {
       };
     }
 
-    const organization = await this.prisma.organization.findUnique({
+    const organization = await db.organization.findUnique({
       where: { id: storeId },
       select: { status: true },
     });
@@ -641,7 +711,7 @@ export class StoreRbacService {
       };
     }
 
-    const membership = await this.prisma.organizationMembership.findFirst({
+    const membership = await db.organizationMembership.findFirst({
       where: {
         orgId: storeId,
         userId,
@@ -678,7 +748,7 @@ export class StoreRbacService {
         membershipId: null,
       };
     }
-    const definitions = await readGlobalStoreRoles(this.prisma);
+    const definitions = await readGlobalStoreRoles(db);
     const permissions = storePermissionsWithViewImplied([
       ...new Set(
         membership.roleAssignments.flatMap((assignment) =>
@@ -703,6 +773,72 @@ export class StoreRbacService {
       featureKeys: [],
       membershipId: membership.id,
     };
+  }
+
+  // Call after acquiring the Store mutation lock, using the write transaction.
+  async requireStoreUserMutation(
+    tx: Prisma.TransactionClient,
+    actorUserId: string,
+    storeId: string,
+    permissionCodes: StorePermissionCode[],
+    authSessionId?: string | null,
+    allowPlatform = true,
+  ): Promise<EffectiveStorePermissionsResponseDto> {
+    const actor = await tx.user.findFirst({
+      where: { id: actorUserId, status: UserStatus.ACTIVE, deletedAt: null },
+      select: { id: true, credentialsVersion: true },
+    });
+    const session = authSessionId
+      ? await tx.userSession.findFirst({
+          where: {
+            id: authSessionId,
+            userId: actorUserId,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { credentialsVersion: true },
+        })
+      : null;
+    if (
+      !actor ||
+      (authSessionId &&
+        (!session || session.credentialsVersion !== actor.credentialsVersion))
+    ) {
+      throw new ApiErrorException(
+        HttpStatus.FORBIDDEN,
+        STORE_RBAC_ERROR_CODES.permissionDenied,
+        "Store permission denied.",
+      );
+    }
+    const access = await this.effectivePermissions(
+      actorUserId,
+      storeId,
+      allowPlatform,
+      authSessionId,
+      tx,
+    );
+    if (
+      permissionCodes.every(
+        (code) => access.platformBypass || access.permissions.includes(code),
+      )
+    ) {
+      return access;
+    }
+    if (
+      allowPlatform &&
+      (await new PlatformAuthorizationService(tx as PrismaService).hasPermission(
+        actorUserId,
+        PLATFORM_PERMISSIONS.storeUsersManage,
+        authSessionId,
+      ))
+    ) {
+      return access;
+    }
+    throw new ApiErrorException(
+      HttpStatus.FORBIDDEN,
+      STORE_RBAC_ERROR_CODES.permissionDenied,
+      "Store permission denied.",
+    );
   }
 
   async requireStorePermission(
@@ -834,7 +970,31 @@ export class StoreRbacService {
     }
     await this.ensureDefaultRoles(tx, storeId);
     void seedPermissionGrants; // Legacy call compatibility; no Store-specific grants are created.
-    await this.ensureLegacyMembershipRoleAssignments(tx, storeId);
+  }
+
+  async assignInitialMembershipRoleInTransaction(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    membershipId: string,
+    role: OrganizationMembershipRole,
+  ): Promise<void> {
+    const storeRole = await tx.storeRole.findUniqueOrThrow({
+      where: {
+        orgId_systemCode: {
+          orgId: storeId,
+          systemCode: LEGACY_ROLE_DEFAULTS[role],
+        },
+      },
+      select: { id: true },
+    });
+    await tx.storeMembershipRole.create({
+      data: {
+        id: createSelfxId(),
+        orgId: storeId,
+        membershipId,
+        roleId: storeRole.id,
+      },
+    });
   }
 
   private async ensurePermissionCatalog(
@@ -921,56 +1081,15 @@ export class StoreRbacService {
     }
   }
 
-  private async ensureLegacyMembershipRoleAssignments(
-    prisma: PrismaService | Prisma.TransactionClient,
-    storeId: string,
-  ): Promise<void> {
-    const memberships = await prisma.organizationMembership.findMany({
-      where: { orgId: storeId, roleAssignments: { none: {} } },
-      select: { id: true, role: true },
-      take: 200,
-    });
-    if (memberships.length === 0) {
-      return;
-    }
-    const roles = await prisma.storeRole.findMany({
-      where: {
-        orgId: storeId,
-        systemCode: { in: Object.values(LEGACY_ROLE_DEFAULTS) },
-      },
-      select: { id: true, systemCode: true },
-    });
-    const roleBySystemCode = new Map(
-      roles.map((role) => [role.systemCode, role.id]),
-    );
-    await prisma.storeMembershipRole.createMany({
-      data: memberships.flatMap((membership) => {
-        const roleId = roleBySystemCode.get(
-          LEGACY_ROLE_DEFAULTS[membership.role],
-        );
-        return roleId
-          ? [
-              {
-                id: createSelfxId(),
-                orgId: storeId,
-                membershipId: membership.id,
-                roleId,
-              },
-            ]
-          : [];
-      }),
-      skipDuplicates: true,
-    });
-  }
-
-  private async hasPlatformStoreBypass(userId: string): Promise<boolean> {
-    const assignment = await this.prisma.platformRoleAssignment.findFirst({
+  private async hasSuperadminStoreBypass(
+    userId: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<boolean> {
+    const assignment = await db.platformRoleAssignment.findFirst({
       where: {
         userId,
         status: PlatformRoleAssignmentStatus.ACTIVE,
-        role: {
-          in: [PlatformRole.SELFX_SUPER_ADMIN, PlatformRole.SELFX_ADMIN],
-        },
+        role: PlatformRole.SELFX_SUPER_ADMIN,
       },
       select: { id: true },
     });
@@ -998,8 +1117,9 @@ export class StoreRbacService {
   private async findMembershipOrThrow(
     storeId: string,
     membershipId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<MembershipWithRoles> {
-    const membership = await this.prisma.organizationMembership.findFirst({
+    const membership = await db.organizationMembership.findFirst({
       where: {
         id: membershipId,
         orgId: storeId,
@@ -1021,12 +1141,13 @@ export class StoreRbacService {
   private async assertRolesBelongToStore(
     storeId: string,
     roleIds: string[],
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
     const uniqueRoleIds = [...new Set(roleIds)];
     if (uniqueRoleIds.length === 0) {
       return;
     }
-    const count = await this.prisma.storeRole.count({
+    const count = await db.storeRole.count({
       where: {
         orgId: storeId,
         id: { in: uniqueRoleIds },

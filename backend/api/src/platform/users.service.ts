@@ -6,6 +6,7 @@ import { createSelfxId } from "@selfx/database";
 import { PasswordService } from "../auth/password.service.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { hasOwnershipAuthority } from "../organizations/merchant-permissions.js";
 import { StoreRbacService } from "../rbac/store-rbac.service.js";
 import {
   adminMembershipWhere,
@@ -268,18 +269,28 @@ export class UsersService {
             "Type the Store name exactly to confirm.",
             HttpStatus.BAD_REQUEST,
           );
-        const owners = await tx.organizationMembership.count({
+        const admins = await tx.organizationMembership.count({
           where: {
             orgId: input.storeId,
             ...adminMembershipWhere,
             status: "ACTIVE",
-            user: { status: "ACTIVE" },
+            deletedAt: null,
+            user: { status: "ACTIVE", deletedAt: null },
           },
         });
-        if (owners && firstOnly)
+        const owner = await tx.organizationMembership.findFirst({
+          where: {
+            orgId: input.storeId,
+            role: "ORGANIZATION_OWNER",
+            deletedAt: null,
+          },
+          select: { id: true },
+        });
+        const bootstrapOwner = !admins && !owner;
+        if (!bootstrapOwner && firstOnly)
           fail(
             "STORE_ALREADY_HAS_OWNER",
-            "This Store already has an active owner. Ownership transfer requires a separate controlled operation.",
+            "This Store already has an owner or active Admin. Ownership transfer requires a separate controlled operation.",
           );
         const existing = user!.memberships.find(
           (member) => member.orgId === input.storeId,
@@ -323,14 +334,14 @@ export class UsersService {
             id: createSelfxId(),
             orgId: input.storeId,
             userId,
-            role: owners ? "ORGANIZATION_ADMIN" : "ORGANIZATION_OWNER",
+            role: bootstrapOwner ? "ORGANIZATION_OWNER" : "ORGANIZATION_ADMIN",
             status: "ACTIVE",
             storeScopeMode: "ALL_STORES",
             joinedAt: new Date(),
           },
           update: {
             role:
-              !owners || existing?.role === "ORGANIZATION_OWNER"
+              bootstrapOwner || existing?.role === "ORGANIZATION_OWNER"
                 ? "ORGANIZATION_OWNER"
                 : "ORGANIZATION_ADMIN",
             status: "ACTIVE",
@@ -374,7 +385,7 @@ export class UsersService {
             metadata: {
               user_id: userId,
               role_id: role.id,
-              first_admin: !owners,
+              first_admin: !admins,
             },
           },
         });
@@ -707,21 +718,25 @@ export class UsersService {
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${storeId})::bigint)`;
           if (nextStatus !== user!.status && nextStatus !== "ACTIVE") {
             for (const membership of user!.memberships.filter(
-              (m) => isStoreAdmin(m) && m.status === "ACTIVE",
+              (m) =>
+                (isStoreAdmin(m) || hasOwnershipAuthority(m.role)) &&
+                m.status === "ACTIVE" &&
+                !m.deletedAt,
             )) {
               const others = await tx.organizationMembership.count({
                 where: {
                   orgId: membership.orgId,
                   ...adminMembershipWhere,
                   status: "ACTIVE",
+                  deletedAt: null,
                   userId: { not: userId },
-                  user: { status: "ACTIVE" },
+                  user: { status: "ACTIVE", deletedAt: null },
                 },
               });
               if (!others)
                 fail(
                   "STORE_FINAL_OWNER_PROTECTED",
-                  "Assign another active Store Owner before disabling this account.",
+                  "Assign another active Store Admin before disabling this account.",
                 );
             }
           }
@@ -762,7 +777,10 @@ export class UsersService {
                 "STORE_INACTIVE",
                 "Only active Stores can have memberships edited.",
               );
-            if (current && isStoreAdmin(current))
+            if (
+              current &&
+              (isStoreAdmin(current) || hasOwnershipAuthority(current.role))
+            )
               fail(
                 "STORE_OWNER_PROTECTED",
                 "Owner memberships require a controlled ownership action.",
