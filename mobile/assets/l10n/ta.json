@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "இந்தத் திட்டமிட்ட ஆடைத் தொகுப்பு மாற்றப்பட்டுள்ளது. மீண்டும் திறந்து முயலவும்.",
   "Choose a valid calendar date.": "செல்லுபடியான தேதியைத் தேர்ந்தெடுக்கவும்.",
   "Choose a date range of up to 31 days.": "அதிகபட்சம் 31 நாட்கள் கொண்ட காலத்தைத் தேர்ந்தெடுக்கவும்.",
-  "Welcome back": "மீண்டும் வரவேற்கிறோம்"
+  "Welcome back": "மீண்டும் வரவேற்கிறோம்",
+  "Terms & Conditions": "விதிமுறைகள் மற்றும் நிபந்தனைகள்",
+  "By continuing, you agree to our {p0} and {p1}.": "தொடர்வதன் மூலம், எங்கள் {p0} மற்றும் {p1} ஆகியவற்றை ஏற்கிறீர்கள்.",
+  "SelfX Samples": "SelfX மாதிரிகள்",
+  "Product details": "தயாரிப்பு விவரங்கள்",
+  "Image unavailable": "படம் கிடைக்கவில்லை",
+  "Try-On unavailable": "ட்ரை-ஆன் கிடைக்கவில்லை",
+  "This product or Store is no longer available.": "இந்தத் தயாரிப்பு அல்லது ஸ்டோர் இனி கிடைக்காது.",
+  "Refresh the catalog and try again.": "பட்டியலைப் புதுப்பித்து மீண்டும் முயற்சிக்கவும்.",
+  "This product is currently unavailable for Try-On.": "இந்தத் தயாரிப்பு தற்போது ட்ரை-ஆனுக்குக் கிடைக்கவில்லை.",
+  "Follow": "பின்தொடர்",
+  "Following": "பின்தொடர்கிறீர்கள்",
+  "New Store update": "ஸ்டோரின் புதிய தகவல்",
+  "Your Try-On and Store updates will appear here.": "உங்கள் ட்ரை-ஆன் முடிவுகளும் ஸ்டோர் தகவல்களும் இங்கே தோன்றும்.",
+  "Try-On results and launches from Stores I follow": "ட்ரை-ஆன் முடிவுகளும் நான் பின்தொடரும் ஸ்டோர்களின் புதிய வெளியீடுகளும்"
 }

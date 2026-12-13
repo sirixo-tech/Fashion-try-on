@@ -1,11 +1,43 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY-4 — Launch confirmation and notification targets (2026-12-13)
+
+Saved product and collection editors expose an explicit confirmation with the resource name. Unsaved/inactive resources cannot announce; status and retry states prevent repeat announcements. The mobile inbox supports localized Store updates, safe unavailable feedback and server-resolved product/Store taps. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
+
+### CUSTOMER-DISCOVERY-3 — Follow controls and favourites (2026-12-13)
+
+Show Follow/Following beside Store identity in product details and Store pages.
+Controls handle loading, failure/retry, repeated taps and narrow scaled layouts.
+Favourite controls share state; unavailable saved products can be removed but
+cannot launch Try-On. Follow labels are localized in all 20 catalogs. See
+`CUSTOMER-MOBILE-DISCOVERY-3.md` for local renders and verification limits.
+
+### CUSTOMER-DISCOVERY-2 — Feed, product and Store screens (2026-12-13)
+
+Mobile Home keeps image cards with Store name, Favourite and Try-On. Details add
+description, price/range and Store navigation; Store pages show their logo or
+SelfX fallback. Server search/audience/sort/paging and loading/error/empty states
+are implemented. The Follow control belongs to stage three. See
+`CUSTOMER-MOBILE-DISCOVERY-2.md` for local render and validation evidence.
+
+### CUSTOMER-DISCOVERY-1 — Catalog audit and rules (2026-12-13)
+
+Keep image-led cards with Store name, Favourite and Try it on. Product details
+show name, optional description, reliable price, Store/Follow row and Try-On.
+The Store page uses its logo or SelfX fallback. Preserve stable mixed-feed order
+on return, loading/error/empty states and sample people. Samples are labelled
+SelfX Samples and have no Store-follow action. The audit/rules are in `CUSTOMER-
+MOBILE-DISCOVERY-1-CATALOG-RULES.md`; screens are not changed in stage one.
+
 ### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
 
 Use the approved reference layout with SelfX logo, cream background, orange
 primary actions, email/password fields, password visibility, Forgot password,
-Google and signup/sign-in links. Signup includes name and a Terms/Privacy
-checkbox. Phone fields, SMS consent, mobile tabs and Apple buttons are absent
+Google and signup/sign-in links. Signup includes name and no checkbox. Both
+screens show a compact inline notice with tappable Terms & Conditions and
+Privacy Policy links. Remove the signup shopping-bag icon; the normal phone
+layout fits without scrolling while keyboard/large-text overflow can scroll.
+Phone fields, SMS consent, mobile tabs and Apple buttons are absent
 from this mobile entry UI. Keep scroll, keyboard, language and large-text
 accessibility.
 

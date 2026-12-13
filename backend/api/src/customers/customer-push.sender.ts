@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { GoogleAuth } from "google-auth-library";
 import { customerNotificationCopy } from "./customer-notification-copy.js";
+import { customerLaunchCopy } from "./customer-launch-copy.js";
 
 @Injectable()
 export class CustomerPushSender {
@@ -25,10 +26,18 @@ export class CustomerPushSender {
   }
   async send(
     token: string,
-    event: { id: string; runId: string; expiresAt: Date; language?: string },
+    event: {
+      id: string;
+      runId: string | null;
+      expiresAt: Date;
+      language?: string;
+      kind?: string;
+      launch?: { kind: string; title: string; store: { name: string } } | null;
+    },
   ): Promise<"SENT" | "UNREGISTERED" | "RETRY" | "FAILED"> {
     const config = this.configuration();
     if (!config) return "RETRY";
+    if (event.kind === "STORE_LAUNCH" && !event.launch) return "FAILED";
     try {
       this.auth ??= new GoogleAuth({
         credentials: config.credentials,
@@ -43,7 +52,10 @@ export class CustomerPushSender {
         ),
       );
       if (!ttl) return "FAILED";
-      const copy = customerNotificationCopy(event.language);
+      const copy =
+        event.kind === "STORE_LAUNCH" && event.launch
+          ? customerLaunchCopy(event.language, event.launch)
+          : customerNotificationCopy(event.language);
       const response = await fetch(
         `https://fcm.googleapis.com/v1/projects/${config.projectId}/messages:send`,
         {
@@ -60,11 +72,14 @@ export class CustomerPushSender {
                 title: copy.title,
                 body: copy.pushBody,
               },
-              data: {
-                notificationId: event.id,
-                runId: event.runId,
-                kind: "TRY_ON_READY",
-              },
+              data:
+                event.kind === "STORE_LAUNCH"
+                  ? { notificationId: event.id, kind: "STORE_LAUNCH" }
+                  : {
+                      notificationId: event.id,
+                      runId: event.runId!,
+                      kind: "TRY_ON_READY",
+                    },
               android: {
                 ttl: `${ttl}s`,
                 notification: { tag: event.id, channel_id: "selfx_updates" },

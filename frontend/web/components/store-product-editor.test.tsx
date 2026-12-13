@@ -16,6 +16,7 @@ import {
 import { getProductStock, updateProductStock } from "@/lib/product-stock";
 import { SafeApiError } from "@/lib/api";
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("./store-launch-button", () => ({ StoreLaunchButton: () => null }));
 const auth = vi.hoisted(() => ({
   status: "authenticated",
   accessToken: "identity",

@@ -142,6 +142,7 @@ describe.skipIf(!url)("Private wardrobe on disposable PostgreSQL", () => {
       storage as unknown as ObjectStorageService,
       {} as EntitlementsService,
       {} as CatalogService,
+      {} as never,
     );
     @Module({
       controllers: [CustomerWardrobeController],

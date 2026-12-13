@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "تغيرت هذه الإطلالة المجدولة. افتحها مجددًا وحاول مرة أخرى.",
   "Choose a valid calendar date.": "اختر تاريخًا صحيحًا.",
   "Choose a date range of up to 31 days.": "اختر فترة لا تتجاوز 31 يومًا.",
-  "Welcome back": "مرحبًا بعودتك"
+  "Welcome back": "مرحبًا بعودتك",
+  "Terms & Conditions": "الشروط والأحكام",
+  "By continuing, you agree to our {p0} and {p1}.": "بالمتابعة، فإنك توافق على {p0} و{p1}.",
+  "SelfX Samples": "عينات SelfX",
+  "Product details": "تفاصيل المنتج",
+  "Image unavailable": "الصورة غير متاحة",
+  "Try-On unavailable": "التجربة غير متاحة",
+  "This product or Store is no longer available.": "لم يعد هذا المنتج أو المتجر متاحًا.",
+  "Refresh the catalog and try again.": "حدّث الكتالوج وحاول مرة أخرى.",
+  "This product is currently unavailable for Try-On.": "هذا المنتج غير متاح للتجربة حاليًا.",
+  "Follow": "متابعة",
+  "Following": "تتم المتابعة",
+  "New Store update": "تحديث جديد من متجر",
+  "Your Try-On and Store updates will appear here.": "ستظهر هنا تحديثات التجربة والمتاجر.",
+  "Try-On results and launches from Stores I follow": "نتائج التجربة والإصدارات الجديدة من المتاجر التي أتابعها"
 }

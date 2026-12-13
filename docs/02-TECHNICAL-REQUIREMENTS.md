@@ -1,5 +1,34 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY-4 — Durable launch fanout (2026-12-13)
+
+Permission-guarded merchant announcement APIs persist a unique Store/kind/resource event. Bounded restart-safe fanout reuses customer inbox and encrypted device deliveries, rechecking eligibility before push. Session-owned lookup resolves taps; legacy clients retain look-only inbox and delivery behavior. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
+
+### CUSTOMER-DISCOVERY-3 — Customer catalogue actions (2026-12-13)
+
+Authenticated follow read/PUT/DELETE routes and legacy favourite endpoints use
+shared customer catalogue actions. Writes validate active customer/Store/product
+ownership with transaction locks; discovery projection controls visibility.
+Mobile shares confirmed state and rejects stale action results. Existing Try-On
+billing remains central. See `CUSTOMER-MOBILE-DISCOVERY-3.md`.
+
+### CUSTOMER-DISCOVERY-2 — Customer discovery reads (2026-12-13)
+
+Authenticated `/customer/discovery` product/list/Store reads project active
+same-Store-owned catalog records without broadening kiosk authorization. Bounded
+signed cursor pages, safe media/branding and native/imported display prices are
+implemented. Mobile uses the shared personal-credit Try-On path. See
+`CUSTOMER-MOBILE-DISCOVERY-2.md`; no provider or billing engine is duplicated.
+
+### CUSTOMER-DISCOVERY-1 — Catalog audit and rules (2026-12-13)
+
+The customer-discovery read model will project active Store products across
+active merchant tenants without changing Store-bound kiosk catalog
+authorization. Existing product metadata, safe media access, saved-garment
+identities and shared Try-On services are reused. This stage records gaps/rules
+in `CUSTOMER-MOBILE-DISCOVERY-1-CATALOG-RULES.md`; it adds no endpoints or
+runtime behavior.
+
 ### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
 
 Customer phone authentication is disabled in backend configuration independently

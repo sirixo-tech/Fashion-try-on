@@ -26,6 +26,31 @@ const event = () => ({
   runId: "run-id",
   expiresAt: new Date(Date.now() + 86400000),
 });
+it("sends localized launch copy with only an owned-notification lookup identifier", async () => {
+  const sender = configured(),
+    fetcher = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+  vi.stubGlobal("fetch", fetcher);
+  expect(
+    await sender.send("synthetic-fid", {
+      ...event(),
+      runId: null,
+      kind: "STORE_LAUNCH",
+      language: "hi",
+      launch: {
+        kind: "PRODUCT",
+        title: "Merchant product name",
+        store: { name: "Merchant" },
+      },
+    }),
+  ).toBe("SENT");
+  const payload = JSON.parse(fetcher.mock.calls[0]![1].body).message;
+  expect(payload.data).toEqual({
+    notificationId: "notification-id",
+    kind: "STORE_LAUNCH",
+  });
+  expect(payload.notification.title).toContain("नया उत्पाद");
+  expect(payload.notification.body).toBe("Merchant product name");
+});
 it("does not call Firebase without server configuration", async () => {
   vi.stubEnv("SELFX_CUSTOMER_FCM_PROJECT_ID", "");
   const fetcher = vi.fn();

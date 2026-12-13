@@ -1,5 +1,32 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY-4 — CustomerStoreLaunch and notification sources (2026-12-13)
+
+Migration 20261213010000_customer_store_launch_notifications adds unique Store launch events, source product snapshots and fanout cursors. Notifications have mutually exclusive run or launch foreign keys and unique customer/launch identity. Devices advertise launch support explicitly; existing registrations default false. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
+
+### CUSTOMER-DISCOVERY-3 — CustomerStoreFollow (2026-12-13)
+
+Migration `20261213000000_customer_store_follows` adds the customer/merchant Store
+composite key, created timestamp and reverse Store/customer index. Hard deletes
+cascade; customer anonymization explicitly clears follows. Reuse existing
+CustomerSavedGarment identities with no copied inventory or membership relation.
+See `CUSTOMER-MOBILE-DISCOVERY-3.md`.
+
+### CUSTOMER-DISCOVERY-2 — Existing catalog projections (2026-12-13)
+
+Stage two reads existing Store/Product/Category, native variants, normalized
+external mappings and owned logo records. No schema migration, copied inventory,
+follow table or publication flag is added. Feed cursors are signed/stateless.
+See `CUSTOMER-MOBILE-DISCOVERY-2.md`.
+
+### CUSTOMER-DISCOVERY-1 — Catalog audit and rules (2026-12-13)
+
+Reuse Product/ProductCategory, the internal organizations-as-Store identity and
+CustomerSavedGarment DEMO/STORE keys. Automatic visibility uses existing active
+state; no opt-in/publication flag is introduced. Stage one makes no schema/data
+changes. Missing customer-follow relationships, launch events and any feed
+cursor state belong to later approved implementation, not this audit.
+
 ### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
 
 No schema migration or customer-data rewrite is required for email-first

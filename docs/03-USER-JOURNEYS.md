@@ -1,5 +1,33 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY-4 — Announce and open launches (2026-12-13)
+
+Merchant saves a product or visible collection, chooses Announce launch and confirms Notify followers. Eligible followers see an inbox entry and, on a configured compatible device, a phone alert. Product alerts open details; collection alerts open the Store catalog. Normal Try-On credit rules remain unchanged. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
+
+### CUSTOMER-DISCOVERY-3 — Follow and save across screens (2026-12-13)
+
+Product Store row and Store header share Follow/Following state. Saving updates
+feed/detail hearts and saved items immediately after confirmation; retries retain
+confirmed state. Unavailable products remain removable, with Try-On disabled.
+Saved Store product Try-On stays personal; explicit QR Store mode stays sponsored.
+See `CUSTOMER-MOBILE-DISCOVERY-3.md`.
+
+### CUSTOMER-DISCOVERY-2 — Browse product and Store (2026-12-13)
+
+Normal Home -> product details -> Store row -> Store-specific products is now
+implemented. Back retains the feed state. Search/filter misses stay empty; global
+empty inventory uses SelfX Samples. Card/detail Try-On explicitly uses personal
+credits; QR Store mode remains separate. See `CUSTOMER-MOBILE-DISCOVERY-2.md`.
+
+### CUSTOMER-DISCOVERY-1 — Catalog audit and rules (2026-12-13)
+
+The planned flow is mixed All/Men/Women cards -> product details -> Store page
+from the Store name. Cards/detail keep Try-On; Store identity includes Follow
+later. No real Store inventory globally means clearly labelled SelfX Samples; no
+match within a filter means an empty result. Sample people remain available.
+Browsing stays customer-paid; a valid explicit Store QR visit is required for
+sponsorship. Stage one documents this flow only.
+
 ### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
 
 Customers create an account with name/email/password and Terms acceptance,

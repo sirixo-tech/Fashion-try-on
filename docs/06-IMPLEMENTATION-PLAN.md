@@ -1,5 +1,35 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY-4 — Launch alerts implemented (2026-12-13)
+
+Stage four implements explicit announcement, durable opt-in follower fanout, inbox/push queue reuse and safe mobile navigation. All 120 migrations are applied to the local selfx database. Target deployment, mobile distribution and real-device delivery verification remain release work; no real notifications were sent. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
+
+### CUSTOMER-DISCOVERY-3 — Actions implemented (2026-12-13)
+
+Persistent following and globally browsable favourite eligibility/state are
+implemented. Shared personal/Store billing and account deletion were verified
+with simulated providers and disposable PostgreSQL. Apply the follow migration
+before API release; mobile distribution is separate. Stage four implements
+explicit launch notifications. See `CUSTOMER-MOBILE-DISCOVERY-3.md`.
+
+### CUSTOMER-DISCOVERY-2 — Browsing implemented (2026-12-13)
+
+Customer discovery APIs and mobile feed/product/Store pages are implemented and
+locally verified. Preserve existing QR sponsorship and shared generation logic.
+Stage three completes favourite eligibility/synchronization and persistent
+following; stage four adds launch notifications. See
+`CUSTOMER-MOBILE-DISCOVERY-2.md` for checks, known older test failures and rollout.
+
+### CUSTOMER-DISCOVERY-1 — Catalog audit and rules (2026-12-13)
+
+Stage one is the catalog source audit and agreed rules in `CUSTOMER-MOBILE-
+DISCOVERY-1-CATALOG-RULES.md`. Stage two adds safe customer
+discovery/product/Store APIs and browsing screens. Stage three connects actions,
+customer-credit Try-On, favourites and following; stage four handles explicit
+launches and notifications. Keep shared backend logic and tenant/private-data
+boundaries. Do not publish private Storefront drafts or infer Store sponsorship
+from browsing.
+
 ### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
 
 Implement the approved email/password and Google customer entry redesign, block

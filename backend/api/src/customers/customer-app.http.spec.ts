@@ -17,6 +17,7 @@ import { AppReleasesService } from "../apps/app-releases.service.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 const notifications = {
     ready: () => false,
+    lookup: vi.fn(),
     list: vi.fn(),
     read: vi.fn(),
     register: vi.fn(),
@@ -134,4 +135,66 @@ it("does not accept client-controlled ownership or payload content in device reg
     ).statusCode,
   ).toBe(400);
   expect(notifications.register).not.toHaveBeenCalled();
+});
+
+it("validates launch-aware inbox queries and resolves only the authenticated customer's notification", async () => {
+  const id = createSelfxId();
+  notifications.lookup.mockResolvedValue({ id, kind: "STORE_LAUNCH" });
+  const found = await app.inject({
+    method: "GET",
+    url: `/api/v1/customer/notifications/${id}`,
+  });
+  expect(found.statusCode).toBe(200);
+  expect(found.headers["cache-control"]).toBe("no-store");
+  expect(notifications.lookup).toHaveBeenCalledWith("customer-a", id);
+  expect(
+    (
+      await app.inject({
+        method: "GET",
+        url: "/api/v1/customer/notifications?includeStoreLaunches=true&pageSize=10",
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect(notifications.list).toHaveBeenLastCalledWith(
+    "customer-a",
+    undefined,
+    10,
+    true,
+  );
+  expect(
+    (
+      await app.inject({
+        method: "GET",
+        url: "/api/v1/customer/notifications?includeStoreLaunches=yes",
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (
+      await app.inject({
+        method: "GET",
+        url: "/api/v1/customer/notifications/not-a-uuid",
+      })
+    ).statusCode,
+  ).toBe(400);
+});
+it("accepts the explicit device capability without accepting client ownership", async () => {
+  notifications.register.mockResolvedValue({ message: "Registered" });
+  const input = {
+    installationId: createSelfxId(),
+    token: "a".repeat(22),
+    platform: "ANDROID",
+    supportsStoreLaunches: true,
+  };
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/v1/customer/push-devices",
+    payload: input,
+  });
+  expect(response.statusCode).toBe(201);
+  expect(notifications.register).toHaveBeenCalledWith(
+    "customer-a",
+    "session-a",
+    input,
+  );
 });

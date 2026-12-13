@@ -43,6 +43,9 @@ const tables = [
   "products",
   "product_stock_settings",
   "product_variants",
+  "storefront_homepage_drafts",
+  "storefront_content",
+  "storefront_homepage_assets",
   "store_tax_settings",
   "store_payment_settings",
   "store_payment_connections",
@@ -104,6 +107,8 @@ const rowKey = (table: string) =>
         ? "product_id"
         : ["store_tax_settings", "store_payment_settings"].includes(table)
           ? "organization_id"
+          : ["storefront_homepage_drafts", "storefront_content"].includes(table)
+            ? "store_id"
           : "id";
 const quote = (value: string) => {
   if (!/^[a-z_]+$/.test(value)) throw new Error("Unexpected schema identifier");

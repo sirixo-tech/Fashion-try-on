@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   Injectable,
   Logger,
+  Optional,
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
@@ -12,6 +13,8 @@ import { MailCrypto, type MailEnvelope } from "../mail/mail-crypto.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { CustomerPushSender } from "./customer-push.sender.js";
 import { customerNotificationCopy } from "./customer-notification-copy.js";
+import { customerLaunchCopy } from "./customer-launch-copy.js";
+import { CustomerStoreLaunchesService } from "./customer-store-launches.service.js";
 
 export async function recordCustomerLookNotification(
   tx: Prisma.TransactionClient,
@@ -62,6 +65,7 @@ export class CustomerNotificationsService
     private readonly db: PrismaService,
     private readonly crypto: MailCrypto,
     private readonly sender: CustomerPushSender,
+    @Optional() private readonly launches?: CustomerStoreLaunchesService,
   ) {}
   ready() {
     return (
@@ -87,7 +91,12 @@ export class CustomerNotificationsService
   async register(
     customerId: string,
     sessionId: string,
-    input: { installationId: string; token: string; platform: string },
+    input: {
+      installationId: string;
+      token: string;
+      platform: string;
+      supportsStoreLaunches?: boolean;
+    },
   ) {
     if (!this.ready())
       throw new ApiErrorException(
@@ -126,6 +135,7 @@ export class CustomerNotificationsService
           token: input.token,
         }) as unknown as Prisma.InputJsonValue,
         platform: input.platform,
+        supportsStoreLaunches: input.supportsStoreLaunches === true,
       };
       await tx.customerPushDevice.upsert({
         where: {
@@ -151,37 +161,97 @@ export class CustomerNotificationsService
     });
     return { message: "Phone alerts removed from this device." };
   }
-  async list(customerId: string, cursor?: string, pageSize = 25) {
+  async list(
+    customerId: string,
+    cursor?: string,
+    pageSize = 25,
+    includeStoreLaunches = false,
+  ) {
     const customer = await this.db.customer.findUnique({
       where: { id: customerId },
       select: { language: true },
     });
-    const copy = customerNotificationCopy(customer?.language);
     const rows = await this.db.customerNotification.findMany({
       where: {
         customerId,
+        ...(!includeStoreLaunches ? { kind: "TRY_ON_READY" } : {}),
         expiresAt: { gt: new Date() },
         ...(cursor ? { id: { lt: cursor } } : {}),
       },
       orderBy: { id: "desc" },
       take: pageSize + 1,
+      include: { launch: { include: { store: { select: { name: true } } } } },
     });
     const data = rows.slice(0, pageSize);
     const unread = await this.db.customerNotification.count({
-      where: { customerId, readAt: null, expiresAt: { gt: new Date() } },
+      where: {
+        customerId,
+        readAt: null,
+        expiresAt: { gt: new Date() },
+        ...(!includeStoreLaunches ? { kind: "TRY_ON_READY" } : {}),
+      },
     });
     return {
-      data: data.map((row) => ({
-        id: row.id,
-        runId: row.runId,
-        title: copy.title,
-        body: copy.body,
-        readAt: row.readAt?.toISOString() ?? null,
-        createdAt: row.createdAt.toISOString(),
-      })),
+      data: data.map((row) => this.view(row, customer?.language)),
       unread,
       nextCursor: rows.length > pageSize ? data.at(-1)!.id : null,
     };
+  }
+  private view(
+    row: Prisma.CustomerNotificationGetPayload<{
+      include: { launch: { include: { store: { select: { name: true } } } } };
+    }>,
+    language?: string,
+  ) {
+    const copy =
+      row.kind === "STORE_LAUNCH" && row.launch
+        ? customerLaunchCopy(language, row.launch)
+        : customerNotificationCopy(language);
+    return {
+      id: row.id,
+      runId: row.runId,
+      kind: row.kind,
+      title: copy.title,
+      body: copy.body,
+      ...(row.launch
+        ? {
+            target:
+              row.launch.kind === "PRODUCT"
+                ? {
+                    type: "PRODUCT",
+                    productId: row.launch.resourceId,
+                    storeId: row.launch.organizationId,
+                  }
+                : {
+                    type: "STORE",
+                    storeId: row.launch.organizationId,
+                    storeName: row.launch.store.name,
+                  },
+          }
+        : {}),
+      readAt: row.readAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+  async lookup(customerId: string, id: string) {
+    const row = await this.db.customerNotification.findFirst({
+      where: { id, customerId, expiresAt: { gt: new Date() } },
+      include: {
+        customer: { select: { language: true } },
+        launch: { include: { store: { select: { name: true } } } },
+      },
+    });
+    if (
+      !row ||
+      (row.kind === "STORE_LAUNCH" &&
+        (!row.launch || !(await this.launches?.available(row.launch))))
+    )
+      throw new ApiErrorException(
+        404,
+        "CUSTOMER_NOTIFICATION_NOT_FOUND",
+        "This notification is no longer available.",
+      );
+    return this.view(row, row.customer.language);
   }
   async read(customerId: string, id: string) {
     const found = await this.db.customerNotification.updateMany({
@@ -201,6 +271,10 @@ export class CustomerNotificationsService
     this.busy = true;
     try {
       const now = new Date();
+      // Inbox fanout also works when push credentials are not configured.
+      for (let batch = 0; batch < 5 && this.launches; batch++) {
+        if (!(await this.launches.processBatch())) break;
+      }
       await this.db.customerNotification.deleteMany({
         where: {
           OR: [
@@ -254,7 +328,11 @@ export class CustomerNotificationsService
         const job = await this.db.customerPushDelivery.findUnique({
           where: { id: candidate.id },
           include: {
-            notification: true,
+            notification: {
+              include: {
+                launch: { include: { store: { select: { name: true } } } },
+              },
+            },
             device: { include: { customer: true, session: true } },
           },
         });
@@ -265,7 +343,14 @@ export class CustomerNotificationsService
           job.device.customer.notifications &&
           !job.device.session.revokedAt &&
           job.device.session.expiresAt > new Date() &&
-          job.notification.expiresAt > new Date();
+          job.notification.expiresAt > new Date() &&
+          (job.notification.kind !== "STORE_LAUNCH" ||
+            (job.device.supportsStoreLaunches &&
+              job.notification.launchId != null &&
+              (await this.launches?.canDeliver(
+                job.notification.launchId,
+                job.notification.customerId,
+              )) === true));
         let result: "SENT" | "UNREGISTERED" | "RETRY" | "FAILED" = "FAILED";
         if (valid) {
           try {

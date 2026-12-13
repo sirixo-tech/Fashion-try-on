@@ -34,6 +34,7 @@ model Customer {
   wardrobeItems          CustomerWardrobeItem[]
   contentReports         ContentReport[]
   savedGarments          CustomerSavedGarment[]
+  followedStores         CustomerStoreFollow[]
   profilePhotos          CustomerProfilePhoto[]
   pushDevices            CustomerPushDevice[]
   notificationsInbox     CustomerNotification[]
@@ -140,6 +141,18 @@ model CustomerWardrobeItem {
   @@map("customer_wardrobe_items")
 }
 
+model CustomerStoreFollow {
+  customerId     String       @map("customer_id") @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  store          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, organizationId])
+  @@index([organizationId, customerId])
+  @@map("customer_store_follows")
+}
+
 model CustomerSavedGarment {
   id             String   @id @db.Uuid
   customerId     String   @map("customer_id") @db.Uuid
@@ -215,6 +228,7 @@ model CustomerSession {
 }
 
 model CustomerPushDevice {
+  supportsStoreLaunches Boolean          @default(false) @map("supports_store_launches")
   id             String                 @id @db.Uuid
   customerId     String                 @map("customer_id") @db.Uuid
   sessionId      String                 @map("session_id") @db.Uuid
@@ -236,7 +250,9 @@ model CustomerPushDevice {
 model CustomerNotification {
   id         String                 @id @db.Uuid
   customerId String                 @map("customer_id") @db.Uuid
-  runId      String                 @map("run_id") @db.Uuid
+  runId      String?                @map("run_id") @db.Uuid
+  launchId   String?                @map("launch_id") @db.Uuid
+  launch     CustomerStoreLaunch?   @relation(fields: [launchId], references: [id], onDelete: Cascade)
   kind       String                 @db.VarChar(40)
   readAt     DateTime?              @map("read_at") @db.Timestamptz(3)
   expiresAt  DateTime               @map("expires_at") @db.Timestamptz(3)
@@ -245,8 +261,29 @@ model CustomerNotification {
   deliveries CustomerPushDelivery[]
 
   @@unique([customerId, runId, kind])
+  @@unique([customerId, launchId])
   @@index([customerId, createdAt, id])
   @@map("customer_notifications")
+}
+
+model CustomerStoreLaunch {
+  id                String                 @id @db.Uuid
+  organizationId    String                 @map("organization_id") @db.Uuid
+  store             Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind              String                 @db.VarChar(20)
+  resourceId        String                 @map("resource_id") @db.Uuid
+  title             String                 @db.VarChar(180)
+  productIds        String[]               @map("product_ids") @db.Uuid
+  createdByUserId   String                 @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt         DateTime               @map("expires_at") @db.Timestamptz(3)
+  customerCursor    String?                @map("customer_cursor") @db.Uuid
+  fanoutCompletedAt DateTime?              @map("fanout_completed_at") @db.Timestamptz(3)
+  notifications     CustomerNotification[]
+
+  @@unique([organizationId, kind, resourceId])
+  @@index([fanoutCompletedAt, createdAt])
+  @@map("customer_store_launches")
 }
 
 model CustomerPushDelivery {
@@ -773,6 +810,8 @@ model Organization {
   creditReservations             StoreCreditReservation[]
   planPurchases                  StorePlanPurchase[]
   customerStoreQrs               CustomerStoreQr[]
+  customerFollowers              CustomerStoreFollow[]
+  customerLaunches               CustomerStoreLaunch[]
   shopifyBillingAgreements       ShopifyBillingAgreement[]
   commerceTaxSettings            StoreTaxSettings?
   shoppingOrders                 ShoppingOrder[]
@@ -809,6 +848,9 @@ model Organization {
   webhookDeliveries              WebhookDelivery[]
   productCategories              ProductCategory[]
   products                       Product[]
+  storefrontHomepageDraft        StorefrontHomepageDraft?
+  storefrontContent              StorefrontContent?
+  storefrontHomepageAssets       StorefrontHomepageAsset[]
   integrations                   Integration[]
   integrationCredentials         IntegrationCredential[]
   integrationEvents              IntegrationEvent[]
@@ -826,6 +868,48 @@ model Organization {
 
   @@index([status])
   @@map("organizations")
+}
+
+model StorefrontContent {
+  storeId   String       @id @map("store_id") @db.Uuid
+  content   Json
+  version   Int          @default(1)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  store     Organization @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@map("storefront_content")
+}
+
+model StorefrontHomepageDraft {
+  storeId            String       @id @map("store_id") @db.Uuid
+  heroSettings       Json?        @map("hero_settings")
+  heroEyebrow        String       @default("") @map("hero_eyebrow") @db.VarChar(60)
+  heroTitle          String       @map("hero_title") @db.VarChar(100)
+  heroDescription    String       @default("") @map("hero_description") @db.VarChar(240)
+  heroImageUrl       String?      @map("hero_image_url") @db.Text
+  bannerTitle        String       @default("") @map("banner_title") @db.VarChar(100)
+  bannerDescription  String       @default("") @map("banner_description") @db.VarChar(240)
+  bannerImageUrl     String?      @map("banner_image_url") @db.Text
+  bannerImageStorageKey String?   @map("banner_image_storage_key") @db.Text
+  featuredProductIds String[]     @default([]) @map("featured_product_ids") @db.Uuid
+  version            Int          @default(1)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  store              Organization @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@map("storefront_homepage_drafts")
+}
+
+model StorefrontHomepageAsset {
+  id          String       @id @db.Uuid
+  storeId     String       @map("organization_id") @db.Uuid
+  storageKey  String       @unique @map("storage_key") @db.Text
+  contentType String       @map("content_type") @db.VarChar(32)
+  sizeBytes   Int          @map("size_bytes")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  store       Organization @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@index([storeId])
+  @@map("storefront_homepage_assets")
 }
 
 model ImpersonationSession {

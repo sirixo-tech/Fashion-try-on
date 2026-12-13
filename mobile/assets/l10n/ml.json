@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "ഈ നിശ്ചയിച്ച വസ്ത്രക്കൂട്ട് മാറിയിരിക്കുന്നു. വീണ്ടും തുറന്ന് ശ്രമിക്കൂ.",
   "Choose a valid calendar date.": "സാധുവായ തീയതി തിരഞ്ഞെടുക്കൂ.",
   "Choose a date range of up to 31 days.": "പരമാവധി 31 ദിവസത്തെ കാലയളവ് തിരഞ്ഞെടുക്കൂ.",
-  "Welcome back": "വീണ്ടും സ്വാഗതം"
+  "Welcome back": "വീണ്ടും സ്വാഗതം",
+  "Terms & Conditions": "നിബന്ധനകളും വ്യവസ്ഥകളും",
+  "By continuing, you agree to our {p0} and {p1}.": "തുടരുന്നതിലൂടെ, ഞങ്ങളുടെ {p0}, {p1} എന്നിവ നിങ്ങൾ അംഗീകരിക്കുന്നു.",
+  "SelfX Samples": "SelfX സാമ്പിളുകൾ",
+  "Product details": "ഉൽപ്പന്ന വിശദാംശങ്ങൾ",
+  "Image unavailable": "ചിത്രം ലഭ്യമല്ല",
+  "Try-On unavailable": "ട്രൈ-ഓൺ ലഭ്യമല്ല",
+  "This product or Store is no longer available.": "ഈ ഉൽപ്പന്നമോ സ്റ്റോറോ ഇനി ലഭ്യമല്ല.",
+  "Refresh the catalog and try again.": "കാറ്റലോഗ് പുതുക്കി വീണ്ടും ശ്രമിക്കുക.",
+  "This product is currently unavailable for Try-On.": "ഈ ഉൽപ്പന്നം നിലവിൽ ട്രൈ-ഓണിന് ലഭ്യമല്ല.",
+  "Follow": "പിന്തുടരുക",
+  "Following": "പിന്തുടരുന്നു",
+  "New Store update": "സ്റ്റോറിൽ നിന്നുള്ള പുതിയ അപ്‌ഡേറ്റ്",
+  "Your Try-On and Store updates will appear here.": "നിങ്ങളുടെ ട്രൈ-ഓൺ ഫലങ്ങളും സ്റ്റോർ അപ്‌ഡേറ്റുകളും ഇവിടെ കാണാം.",
+  "Try-On results and launches from Stores I follow": "ട്രൈ-ഓൺ ഫലങ്ങളും ഞാൻ പിന്തുടരുന്ന സ്റ്റോറുകളുടെ പുതിയ ലോഞ്ചുകളും"
 }

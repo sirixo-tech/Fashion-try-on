@@ -145,7 +145,7 @@ describe.skipIf(!url)(
         recordCustomerLookNotification(
           tx,
           customerId,
-          notification.runId,
+          notification.runId!,
           notification.expiresAt,
         ),
       );

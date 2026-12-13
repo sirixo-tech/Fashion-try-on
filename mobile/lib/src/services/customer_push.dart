@@ -13,8 +13,8 @@ abstract interface class CustomerPush {
   Future<bool> enable({
     required bool requestPermission,
     required Future<void> Function(String) onToken,
-    required void Function() onNotification,
-    required void Function() onOpened,
+    required void Function(Map<String, dynamic>) onNotification,
+    required void Function(Map<String, dynamic>) onOpened,
   });
   Future<void> disable();
 }
@@ -28,8 +28,8 @@ class NativeCustomerPush extends CustomerFirebaseConfiguration
   Future<bool> enable({
     required bool requestPermission,
     required Future<void> Function(String) onToken,
-    required void Function() onNotification,
-    required void Function() onOpened,
+    required void Function(Map<String, dynamic>) onNotification,
+    required void Function(Map<String, dynamic>) onOpened,
   }) async {
     if (!await configured()) return false;
     await initializeDefaultApp();
@@ -79,9 +79,14 @@ class NativeCustomerPush extends CustomerFirebaseConfiguration
     unawaited(registration.catchError((Object _) {}));
     await messaging.register();
     await registration;
-    foreground = FirebaseMessaging.onMessage.listen((_) => onNotification());
-    opened = FirebaseMessaging.onMessageOpenedApp.listen((_) => onOpened());
-    if (await messaging.getInitialMessage() != null) onOpened();
+    foreground = FirebaseMessaging.onMessage.listen(
+      (message) => onNotification(message.data),
+    );
+    opened = FirebaseMessaging.onMessageOpenedApp.listen(
+      (message) => onOpened(message.data),
+    );
+    final initial = await messaging.getInitialMessage();
+    if (initial != null) onOpened(initial.data);
     return true;
   }
 
@@ -106,12 +111,13 @@ class CustomerPushRegistration {
   final CustomerController auth;
   final CustomerPush push;
   final void Function()? onNotification;
-  final void Function()? onOpened;
+  final void Function(Map<String, dynamic>)? onMessage, onOpened;
   bool disposed = false;
   CustomerPushRegistration(
     this.auth,
     this.push, {
     this.onNotification,
+    this.onMessage,
     this.onOpened,
   });
   Future<void> enable({
@@ -140,19 +146,20 @@ class CustomerPushRegistration {
     try {
       final allowed = await push.enable(
         requestPermission: requestPermission,
-        onNotification: () {
+        onNotification: (data) {
           if (!disposed &&
               auth.stage == CustomerStage.ready &&
               auth.profile?.id == owner) {
             this.onNotification?.call();
+            onMessage?.call(data);
             onNotification();
           }
         },
-        onOpened: () {
+        onOpened: (data) {
           if (!disposed &&
               auth.stage == CustomerStage.ready &&
               auth.profile?.id == owner) {
-            onOpened?.call();
+            onOpened?.call(data);
           }
         },
         onToken: (token) async {
@@ -167,6 +174,7 @@ class CustomerPushRegistration {
             body: {
               'installationId': installationId,
               'token': token,
+              'supportsStoreLaunches': true,
               'platform': defaultTargetPlatform == TargetPlatform.iOS
                   ? 'IOS'
                   : 'ANDROID',

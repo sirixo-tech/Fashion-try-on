@@ -14,10 +14,7 @@ import '../services/customer_app_info.dart';
 
 const customerDeviceChannel = MethodChannel('com.selfx.customer/services');
 
-Future<void> openCustomerPolicy(
-  BuildContext context,
-  String kind,
-) async {
+Future<void> openCustomerPolicy(BuildContext context, String kind) async {
   final address = kind == 'terms'
       ? CustomerPublicLinks.terms
       : CustomerPublicLinks.privacy;
@@ -193,15 +190,88 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
   );
 }
 
+Future<void> openCustomerNotification(
+  BuildContext context,
+  CustomerExperience experience,
+  String id, {
+  Future<void> Function(Json target)? onLaunch,
+}) async {
+  if (!RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  ).hasMatch(id)) {
+    throw const CustomerApiException(
+      'CUSTOMER_NOTIFICATION_NOT_FOUND',
+      'This notification is no longer available.',
+    );
+  }
+  final auth = experience.auth, owner = experience.auth.profile?.id;
+  final event = await auth.authorized('/notifications/$id');
+  if (!context.mounted ||
+      auth.profile?.id != owner ||
+      auth.stage != CustomerStage.ready) {
+    return;
+  }
+  await auth.authorized('/notifications/$id/read', method: 'POST');
+  if (!context.mounted ||
+      auth.profile?.id != owner ||
+      auth.stage != CustomerStage.ready) {
+    return;
+  }
+  if (event['kind'] == 'STORE_LAUNCH') {
+    if (event['target'] is! Json || onLaunch == null) {
+      throw const CustomerApiException(
+        'CUSTOMER_NOTIFICATION_NOT_FOUND',
+        'This notification is no longer available.',
+      );
+    }
+    await onLaunch(event['target'] as Json);
+    return;
+  }
+  final run = await auth.authorized('/try-on/runs/${event['runId']}');
+  if (run['result'] is! Json) {
+    throw const CustomerApiException(
+      'LOOK_UNAVAILABLE',
+      'This look has expired or was deleted.',
+    );
+  }
+  if (!context.mounted ||
+      auth.profile?.id != owner ||
+      auth.stage != CustomerStage.ready) {
+    return;
+  }
+  final look = CustomerLook.fromJson({
+    'id': event['id'],
+    'runId': run['id'],
+    'name': 'Your look',
+    'nameIsDefault': true,
+    'payer': run['payer'],
+    'expiresAt': run['expiresAt'],
+    'result': run['result'],
+  });
+  await Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => CustomerNotificationResult(
+        auth: auth,
+        experience: experience,
+        look: look,
+      ),
+    ),
+  );
+}
+
 class CustomerNotificationsScreen extends StatefulWidget {
   final CustomerController auth;
   final CustomerExperience experience;
   final CustomerPushRegistration registration;
+  final Future<void> Function(Json target)? onOpenLaunch;
   const CustomerNotificationsScreen({
     super.key,
     required this.auth,
     required this.experience,
     required this.registration,
+    this.onOpenLaunch,
   });
   @override
   State<CustomerNotificationsScreen> createState() =>
@@ -232,7 +302,7 @@ class _CustomerNotificationsScreenState
           config['pushAvailable'] == true &&
           await widget.registration.push.configured();
       final data = await widget.auth.authorized(
-        '/notifications?pageSize=25${more && cursor != null ? '&cursor=$cursor' : ''}',
+        '/notifications?includeStoreLaunches=true&pageSize=25${more && cursor != null ? '&cursor=$cursor' : ''}',
       );
       if (mounted) {
         setState(() {
@@ -309,7 +379,7 @@ class _CustomerNotificationsScreenState
                     contentPadding: EdgeInsets.zero,
                     title: const CustomerText('Phone alerts'),
                     subtitle: const CustomerText(
-                      'Let me know when a Try-On is ready',
+                      'Try-On results and launches from Stores I follow',
                     ),
                     value: widget.auth.profile?.notifications ?? false,
                     onChanged:
@@ -338,7 +408,7 @@ class _CustomerNotificationsScreenState
           ],
           if (!loading && events.isEmpty && error == null)
             const CustomerText(
-              'Your look-ready notifications will appear here. Open Saved to see your collection.',
+              'Your Try-On and Store updates will appear here.',
             ),
           for (final event in events)
             ListTile(
@@ -349,8 +419,12 @@ class _CustomerNotificationsScreenState
                     : Icons.check_circle_outline,
                 color: CustomerColors.orange,
               ),
-              title: CustomerText(event['title'] as String),
-              subtitle: CustomerText(event['body'] as String),
+              title: event['kind'] == 'STORE_LAUNCH'
+                  ? Text(event['title'] as String)
+                  : CustomerText(event['title'] as String),
+              subtitle: event['kind'] == 'STORE_LAUNCH'
+                  ? Text(event['body'] as String)
+                  : CustomerText(event['body'] as String),
               trailing: const Icon(Icons.chevron_right),
               onTap: busy
                   ? null
@@ -360,40 +434,12 @@ class _CustomerNotificationsScreenState
                         error = null;
                       });
                       try {
-                        await widget.auth.authorized(
-                          '/notifications/${event['id']}/read',
-                          method: 'POST',
+                        await openCustomerNotification(
+                          context,
+                          widget.experience,
+                          event['id'] as String,
+                          onLaunch: widget.onOpenLaunch,
                         );
-                        final run = await widget.auth.authorized(
-                          '/try-on/runs/${event['runId']}',
-                        );
-                        if (run['result'] is! Map<String, dynamic>) {
-                          throw const CustomerApiException(
-                            'LOOK_UNAVAILABLE',
-                            'This look has expired or was deleted.',
-                          );
-                        }
-                        final look = CustomerLook.fromJson({
-                          'id': event['id'],
-                          'runId': run['id'],
-                          'name': 'Your look',
-                          'nameIsDefault': true,
-                          'payer': run['payer'],
-                          'expiresAt': run['expiresAt'],
-                          'result': run['result'],
-                        });
-                        if (context.mounted) {
-                          await Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => CustomerNotificationResult(
-                                auth: widget.auth,
-                                experience: widget.experience,
-                                look: look,
-                              ),
-                            ),
-                          );
-                        }
                         await load();
                       } catch (e) {
                         if (mounted) {

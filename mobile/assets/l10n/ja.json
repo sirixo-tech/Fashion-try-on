@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "この予定したコーデは変更されました。開き直して再試行してください。",
   "Choose a valid calendar date.": "有効な日付を選んでください。",
   "Choose a date range of up to 31 days.": "31日以内の期間を選んでください。",
-  "Welcome back": "おかえりなさい"
+  "Welcome back": "おかえりなさい",
+  "Terms & Conditions": "利用規約",
+  "By continuing, you agree to our {p0} and {p1}.": "続行すると、当社の{p0}および{p1}に同意したものとみなされます。",
+  "SelfX Samples": "SelfXサンプル",
+  "Product details": "商品詳細",
+  "Image unavailable": "画像を表示できません",
+  "Try-On unavailable": "試着できません",
+  "This product or Store is no longer available.": "この商品またはストアは利用できなくなりました。",
+  "Refresh the catalog and try again.": "カタログを更新して、もう一度お試しください。",
+  "This product is currently unavailable for Try-On.": "この商品は現在試着できません。",
+  "Follow": "フォロー",
+  "Following": "フォロー中",
+  "New Store update": "ストアの新着情報",
+  "Your Try-On and Store updates will appear here.": "試着結果とストアの最新情報がここに表示されます。",
+  "Try-On results and launches from Stores I follow": "試着結果とフォロー中のストアの新商品情報"
 }

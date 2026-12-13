@@ -159,6 +159,14 @@ class FakeCustomerApi implements CustomerApi {
         'pendingRunId': null,
       };
     }
+    if (path.startsWith('/discovery/products?')) {
+      return {
+        'source': 'DEMO',
+        'data': <Map<String, dynamic>>[],
+        'nextCursor': null,
+      };
+    }
+    if (path == '/discovery/following') return {'storeIds': <String>[]};
     if (path.startsWith('/looks')) {
       return {
         'data': <Map<String, dynamic>>[],

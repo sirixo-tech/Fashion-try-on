@@ -1765,6 +1765,9 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
     await tx.customerSavedGarment.deleteMany({
       where: { customerId: customer.id },
     });
+    await tx.customerStoreFollow.deleteMany({
+      where: { customerId: customer.id },
+    });
     await tx.contentReport.deleteMany({
       where: { customerId: customer.id },
     });

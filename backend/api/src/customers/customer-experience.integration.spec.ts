@@ -31,6 +31,8 @@ import { StorePurgeService } from "../stores/store-purge.service.js";
 import type { Prisma } from "@prisma/client";
 import { CustomerMetricsService } from "./customer-metrics.service.js";
 import { CustomerProfilePhotoService } from "./customer-profile-photo.service.js";
+import { CustomerCatalogActionsService } from "./customer-catalog-actions.service.js";
+import { CustomerDiscoveryService } from "./customer-discovery.service.js";
 import { AVATAR_PHOTO_VERSION } from "./customer-profile-photo.service.js";
 import { ContentReportsService } from "../content-reports/content-reports.service.js";
 import { ContentReportsQuery } from "../content-reports/content-reports.dto.js";
@@ -268,6 +270,13 @@ describe.skipIf(!url)(
         storage as unknown as ObjectStorageService,
         entitlements,
         catalog as unknown as CatalogService,
+        new CustomerCatalogActionsService(
+          db as PrismaService,
+          new CustomerDiscoveryService(
+            db as PrismaService,
+            storage as unknown as ObjectStorageService,
+          ),
+        ),
       );
       vi.spyOn(service, "available").mockResolvedValue(true);
     });
@@ -742,9 +751,7 @@ describe.skipIf(!url)(
       await expect(
         service.joinStore(customer.id, qr.payload),
       ).rejects.toThrow();
-      await expect(
-        service.storeProducts(customer.id, visit.id),
-      ).rejects.toThrow();
+      await expect(service.storeProducts(customer.id, visit.id)).rejects.toThrow();
     });
     it("limits each Store visit to three hours", async () => {
       const before = Date.now();
@@ -764,7 +771,9 @@ describe.skipIf(!url)(
         where: { id: visit.id },
         data: { expiresAt: new Date(Date.now() - 1) },
       });
-      await expect(service.storeProducts(customer.id, visit.id)).rejects.toThrow();
+      await expect(
+        service.storeProducts(customer.id, visit.id),
+      ).rejects.toThrow();
       await expect(
         service.createRun(customer, { ...input, productId: product.id }),
       ).rejects.toThrow();
@@ -840,6 +849,24 @@ describe.skipIf(!url)(
         data: { endedAt: new Date() },
       });
       const product = await storeProduct(store.id);
+      const actions = new CustomerCatalogActionsService(
+        db as PrismaService,
+        new CustomerDiscoveryService(
+          db as PrismaService,
+          storage as unknown as ObjectStorageService,
+        ),
+      );
+      await actions.follow(customer.id, store.id);
+      const saved = await service.saveGarment(customer.id, {
+        source: "STORE",
+        id: product.id,
+      });
+      expect(saved.item.product?.id).toBe(product.id);
+      expect(
+        await db.customerStoreVisit.count({
+          where: { customerId: customer.id, endedAt: null },
+        }),
+      ).toBe(0);
       const input = await inputs();
       const beforeStoreCredits = (await entitlements.getCreditBalance(store.id))
         .availableCredits;
@@ -859,6 +886,20 @@ describe.skipIf(!url)(
       expect(storedRun.productStoreNameSnapshot).toBe("Synthetic Store");
       expect((await service.summary(customer)).trial).toMatchObject({
         reserved: 1,
+        used: 0,
+        remaining: 2,
+      });
+      expect(
+        (await entitlements.getCreditBalance(store.id)).availableCredits,
+      ).toBe(beforeStoreCredits);
+      await vi.waitFor(() => expect(observers[0]).toBeDefined());
+      await observers[0]!.onStatus({
+        status: "FAILED",
+        errorMessage: "Synthetic failure",
+      });
+      await observers[0]!.onStatus({ status: "FAILED" });
+      expect((await service.summary(customer)).trial).toMatchObject({
+        reserved: 0,
         used: 0,
         remaining: 3,
       });

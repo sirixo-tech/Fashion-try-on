@@ -6,7 +6,8 @@ import 'customer_service_screens.dart';
 import 'customer_about_screen.dart';
 import 'customer_profile_screen.dart';
 import 'customer_avatar_screen.dart';
-import 'customer_demo_catalog.dart';
+import 'customer_discovery_catalog.dart';
+import 'customer_discovery_product.dart';
 import 'customer_quick_tryon.dart';
 import 'customer_language_menu.dart';
 import '../services/customer_profile_photo.dart';
@@ -52,9 +53,11 @@ class _CustomerShellState extends State<CustomerShell>
     pushRegistration = CustomerPushRegistration(
       auth,
       NativeCustomerPush(),
-      onNotification: showLookNotice,
-      onOpened: () {
-        if (mounted) unawaited(notifications());
+      onMessage: showUpdateNotice,
+      onOpened: (data) {
+        if (mounted && data['notificationId'] is String) {
+          unawaited(openNotification(data['notificationId'] as String));
+        }
       },
     );
     unawaited(restorePhoneAlerts());
@@ -62,6 +65,7 @@ class _CustomerShellState extends State<CustomerShell>
     unawaited(experience.refresh());
     unawaited(experience.loadDemoCatalog());
     unawaited(experience.loadSavedGarments().catchError((Object _) {}));
+    unawaited(experience.loadFollowing());
     unawaited(preloadRecentLooks());
     unawaited(picker.discardLost());
     WidgetsBinding.instance.addObserver(this);
@@ -84,6 +88,8 @@ class _CustomerShellState extends State<CustomerShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       experience.resume();
+      unawaited(experience.loadFollowing());
+      unawaited(experience.loadSavedGarments().catchError((Object _) {}));
       if (tab == 3) unawaited(profilePhoto.load());
     } else {
       experience.pause();
@@ -124,6 +130,7 @@ class _CustomerShellState extends State<CustomerShell>
         auth: auth,
         experience: experience,
         registration: pushRegistration,
+        onOpenLaunch: openLaunchTarget,
       ),
     ),
   );
@@ -139,14 +146,75 @@ class _CustomerShellState extends State<CustomerShell>
     }
   }
 
-  void showLookNotice() {
+  Future<void> openNotification(String id) async {
+    try {
+      await openCustomerNotification(
+        context,
+        experience,
+        id,
+        onLaunch: openLaunchTarget,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: CustomerText(CustomerExperience.message(error))),
+        );
+      }
+    }
+  }
+
+  Future<void> openLaunchTarget(Json target) async {
+    if (!mounted) return;
+    if (target['type'] == 'PRODUCT') {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CustomerDiscoveryProductScreen(
+            experience: experience,
+            productId: target['productId'] as String,
+            onTryOn: discoveryProduct,
+            onStore: (store) => unawaited(
+              openLaunchTarget({
+                'type': 'STORE',
+                'storeId': store['id'],
+                'storeName': store['name'],
+              }),
+            ),
+          ),
+        ),
+      );
+    } else if (target['type'] == 'STORE') {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CustomerDiscoveryStoreScreen(
+            experience: experience,
+            storeId: target['storeId'] as String,
+            name: target['storeName'] as String? ?? 'SelfX',
+            onTryOn: discoveryProduct,
+            onTryDemo: discoveryDemo,
+            onUploadPerson: (product, model) =>
+                discoveryDemo(product, model, uploadPerson: true),
+          ),
+        ),
+      );
+    }
+  }
+
+  void showUpdateNotice(Json data) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const CustomerText('Your look is ready.'),
+        content: CustomerText(
+          data['kind'] == 'STORE_LAUNCH'
+              ? 'New Store update'
+              : 'Your look is ready.',
+        ),
         action: SnackBarAction(
           label: tr(context, 'View'),
-          onPressed: notifications,
+          onPressed: () => data['notificationId'] is String
+              ? openNotification(data['notificationId'] as String)
+              : notifications(),
         ),
       ),
     );
@@ -355,9 +423,7 @@ class _CustomerShellState extends State<CustomerShell>
     final navigatedToStudio = canPrepareImmediately;
     var ready = false;
     try {
-      if (product != null &&
-          storeSponsored == false &&
-          experience.storeMode) {
+      if (product != null && storeSponsored == false && experience.storeMode) {
         await experience.leaveStore();
         if (!mounted) return;
       }
@@ -422,6 +488,49 @@ class _CustomerShellState extends State<CustomerShell>
         });
       }
     });
+  }
+
+  Future<void> discoveryProduct(Json selected) => run(() async {
+    final current = await auth.authorized(
+      '/discovery/products/${Uri.encodeComponent(selected['id'] as String)}',
+    );
+    if (!mounted) return;
+    if (current['tryOnAvailable'] != true) {
+      await customerInfo(
+        context,
+        'Try-On unavailable',
+        'This product is currently unavailable for Try-On.',
+      );
+      return;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    // Discovery always uses personal credits, independently of QR visits.
+    await prepareDiscoveryStudio(current);
+  });
+
+  Future<void> prepareDiscoveryStudio(Json product) async {
+    final ready = await prepareCustomerStudio(
+      context,
+      experience,
+      product: product,
+      demoModelId: experience.demoModelId,
+      storeSponsored: false,
+    );
+    if (ready && mounted) setState(() => tab = 1);
+  }
+
+  Future<void> discoveryDemo(
+    Json product,
+    String? modelId, {
+    bool uploadPerson = false,
+  }) async {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    await studio(
+      demoProduct: product,
+      demoModelId: modelId,
+      storeSponsored: false,
+      uploadPerson: uploadPerson,
+    );
   }
 
   Future<void> erasePhotos() => run(() async {
@@ -521,16 +630,9 @@ class _CustomerShellState extends State<CustomerShell>
                     onTryOnWardrobe: (item) => studio(wardrobeItem: item),
                     onHome: () => setState(() => tab = 0),
                     onPlans: plans,
-                    onTryOnGarment: (item, store) => studio(
-                      product: store ? item : null,
-                      demoProduct: store ? null : item,
-                      storeSponsored:
-                          store &&
-                          item['storeId'] is String &&
-                          experience.hasActiveStoreVisitFor(
-                            item['storeId'] as String,
-                          ),
-                    ),
+                    onTryOnGarment: (item, store) => store
+                        ? discoveryProduct(item)
+                        : discoveryDemo(item, null),
                   ),
                   auth.profileLoading
                       ? const CustomerContentSkeleton(
@@ -669,36 +771,29 @@ class _CustomerShellState extends State<CustomerShell>
         onMore: () => run(() => experience.loadProducts(more: true)),
       );
     }
-    return RefreshIndicator(
-      onRefresh: experience.refresh,
-      child: ListView(
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
-        children: [
-          if (experience.error != null) ...[
-            CustomerNotice(experience.error!, error: true),
-            TextButton(
-              onPressed: experience.refresh,
-              child: const CustomerText('Refresh Home'),
-            ),
-          ],
-          if (experience.generating || experience.hasUncertainRequest) ...[
-            CustomerNotice(
-              experience.generating
-                  ? 'Your look is being created. Open your fitting room to see its progress.'
-                  : 'Check your last request before starting a new Try-On.',
-            ),
-            const SizedBox(height: 16),
-          ],
-          CustomerDemoCatalog(
-            experience: experience,
-            onTryOn: (product, modelId) =>
-                studio(demoProduct: product, demoModelId: modelId),
-            onUploadPerson: (product, _) =>
-                studio(demoProduct: product, uploadPerson: true),
+    return CustomerDiscoveryCatalog(
+      experience: experience,
+      onTryOn: discoveryProduct,
+      onTryDemo: discoveryDemo,
+      onUploadPerson: (product, modelId) =>
+          discoveryDemo(product, modelId, uploadPerson: true),
+      notices: [
+        if (experience.error != null) ...[
+          CustomerNotice(experience.error!, error: true),
+          TextButton(
+            onPressed: experience.refresh,
+            child: const CustomerText('Refresh Home'),
           ),
         ],
-      ),
+        if (experience.generating || experience.hasUncertainRequest) ...[
+          CustomerNotice(
+            experience.generating
+                ? 'Your look is being created. Open your fitting room to see its progress.'
+                : 'Check your last request before starting a new Try-On.',
+          ),
+          const SizedBox(height: 16),
+        ],
+      ],
     );
   }
 

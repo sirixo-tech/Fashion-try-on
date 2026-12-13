@@ -7,7 +7,6 @@ import 'customer_theme.dart';
 import 'customer_entry_theme.dart';
 import 'customer_policy_notice.dart';
 import '../l10n/customer_language_screen.dart';
-import '../services/customer_public_links.dart';
 
 enum CustomerAuthView { signIn, signUp, verify, forgot, reset }
 
@@ -25,7 +24,6 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
       password = TextEditingController(),
       name = TextEditingController(),
       code = TextEditingController();
-  final policySection = GlobalKey();
   Timer? resendTimer;
   int resendWait = 0;
   void startResendWait([int seconds = 60]) {
@@ -44,8 +42,8 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
   }
 
   CustomerAuthView view = CustomerAuthView.signIn;
-  bool obscure = true, busy = false, acceptedPolicy = false;
-  String? error, notice, signupProof, policyError;
+  bool obscure = true, busy = false;
+  String? error, notice, signupProof;
   String? accountErrorCode;
   CustomerController get auth => widget.controller;
   bool get signup => view == CustomerAuthView.signUp;
@@ -57,8 +55,6 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
     resendWait = 0;
     setState(() {
       view = next;
-      acceptedPolicy = false;
-      policyError = null;
       error = null;
       accountErrorCode = null;
       notice = null;
@@ -118,7 +114,6 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
   }
 
   Future<void> submit() async {
-    if (signup && !ensurePolicy()) return;
     if (!(form.currentState?.validate() ?? false)) return;
     await run(() async {
       if (view == CustomerAuthView.signIn) {
@@ -189,7 +184,6 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
   }
 
   Future<void> oauth(String provider) async {
-    if (signup && !ensurePolicy()) return;
     await run(() async {
       if (provider == 'GOOGLE' && !auth.capabilities.google) {
         await auth.refreshCapabilities();
@@ -203,65 +197,6 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
       await auth.oauth(provider, signup: true);
     });
   }
-
-  bool ensurePolicy() {
-    if (acceptedPolicy) {
-      if (policyError != null) setState(() => policyError = null);
-      return true;
-    }
-    setState(() {
-      policyError = tr(
-        context,
-        'Please read and accept the Terms and Privacy Policy.',
-      );
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = policySection.currentContext;
-      if (mounted && target != null) {
-        Scrollable.ensureVisible(
-          target,
-          alignment: .72,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-    return false;
-  }
-
-  Widget _inlineAuthError(String message) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFECE8),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.error_outline_rounded,
-            size: 19,
-            color: Color(0xFF9A3025),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: CustomerText(
-            message,
-            style: const TextStyle(
-              color: Color(0xFF9A3025),
-              fontSize: 15,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 
   String? validateEmail(String? value) =>
       value == null ||
@@ -322,7 +257,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
+        padding: EdgeInsets.symmetric(vertical: signup ? 16 : 24),
         child: Row(
           children: [
             const Expanded(child: Divider()),
@@ -448,7 +383,12 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: SingleChildScrollView(
                   controller: scroll,
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    signup ? 16 : 24,
+                    24,
+                    signup ? 16 : 24,
+                  ),
                   child: AutofillGroup(
                     child: Form(
                       key: form,
@@ -456,31 +396,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _header(),
-                          SizedBox(height: signIn ? 48 : 32),
-                          if (signup) ...[
-                            const Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: CustomerColors.tint,
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(24),
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.all(16),
-                                  child: ExcludeSemantics(
-                                    child: Icon(
-                                      Icons.shopping_bag_outlined,
-                                      size: 56,
-                                      color: CustomerColors.orange,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
+                          SizedBox(height: signIn ? 48 : 24),
                           CustomerText(
                             title,
                             textAlign: signIn
@@ -490,7 +406,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: signup ? 8 : 12),
                           CustomerText(
                             subtitle,
                             textAlign: signIn
@@ -501,7 +417,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                               height: 1.4,
                             ),
                           ),
-                          const SizedBox(height: 32),
+                          SizedBox(height: signup ? 24 : 32),
                           if (error != null) ...[
                             CustomerNotice(error!, error: true),
                             _accountActions(),
@@ -644,31 +560,13 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                                 child: const CustomerText('Forgot password?'),
                               ),
                             ),
-                          if (signup) ...[
-                            const SizedBox(height: 24),
-                            Column(
-                              key: policySection,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (policyError != null) ...[
-                                  _inlineAuthError(policyError!),
-                                  const SizedBox(height: 12),
-                                ],
-                                CustomerPolicyNotice(
-                                  accepted: acceptedPolicy,
-                                  onChanged: busy
-                                      ? null
-                                      : (value) => setState(() {
-                                          acceptedPolicy = value ?? false;
-                                          if (acceptedPolicy) {
-                                            policyError = null;
-                                          }
-                                        }),
-                                ),
-                              ],
-                            ),
-                          ],
-                          SizedBox(height: signIn ? 12 : 24),
+                          SizedBox(
+                            height: signup
+                                ? 16
+                                : signIn
+                                ? 12
+                                : 24,
+                          ),
                           FilledButton(
                             onPressed: busy || !auth.capabilities.enabled
                                 ? null
@@ -686,40 +584,9 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                           ),
                           if (credentialForm && auth.identity.googleAvailable)
                             _socialLogin(),
-                          if (signIn) ...[
-                            const SizedBox(height: 16),
-                            const CustomerText(
-                              'By continuing, you agree to our',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: CustomerColors.muted,
-                              ),
-                            ),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              children: [
-                                TextButton(
-                                  onPressed: () => customerInfo(
-                                    context,
-                                    'Terms',
-                                    'Your SelfX account is personal. Use only images you own or have permission to use.',
-                                    address: CustomerPublicLinks.terms,
-                                  ),
-                                  child: const CustomerText('Terms'),
-                                ),
-                                TextButton(
-                                  onPressed: () => customerInfo(
-                                    context,
-                                    'Privacy',
-                                    'You control your photos and account. Read the SelfX Privacy Policy for retention and deletion details.',
-                                    address: CustomerPublicLinks.privacy,
-                                  ),
-                                  child: const CustomerText('Privacy Policy'),
-                                ),
-                              ],
-                            ),
+                          if (credentialForm) ...[
+                            const SizedBox(height: 12),
+                            CustomerInlinePolicyNotice(enabled: !busy),
                           ],
                           if (view == CustomerAuthView.verify ||
                               view == CustomerAuthView.reset)
@@ -732,7 +599,7 @@ class _CustomerAuthScreenState extends State<CustomerAuthScreen> {
                               ),
                             ),
                           if (credentialForm) ...[
-                            const SizedBox(height: 24),
+                            SizedBox(height: signup ? 12 : 24),
                             Wrap(
                               alignment: WrapAlignment.center,
                               crossAxisAlignment: WrapCrossAlignment.center,

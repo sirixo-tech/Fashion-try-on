@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "Этот запланированный образ изменён. Откройте его заново и повторите попытку.",
   "Choose a valid calendar date.": "Выберите корректную дату.",
   "Choose a date range of up to 31 days.": "Выберите период не более 31 дня.",
-  "Welcome back": "С возвращением"
+  "Welcome back": "С возвращением",
+  "Terms & Conditions": "Условия использования",
+  "By continuing, you agree to our {p0} and {p1}.": "Продолжая, вы соглашаетесь с нашими {p0} и {p1}.",
+  "SelfX Samples": "Образцы SelfX",
+  "Product details": "Описание товара",
+  "Image unavailable": "Изображение недоступно",
+  "Try-On unavailable": "Примерка недоступна",
+  "This product or Store is no longer available.": "Этот товар или магазин больше недоступен.",
+  "Refresh the catalog and try again.": "Обновите каталог и попробуйте снова.",
+  "This product is currently unavailable for Try-On.": "Этот товар сейчас недоступен для примерки.",
+  "Follow": "Подписаться",
+  "Following": "Вы подписаны",
+  "New Store update": "Новость магазина",
+  "Your Try-On and Store updates will appear here.": "Здесь появятся результаты примерок и новости магазинов.",
+  "Try-On results and launches from Stores I follow": "Результаты примерок и новинки магазинов, на которые я подписан"
 }

@@ -52,6 +52,7 @@ describe("Mobile photo processing under saved policy acceptance", () => {
       {} as ObjectStorageService,
       {} as EntitlementsService,
       {} as CatalogService,
+      {} as never,
     );
     vi.spyOn(service, "available").mockResolvedValue(true);
   });

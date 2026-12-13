@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "Este conjunto programado ha cambiado. Ábrelo de nuevo e inténtalo otra vez.",
   "Choose a valid calendar date.": "Elige una fecha válida.",
   "Choose a date range of up to 31 days.": "Elige un intervalo de hasta 31 días.",
-  "Welcome back": "Te damos la bienvenida de nuevo"
+  "Welcome back": "Te damos la bienvenida de nuevo",
+  "Terms & Conditions": "Términos y condiciones",
+  "By continuing, you agree to our {p0} and {p1}.": "Al continuar, aceptas nuestros {p0} y nuestra {p1}.",
+  "SelfX Samples": "Muestras de SelfX",
+  "Product details": "Detalles del producto",
+  "Image unavailable": "Imagen no disponible",
+  "Try-On unavailable": "Prueba no disponible",
+  "This product or Store is no longer available.": "Este producto o tienda ya no está disponible.",
+  "Refresh the catalog and try again.": "Actualiza el catálogo e inténtalo de nuevo.",
+  "This product is currently unavailable for Try-On.": "Este producto no está disponible para probarlo en este momento.",
+  "Follow": "Seguir",
+  "Following": "Siguiendo",
+  "New Store update": "Nueva actualización de tienda",
+  "Your Try-On and Store updates will appear here.": "Aquí aparecerán tus novedades de pruebas y tiendas.",
+  "Try-On results and launches from Stores I follow": "Resultados de pruebas y lanzamientos de las tiendas que sigo"
 }

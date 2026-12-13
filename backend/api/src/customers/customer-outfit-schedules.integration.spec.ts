@@ -388,6 +388,7 @@ describe.skipIf(!url)(
         {} as ObjectStorageService,
         {} as EntitlementsService,
         {} as CatalogService,
+        {} as never,
       );
       await experience.eraseCustomerPhotos(owner.id);
       expect(

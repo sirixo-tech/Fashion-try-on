@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "یہ مقرر کردہ لباس تبدیل ہو گیا ہے۔ دوبارہ کھول کر کوشش کریں۔",
   "Choose a valid calendar date.": "درست تاریخ منتخب کریں۔",
   "Choose a date range of up to 31 days.": "زیادہ سے زیادہ 31 دن کا دورانیہ منتخب کریں۔",
-  "Welcome back": "واپس خوش آمدید"
+  "Welcome back": "واپس خوش آمدید",
+  "Terms & Conditions": "شرائط و ضوابط",
+  "By continuing, you agree to our {p0} and {p1}.": "جاری رکھ کر، آپ ہماری {p0} اور {p1} سے اتفاق کرتے ہیں۔",
+  "SelfX Samples": "SelfX نمونے",
+  "Product details": "پروڈکٹ کی تفصیلات",
+  "Image unavailable": "تصویر دستیاب نہیں",
+  "Try-On unavailable": "ٹرائی آن دستیاب نہیں",
+  "This product or Store is no longer available.": "یہ پروڈکٹ یا اسٹور اب دستیاب نہیں ہے۔",
+  "Refresh the catalog and try again.": "کیٹلاگ ریفریش کریں اور دوبارہ کوشش کریں۔",
+  "This product is currently unavailable for Try-On.": "یہ پروڈکٹ فی الحال ٹرائی آن کے لیے دستیاب نہیں ہے۔",
+  "Follow": "فالو کریں",
+  "Following": "فالو کر رہے ہیں",
+  "New Store update": "اسٹور کی نئی اپ ڈیٹ",
+  "Your Try-On and Store updates will appear here.": "آپ کے ٹرائی آن کے نتائج اور اسٹور کی اپ ڈیٹس یہاں نظر آئیں گی۔",
+  "Try-On results and launches from Stores I follow": "ٹرائی آن کے نتائج اور میرے فالو کردہ اسٹورز کی نئی لانچز"
 }

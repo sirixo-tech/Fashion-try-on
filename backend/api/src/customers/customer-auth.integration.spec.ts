@@ -610,7 +610,10 @@ describe.skipIf(!url)(
       });
       await expect(
         auth.phoneLogin("synthetic-token", ip, undefined, true),
-      ).rejects.toMatchObject({ status: 403, response: { error: { code: "CUSTOMER_ACCOUNT_UNAVAILABLE" } } });
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { error: { code: "CUSTOMER_ACCOUNT_UNAVAILABLE" } },
+      });
     });
     it("dormant implementation: does not extend phone-link authentication time through refresh, rejects stale/invalid proofs and fails closed without Firebase", async () => {
       auth.config.phoneAuthEnabled = true; // Exercise preserved code only; production stays disabled.
@@ -1080,6 +1083,19 @@ describe.skipIf(!url)(
     it("keeps profiles isolated and requires reauthentication before deleting/anonymizing an account", async () => {
       const first = await register();
       const second = await register("second@selfx.invalid");
+      const followedStore = await db.organization.create({
+        data: {
+          id: createSelfxId(),
+          name: "Followed Store",
+          slug: createSelfxId(),
+          status: "ACTIVE",
+        },
+      });
+      for (const owner of [first.customer, second.customer]) {
+        await db.customerStoreFollow.create({
+          data: { customerId: owner.id, organizationId: followedStore.id },
+        });
+      }
       await auth.updateProfile(bearer(first), {
         displayName: "Changed",
         notifications: true,
@@ -1114,6 +1130,17 @@ describe.skipIf(!url)(
         { confirmation: "DELETE", password },
         ip,
       );
+      expect(
+        await db.customerStoreFollow.count({
+          where: { customerId: first.customer.id },
+        }),
+      ).toBe(0);
+      expect(
+        await db.customerStoreFollow.count({
+          where: { customerId: second.customer.id },
+        }),
+      ).toBe(1);
+      await db.organization.delete({ where: { id: followedStore.id } });
       await expect(auth.me(bearer(first))).rejects.toMatchObject({
         status: 401,
       });

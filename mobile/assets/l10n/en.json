@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "This scheduled outfit changed. Reopen it and try again.",
   "Choose a valid calendar date.": "Choose a valid calendar date.",
   "Choose a date range of up to 31 days.": "Choose a date range of up to 31 days.",
-  "Welcome back": "Welcome back"
+  "Welcome back": "Welcome back",
+  "Terms & Conditions": "Terms & Conditions",
+  "By continuing, you agree to our {p0} and {p1}.": "By continuing, you agree to our {p0} and {p1}.",
+  "SelfX Samples": "SelfX Samples",
+  "Product details": "Product details",
+  "Image unavailable": "Image unavailable",
+  "Try-On unavailable": "Try-On unavailable",
+  "This product or Store is no longer available.": "This product or Store is no longer available.",
+  "Refresh the catalog and try again.": "Refresh the catalog and try again.",
+  "This product is currently unavailable for Try-On.": "This product is currently unavailable for Try-On.",
+  "Follow": "Follow",
+  "Following": "Following",
+  "New Store update": "New Store update",
+  "Your Try-On and Store updates will appear here.": "Your Try-On and Store updates will appear here.",
+  "Try-On results and launches from Stores I follow": "Try-On results and launches from Stores I follow"
 }

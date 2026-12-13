@@ -753,5 +753,19 @@
   "This scheduled outfit changed. Reopen it and try again.": "ఈ నిర్ణయించిన దుస్తుల సమితి మారింది. మళ్లీ తెరిచి ప్రయత్నించండి.",
   "Choose a valid calendar date.": "చెల్లుబాటు అయ్యే తేదీని ఎంచుకోండి.",
   "Choose a date range of up to 31 days.": "గరిష్ఠంగా 31 రోజుల వ్యవధిని ఎంచుకోండి.",
-  "Welcome back": "మళ్లీ స్వాగతం"
+  "Welcome back": "మళ్లీ స్వాగతం",
+  "Terms & Conditions": "నియమాలు మరియు షరతులు",
+  "By continuing, you agree to our {p0} and {p1}.": "కొనసాగించడం ద్వారా, మీరు మా {p0} మరియు {p1}ని అంగీకరిస్తున్నారు.",
+  "SelfX Samples": "SelfX నమూనాలు",
+  "Product details": "ఉత్పత్తి వివరాలు",
+  "Image unavailable": "చిత్రం అందుబాటులో లేదు",
+  "Try-On unavailable": "ట్రై-ఆన్ అందుబాటులో లేదు",
+  "This product or Store is no longer available.": "ఈ ఉత్పత్తి లేదా స్టోర్ ఇకపై అందుబాటులో లేదు.",
+  "Refresh the catalog and try again.": "కేటలాగ్‌ను రిఫ్రెష్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "This product is currently unavailable for Try-On.": "ఈ ఉత్పత్తి ప్రస్తుతం ట్రై-ఆన్‌కు అందుబాటులో లేదు.",
+  "Follow": "ఫాలో చేయండి",
+  "Following": "ఫాలో అవుతున్నారు",
+  "New Store update": "స్టోర్ నుండి కొత్త అప్‌డేట్",
+  "Your Try-On and Store updates will appear here.": "మీ ట్రై-ఆన్ ఫలితాలు మరియు స్టోర్ అప్‌డేట్‌లు ఇక్కడ కనిపిస్తాయి.",
+  "Try-On results and launches from Stores I follow": "ట్రై-ఆన్ ఫలితాలు మరియు నేను ఫాలో అయ్యే స్టోర్‌ల కొత్త లాంచ్‌లు"
 }

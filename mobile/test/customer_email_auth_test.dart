@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -10,6 +11,33 @@ import 'fakes.dart';
 import 'customer_code_test.dart' show FakePhone;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    // Use the SDK's real fonts for viewport measurements instead of test Ahem.
+    final config =
+        jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
+            as Map;
+    final flutter = (config['packages'] as List).cast<Map>().singleWhere(
+      (p) => p['name'] == 'flutter',
+    );
+    final root = Directory(
+      Uri.parse(flutter['rootUri'] as String).toFilePath(),
+    ).parent.parent.path;
+    for (final entry in {
+      'Roboto': ['roboto-regular.ttf', 'roboto-bold.ttf'],
+      'MaterialIcons': ['materialicons-regular.otf'],
+    }.entries) {
+      final loader = FontLoader(entry.key);
+      for (final file in entry.value) {
+        loader.addFont(
+          File(
+            '$root/bin/cache/artifacts/material_fonts/$file',
+          ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
+        );
+      }
+      await loader.load();
+    }
+  });
   late FakeCustomerApi api;
   late CustomerController auth;
   late FakePhone phone;
@@ -94,11 +122,14 @@ void main() {
         'secure-password',
       );
       await tap(tester, find.widgetWithText(FilledButton, 'Create account'));
-      expect(api.calls.where((c) => c.path == '/auth/signup'), isEmpty);
-      await tap(tester, find.byType(Checkbox));
-      await tap(tester, find.widgetWithText(FilledButton, 'Create account'));
+      expect(find.byType(Checkbox), findsNothing);
       final request = api.calls.singleWhere((c) => c.path == '/auth/signup');
       expect(request.body, containsPair('email', 'ava@example.test'));
+      expect(request.body, containsPair('acceptTerms', true));
+      expect(
+        request.body,
+        containsPair('termsVersion', auth.capabilities.termsVersion),
+      );
       expect(request.body!.containsKey('phoneNumber'), false);
       expect(find.text('Check your inbox.'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).last, '123456');
@@ -109,6 +140,104 @@ void main() {
       );
       expect(phone.sent, isEmpty);
       await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'signup fits a normal phone without scrolling and has no decorative bag',
+    (tester) async {
+      await mount(tester);
+      addTearDown(tester.view.resetPadding);
+      tester.view.padding = const FakeViewPadding(top: 28, bottom: 24);
+      await tap(tester, find.text('Create an account'));
+      for (final size in [const Size(390, 844), const Size(360, 800)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        final scroll = tester
+            .widget<SingleChildScrollView>(
+              find.byType(SingleChildScrollView).first,
+            )
+            .controller!;
+        expect(
+          scroll.position.maxScrollExtent,
+          0,
+          reason: 'Signup must fit $size',
+        );
+        expect(find.byIcon(Icons.shopping_bag_outlined), findsNothing);
+        expect(find.byType(Checkbox), findsNothing);
+        final footer = find.widgetWithText(TextButton, 'Sign in');
+        expect(footer.hitTestable(), findsOneWidget);
+        expect(
+          tester.getBottomRight(footer).dy,
+          lessThanOrEqualTo(size.height - 24),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets('Google signup sends terms acceptance without a checkbox', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tap(tester, find.text('Create an account'));
+    expect(find.byType(Checkbox), findsNothing);
+    await tap(tester, find.text('Continue with Google'));
+    final request = api.calls.singleWhere((c) => c.path == '/auth/oauth');
+    expect(request.body, containsPair('acceptTerms', true));
+    expect(
+      request.body,
+      containsPair('termsVersion', auth.capabilities.termsVersion),
+    );
+    expect(auth.stage, CustomerStage.ready);
+  });
+
+  testWidgets(
+    'login and signup use one inline policy sentence with working links',
+    (tester) async {
+      final opened = <String>[];
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'launch') {
+              opened.add((call.arguments as Map)['url'] as String);
+            }
+            return true;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+      await mount(tester);
+      for (final signup in [false, true]) {
+        if (signup) await tap(tester, find.text('Create an account'));
+        final policy = find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              (w.textSpan?.toPlainText() ?? w.data ?? '').startsWith(
+                'By continuing, you agree',
+              ),
+        );
+        expect(policy, findsOneWidget);
+        expect(
+          tester.widget<Text>(policy).textSpan?.toPlainText(),
+          'By continuing, you agree to our Terms & Conditions and Privacy Policy.',
+        );
+        await tester.ensureVisible(policy);
+        await tester.tapOnText(
+          find.textRange.ofSubstring('Terms & Conditions'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
+        await tester.pumpAndSettle();
+        expect(find.byType(Checkbox), findsNothing);
+      }
+      expect(opened, [
+        'https://selfx.in/fashion/terms',
+        'https://selfx.in/fashion/privacy',
+        'https://selfx.in/fashion/terms',
+        'https://selfx.in/fashion/privacy',
+      ]);
     },
   );
 
@@ -155,23 +284,6 @@ void main() {
     tester,
   ) async {
     if (!const bool.fromEnvironment('CUSTOMER_AUTH_REVIEW')) return;
-    await tester.runAsync(() async {
-      final root = Platform.environment['FLUTTER_ROOT']!;
-      for (final entry in {
-        'Roboto': ['roboto-regular.ttf', 'roboto-bold.ttf'],
-        'MaterialIcons': ['materialicons-regular.otf'],
-      }.entries) {
-        final loader = FontLoader(entry.key);
-        for (final file in entry.value) {
-          loader.addFont(
-            File(
-              '$root/bin/cache/artifacts/material_fonts/$file',
-            ).readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
-          );
-        }
-        await loader.load();
-      }
-    });
     await mount(tester);
     Future<void> capture(String name) async {
       await tester.runAsync(() async {

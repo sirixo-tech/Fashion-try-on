@@ -19,8 +19,8 @@ class PreparedPush implements CustomerPush {
   Future<bool> enable({
     required bool requestPermission,
     required Future<void> Function(String) onToken,
-    required void Function() onNotification,
-    required void Function() onOpened,
+    required void Function(Map<String, dynamic>) onNotification,
+    required void Function(Map<String, dynamic>) onOpened,
   }) async {
     starts++;
     return false;

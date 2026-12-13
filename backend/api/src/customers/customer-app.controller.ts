@@ -9,9 +9,11 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsIn,
+  IsBoolean,
+  IsOptional,
   IsInt,
   IsString,
   IsUUID,
@@ -48,9 +50,18 @@ export class CustomerUpdateQuery {
   @Type(() => Number) @IsInt() @Min(21) @Max(1000) sdk!: number;
 }
 export class CustomerPushDeviceDto {
+  @IsOptional() @IsBoolean() supportsStoreLaunches?: boolean;
   @IsUUID() installationId!: string;
   @IsString() @Length(20, 4096) token!: string;
   @IsIn(["ANDROID", "IOS"]) platform!: string;
+}
+export class CustomerNotificationQuery extends CursorPaginationQueryDto {
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === "true" ? true : value === "false" ? false : value,
+  )
+  @IsBoolean()
+  includeStoreLaunches?: boolean;
 }
 @Controller("api/v1/customer/app")
 export class CustomerAppController {
@@ -89,12 +100,28 @@ export class CustomerNotificationsController {
   @Header("Cache-Control", "no-store")
   async list(
     @Req() req: FastifyRequest,
-    @Query() query: CursorPaginationQueryDto,
+    @Query() query: CustomerNotificationQuery,
   ) {
     const { customer } = await this.auth.requireCustomer(
       req.headers.authorization,
     );
-    return this.notifications.list(customer.id, query.cursor, query.pageSize);
+    return this.notifications.list(
+      customer.id,
+      query.cursor,
+      query.pageSize,
+      query.includeStoreLaunches === true,
+    );
+  }
+  @Get("notifications/:id")
+  @Header("Cache-Control", "no-store")
+  async lookup(
+    @Req() req: FastifyRequest,
+    @Param("id", SelfxUuidParamPipe) id: string,
+  ) {
+    const { customer } = await this.auth.requireCustomer(
+      req.headers.authorization,
+    );
+    return this.notifications.lookup(customer.id, id);
   }
   @Post("notifications/:id/read")
   @Header("Cache-Control", "no-store")

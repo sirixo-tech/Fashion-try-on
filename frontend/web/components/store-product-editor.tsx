@@ -64,6 +64,7 @@ import {
 import { parseTaxRate } from "@/lib/shopping";
 import { ProductImagePreview } from "./product-image-preview";
 import styles from "./product-editor.module.css";
+import { StoreLaunchButton } from "./store-launch-button";
 
 type Row = {
   key: number;
@@ -114,6 +115,7 @@ export function StoreProductEditor({
     [saving, setSaving] = useState(false),
     [error, setError] = useState(""),
     [external, setExternal] = useState(false);
+  const [canAnnounce, setCanAnnounce] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -121,6 +123,7 @@ export function StoreProductEditor({
   useEffect(() => {
     const changed = () => {
       setCanEdit(false);
+      setCanAnnounce(false);
       setStoreId(null);
       setDirty(false);
       setLoading(true);
@@ -187,6 +190,7 @@ export function StoreProductEditor({
           hasStoreResourcePermission(permission, "products.manage") &&
             !managedExternally,
         );
+        setCanAnnounce(hasStoreResourcePermission(permission, "products.manage"));
         setExternal(managedExternally);
         if (currentStock) {
           setStock(currentStock);
@@ -447,6 +451,7 @@ export function StoreProductEditor({
           <section>
             <CardContent className="space-y-4 p-0">
               <p>{product.description}</p>
+              {canAnnounce && storeId && token && <StoreLaunchButton accessToken={token} storeId={storeId} kind="PRODUCT" resourceId={product.id} name={product.name} disabled={!product.active} />}
               <p>
                 Use the Products list to manage SelfX Try-On availability.
                 Product details, options, pricing and purchases stay on the
@@ -1060,6 +1065,7 @@ export function StoreProductEditor({
           </section>
           <div className="sticky bottom-0 z-10 border-t bg-background px-0 py-4">
             <FormActions>
+              {canEdit && product && storeId && token && <StoreLaunchButton accessToken={token} storeId={storeId} kind="PRODUCT" resourceId={product.id} name={product.name} disabled={dirty || saving || !product.active} />}
               <Button variant="outline" disabled={saving} onClick={leave}>
                 {canEdit ? "Cancel" : "Back"}
               </Button>

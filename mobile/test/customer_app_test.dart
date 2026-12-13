@@ -278,7 +278,6 @@ void main() {
         find.byType(TextFormField).at(2),
         'a-secure-password',
       );
-      await tap(tester, find.byType(Checkbox));
       await tap(tester, find.widgetWithText(FilledButton, 'Create account'));
       expect(find.byType(CheckboxListTile), findsNothing);
       expect(
@@ -300,7 +299,6 @@ void main() {
         'customer@example.test',
       );
       await tester.enterText(find.byType(TextFormField).at(2), 'Abcd123');
-      await tap(tester, find.byType(Checkbox));
       await tap(tester, find.widgetWithText(FilledButton, 'Create account'));
       expect(find.text('Use at least 8 characters.'), findsOneWidget);
       expect(api.calls.where((call) => call.path == '/auth/signup'), isEmpty);
@@ -336,7 +334,6 @@ void main() {
         'customer@example.test',
       );
       await tester.enterText(find.byType(TextFormField).at(2), 'Abcd1234');
-      await tap(tester, find.byType(Checkbox));
       api.handler = (path, method, body) async => throw const CustomerApiException(
         'CUSTOMER_ACCOUNT_EXISTS',
         'An account already exists with this email. Please sign in or reset your password.',

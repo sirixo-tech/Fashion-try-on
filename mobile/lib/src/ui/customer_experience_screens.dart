@@ -3751,6 +3751,8 @@ class _CustomerFavouriteProductsScreenState
                   final saved = exp.savedGarments[index];
                   final product = saved['product'] as Json?;
                   final store = saved['source'] == 'STORE';
+                  final canTry =
+                      product != null && product['tryOnAvailable'] != false;
                   final id = saved['id'] as String;
                   final image = store
                       ? ((product?['image'] as Map?)?['url'] as String?)
@@ -3760,7 +3762,7 @@ class _CustomerFavouriteProductsScreenState
                     child: Material(
                       color: CustomerColors.canvas,
                       child: InkWell(
-                        onTap: product == null
+                        onTap: !canTry
                             ? null
                             : () => widget.onTryOnGarment(product, store),
                         child: Column(
@@ -3772,7 +3774,13 @@ class _CustomerFavouriteProductsScreenState
                                   image == null
                                       ? const Icon(Icons.checkroom_outlined)
                                       : store
-                                      ? Image.network(image, fit: BoxFit.cover)
+                                      ? Image.network(
+                                          image,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.checkroom_outlined,
+                                          ),
+                                        )
                                       : Image.asset(image, fit: BoxFit.cover),
                                   Align(
                                     alignment: Alignment.topRight,
@@ -3781,28 +3789,34 @@ class _CustomerFavouriteProductsScreenState
                                         context,
                                         'Remove saved garment',
                                       ),
-                                      onPressed: () async {
-                                        try {
-                                          await exp.toggleSavedGarment(
+                                      onPressed:
+                                          exp.isGarmentSaving(
                                             saved['source'] as String,
                                             id,
-                                          );
-                                        } catch (caught) {
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: CustomerText(
-                                                  CustomerExperience.message(
-                                                    caught,
-                                                  ),
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      },
+                                          )
+                                          ? null
+                                          : () async {
+                                              try {
+                                                await exp.toggleSavedGarment(
+                                                  saved['source'] as String,
+                                                  id,
+                                                );
+                                              } catch (caught) {
+                                                if (context.mounted) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: CustomerText(
+                                                        CustomerExperience.message(
+                                                          caught,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              }
+                                            },
                                       icon: const Icon(Icons.favorite_rounded),
                                     ),
                                   ),
@@ -3828,7 +3842,7 @@ class _CustomerFavouriteProductsScreenState
                               child: SizedBox(
                                 width: double.infinity,
                                 child: FilledButton.icon(
-                                  onPressed: product == null
+                                  onPressed: !canTry
                                       ? null
                                       : () => widget.onTryOnGarment(
                                           product,
@@ -3848,7 +3862,9 @@ class _CustomerFavouriteProductsScreenState
                                     Icons.auto_awesome_rounded,
                                     size: 16,
                                   ),
-                                  label: const CustomerText('Try on'),
+                                  label: CustomerText(
+                                    canTry ? 'Try on' : 'Try-On unavailable',
+                                  ),
                                 ),
                               ),
                             ),

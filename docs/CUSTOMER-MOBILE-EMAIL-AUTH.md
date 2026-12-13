@@ -7,13 +7,17 @@ linking rules. Merchant/staff authentication and authorization are unchanged.
 
 ## Active experience
 
-- Signup: name, email, password (8–128 characters), explicit Terms/Privacy
-  acceptance, then the bound six-digit email verification code.
+- Signup: name, email, password (8–128 characters), then the bound six-digit
+  email verification code. Create account and Continue with Google submit the
+  existing acceptance flag and current terms version; there is no checkbox.
 - Login: email and password, or Continue with Google. Email codes are used for
   signup verification and password recovery, not an extra code on every login.
 - The approved reference layout uses SelfX assets, cream/orange branding,
   accessible labelled fields, password visibility, Forgot password, linked
-  policies and a language action. Both forms scroll for keyboards/large text.
+  policies and a language action. Login and signup use one localized inline
+  notice with tappable Terms & Conditions and Privacy Policy links. Signup has
+  no decorative shopping-bag icon and fits normal phone viewports without
+  scrolling. Overflow remains scrollable for keyboards, errors and large text.
 - No signup/login/profile phone fields, Mobile tab, SMS consent or phone linking.
   Google is the only social button in the updated customer entry UI. Existing
   Apple backend identities/reauthentication remain for compatibility.
@@ -89,3 +93,20 @@ simulated providers. Rendered reviews are under ignored
   landscape, keyboard insets and 1.8x text; forms scroll when needed.
 - Production account audit: 17 active customers; no phone-only dependency found.
   No production data changes, deployment, APK build or live provider requests.
+
+## Inline policy and compact signup follow-up (2026-12-13)
+
+Login and signup share one localized inline sentence, with tappable Terms &
+Conditions and Privacy Policy links. There is no signup checkbox or checkbox
+validation gate. Continuing with email signup or Google still sends
+`acceptTerms: true` and the current `termsVersion` through the unchanged backend
+contract. The shopping-bag icon is removed and signup spacing is compact.
+
+Verification: 66 focused mobile tests passed, including the updated signup
+regressions, all 20 language catalogs/layouts, both policy URL targets, email and
+Google acceptance requests, email verification, and keyboard/large-text fallback.
+Real-font viewport tests confirm zero signup scroll extent at 390x844 and
+360x800 with system-safe insets; smaller/keyboard/large-text layouts retain
+scrolling. Login/signup screenshots were rendered and visually inspected.
+Changed UI/test files pass Flutter analysis with no issues. No backend changes,
+commit, push, APK build or deployment were performed for this follow-up.

@@ -3,6 +3,11 @@ import { CustomerOutfitSchedulesService } from "./customer-outfit-schedules.serv
 import { CustomerWardrobeService } from "./customer-wardrobe.service.js";
 import { CustomerWardrobeController } from "./customer-wardrobe.controller.js";
 import { Module } from "@nestjs/common";
+import { CustomerDiscoveryController } from "./customer-discovery.controller.js";
+import { CustomerDiscoveryService } from "./customer-discovery.service.js";
+import { CustomerCatalogActionsService } from "./customer-catalog-actions.service.js";
+import { CustomerStoreLaunchesService } from "./customer-store-launches.service.js";
+import { CustomerStoreLaunchesController } from "./customer-store-launches.controller.js";
 import {
   AdminContentReportsController,
   CustomerContentReportsController,
@@ -60,6 +65,8 @@ import {
     AppsModule,
   ],
   controllers: [
+    CustomerStoreLaunchesController,
+    CustomerDiscoveryController,
     CustomerOutfitSchedulesController,
     CustomerWardrobeController,
     AdminContentReportsController,
@@ -77,6 +84,9 @@ import {
     CustomerNotificationsController,
   ],
   providers: [
+    CustomerStoreLaunchesService,
+    CustomerCatalogActionsService,
+    CustomerDiscoveryService,
     CustomerOutfitSchedulesService,
     CustomerWardrobeService,
     ContentReportsService,

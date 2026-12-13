@@ -1,9 +1,38 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY-4 — Explicit Store launch alerts (2026-12-13)
+
+Store staff can explicitly announce a saved active product or visible collection to current followers who enabled notifications. Ordinary edits and sync send nothing. Alerts open product or Store browsing and never grant sponsorship or spend credits. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
+
+### CUSTOMER-DISCOVERY-3 — Follow and favourite actions (2026-12-13)
+
+Customers can persistently follow Stores and save all browsable products,
+independently of Try-On eligibility. Preferences are customer-owned; normal saved
+product Try-On uses personal credits. Following grants no membership, sponsorship
+or notification permission. Launch alerts remain stage four. See
+`CUSTOMER-MOBILE-DISCOVERY-3.md`.
+
+### CUSTOMER-DISCOVERY-2 — Mobile Store browsing (2026-12-13)
+
+Active Store products now appear automatically in normal mobile discovery, with
+server filters/search/sort, product details and Store pages. Global empty catalog
+uses SelfX Samples; sample people remain available. Browsing never grants Store
+sponsorship. Following and launch alerts remain later stages. See
+`CUSTOMER-MOBILE-DISCOVERY-2.md` for implementation and verification limits.
+
+### CUSTOMER-DISCOVERY-1 — Catalog audit and rules (2026-12-13)
+
+All active Store products will appear automatically in mobile discovery; no
+public-listing toggle is required. Keep current garments as SelfX Samples only
+when the global active Store catalog is empty, and keep sample people available.
+Audience filters, Store branding, prices, visibility and Try-On/payment
+eligibility follow `CUSTOMER-MOBILE-DISCOVERY-1-CATALOG-RULES.md`. Stage one is
+a source audit and rules definition; the live feed is stage two.
+
 ### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
 
-Customer app signup collects name, email, password and explicit Terms/Privacy
-acceptance. Verify email before password access. Login offers email/password and
+Customer app signup collects name, email and password, with Terms/Privacy
+acceptance recorded when the customer continues. Verify email before password access. Login offers email/password and
 Google. Phone fields, SMS login/linking and the proposed Superadmin toggle are
 not offered; the existing OTP implementation stays dormant.
 

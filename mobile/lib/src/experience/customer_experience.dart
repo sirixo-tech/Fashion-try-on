@@ -81,6 +81,13 @@ class CustomerExperience extends ChangeNotifier {
   int photoDeletionRevision = 0;
   List<Json> savedGarments = [];
   bool savedGarmentsLoading = false;
+  final _savingGarments = <String>{};
+  int _savedGarmentRevision = 0;
+  final followedStoreIds = <String>{};
+  final _followingStores = <String>{};
+  bool followingLoading = false, followingLoaded = false;
+  String? followingError;
+  int _followingRevision = 0;
   List<Json> products = [];
   bool loading = true,
       busy = false,
@@ -262,6 +269,13 @@ class CustomerExperience extends ChangeNotifier {
       savedLoading = false;
       _pendingSavedLoad = null;
       savedGarments = [];
+      _savingGarments.clear();
+      ++_savedGarmentRevision;
+      followedStoreIds.clear();
+      _followingStores.clear();
+      ++_followingRevision;
+      followingLoading = followingLoaded = false;
+      followingError = null;
       products = [];
       demoProducts = demoModels = [];
       demoProduct = null;
@@ -332,15 +346,18 @@ class CustomerExperience extends ChangeNotifier {
 
   bool isGarmentSaved(String source, String id) =>
       savedGarments.any((item) => item['source'] == source && item['id'] == id);
+  bool isGarmentSaving(String source, String id) =>
+      _savingGarments.contains('$source:$id');
 
   Future<void> loadSavedGarments() async {
     if (savedGarmentsLoading) return;
     final epoch = _epoch;
+    final revision = _savedGarmentRevision;
     savedGarmentsLoading = true;
     _notify();
     try {
       final data = await auth.authorized('/saved-garments');
-      if (_valid(epoch)) {
+      if (_valid(epoch) && revision == _savedGarmentRevision) {
         savedGarments = (data['items'] as List).cast<Json>();
       }
     } finally {
@@ -351,16 +368,44 @@ class CustomerExperience extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleSavedGarment(String source, String id) async {
+  Future<void> toggleSavedGarment(
+    String source,
+    String id, {
+    Json? selectedProduct,
+  }) async {
+    final key = '$source:$id';
+    if (!_savingGarments.add(key)) return;
     final epoch = _epoch;
+    ++_savedGarmentRevision;
     final alreadySaved = isGarmentSaved(source, id);
+    _notify();
     try {
-      await auth.authorized(
+      final result = await auth.authorized(
         alreadySaved ? '/saved-garments/$source/$id' : '/saved-garments',
         method: alreadySaved ? 'DELETE' : 'POST',
         body: alreadySaved ? null : {'source': source, 'id': id},
       );
+      if (!_valid(epoch)) return;
+      savedGarments.removeWhere(
+        (item) => item['source'] == source && item['id'] == id,
+      );
+      if (!alreadySaved) {
+        final catalog = source == 'DEMO' ? demoProducts : products;
+        savedGarments.insert(
+          0,
+          result['item'] as Json? ??
+              {
+                'source': source,
+                'id': id,
+                'product':
+                    selectedProduct ??
+                    catalog.where((item) => item['id'] == id).firstOrNull,
+              },
+        );
+      }
+      ++_savedGarmentRevision;
     } on CustomerApiException catch (error) {
+      if (!_valid(epoch)) return;
       if (error.code == 'REQUEST_FAILED' && error.status == 404) {
         throw const CustomerApiException(
           'SAVED_GARMENTS_UNAVAILABLE',
@@ -376,21 +421,66 @@ class CustomerExperience extends ChangeNotifier {
         );
       }
       rethrow;
+    } finally {
+      if (_valid(epoch)) {
+        _savingGarments.remove(key);
+        _notify();
+      }
     }
-    if (!_valid(epoch)) return;
-    if (alreadySaved) {
-      savedGarments.removeWhere(
-        (item) => item['source'] == source && item['id'] == id,
-      );
-    } else {
-      final catalog = source == 'DEMO' ? demoProducts : products;
-      savedGarments.insert(0, {
-        'source': source,
-        'id': id,
-        'product': catalog.where((item) => item['id'] == id).firstOrNull,
-      });
-    }
+  }
+
+  bool isStoreFollowed(String id) => followedStoreIds.contains(id);
+  bool isStoreFollowing(String id) => _followingStores.contains(id);
+  Future<void> loadFollowing() async {
+    if (followingLoading) return;
+    final epoch = _epoch, revision = _followingRevision;
+    followingLoading = true;
+    followingError = null;
     _notify();
+    try {
+      final result = await auth.authorized('/discovery/following');
+      if (_valid(epoch) && revision == _followingRevision) {
+        followedStoreIds
+          ..clear()
+          ..addAll((result['storeIds'] as List).cast<String>());
+        followingLoaded = true;
+      }
+    } catch (error) {
+      if (_valid(epoch)) followingError = message(error);
+    } finally {
+      if (_valid(epoch)) {
+        followingLoading = false;
+        _notify();
+      }
+    }
+  }
+
+  Future<void> toggleStoreFollow(String id) async {
+    if (!followingLoaded || !_followingStores.add(id)) return;
+    final epoch = _epoch;
+    ++_followingRevision;
+    final wasFollowing = isStoreFollowed(id);
+    _notify();
+    try {
+      final result = await auth.authorized(
+        '/discovery/stores/${Uri.encodeComponent(id)}/follow',
+        method: wasFollowing ? 'DELETE' : 'PUT',
+      );
+      if (!_valid(epoch)) return;
+      if (result['following'] == true) {
+        followedStoreIds.add(id);
+      } else {
+        followedStoreIds.remove(id);
+      }
+      ++_followingRevision;
+    } catch (_) {
+      if (_valid(epoch)) rethrow;
+    } finally {
+      if (_valid(epoch)) {
+        _followingStores.remove(id);
+        _notify();
+      }
+    }
   }
 
   Future<void> begin({
