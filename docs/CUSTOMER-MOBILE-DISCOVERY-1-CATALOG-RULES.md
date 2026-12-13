@@ -1,5 +1,10 @@
 # CUSTOMER-DISCOVERY-1 — Catalog audit and rules
 
+Updated decision (2026-12-14): customer browsing now shows only products eligible
+for Try-On. This supersedes the earlier all-active/non-VTO display rule below,
+which remains as the historical stage-one audit. Global sample fallback now uses
+the eligible Store catalog. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 Stage one completed as a source audit and agreed catalog contract on 2026-12-13.
 This stage changes documentation only. It does not add endpoints, publish a
 feed, change the app, migrate data, or change existing kiosk/commerce behavior.

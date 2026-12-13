@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
+
+Home, search and Store pages show only eligible Try-On products. Saved products disappear while unavailable without deleting saved identities. Existing SelfX garments remain the global empty eligible-catalog fallback; sample people remain available. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 ### CUSTOMER-DISCOVERY-4 — Announce and open launches (2026-12-13)
 
 Merchant saves a product or visible collection, chooses Announce launch and confirms Notify followers. Eligible followers see an inbox entry and, on a configured compatible device, a phone alert. Product alerts open details; collection alerts open the Store catalog. Normal Try-On credit rules remain unchanged. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.

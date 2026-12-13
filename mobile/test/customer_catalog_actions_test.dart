@@ -18,7 +18,7 @@ void main() {
     'id': 'product',
     'name': 'Shirt',
     'source': 'STORE',
-    'tryOnAvailable': false,
+    'tryOnAvailable': true,
     'storeId': 'store',
     'store': {'id': 'store', 'name': 'Store'},
   };
@@ -217,10 +217,14 @@ void main() {
     },
   );
   testWidgets(
-    'saved products keep non-VTO favourites removable without enabling Try-On',
+    'saved products hide stale non-VTO favourites without deleting saved identities',
     (tester) async {
       var items = <Json>[
-        {'source': 'STORE', 'id': 'product', 'product': product},
+        {
+          'source': 'STORE',
+          'id': 'product',
+          'product': {...product, 'tryOnAvailable': false},
+        },
       ];
       api.handler = (path, method, body) async {
         if (method == 'GET') return {'items': items};
@@ -239,17 +243,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Shirt'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Try-On unavailable'),
-            )
-            .onPressed,
-        isNull,
-      );
-      await tester.tap(find.byTooltip('Remove saved garment'));
-      await tester.pumpAndSettle();
+      expect(find.text('Shirt'), findsNothing);
+      expect(find.text('Try-On unavailable'), findsNothing);
+      expect(api.calls.where((c) => c.method == 'DELETE'), isEmpty);
       expect(
         find.text('Your saved garments will appear here.'),
         findsOneWidget,

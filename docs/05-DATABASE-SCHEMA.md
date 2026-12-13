@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
+
+No migration is required. Eligibility uses existing Store, Product, Category, media and external mapping fields. Preserve saved garment identities while unavailable; hiding does not delete inventory, photos or preferences. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 ### CUSTOMER-DISCOVERY-4 — CustomerStoreLaunch and notification sources (2026-12-13)
 
 Migration 20261213010000_customer_store_launch_notifications adds unique Store launch events, source product snapshots and fanout cursors. Notifications have mutually exclusive run or launch foreign keys and unique customer/launch identity. Devices advertise launch support explicitly; existing registrations default false. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.

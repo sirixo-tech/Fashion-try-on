@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
+
+Implement eligible-only discovery with shared detail/favourite/launch checks and reference-style card actions. Verify disabled products, imported categories, media ownership, full cursor pages, global sample fallback and normal/narrow RTL layouts. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 ### CUSTOMER-DISCOVERY-4 — Launch alerts implemented (2026-12-13)
 
 Stage four implements explicit announcement, durable opt-in follower fanout, inbox/push queue reuse and safe mobile navigation. All 120 migrations are applied to the local selfx database. Target deployment, mobile distribution and real-device delivery verification remain release work; no real notifications were sent. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.

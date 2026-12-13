@@ -81,7 +81,8 @@ const joins = Prisma.sql`FROM products p
   JOIN product_categories c ON c.id = p.category_id`;
 const visible = Prisma.sql`p.scope = 'STORE' AND p.active = true
   AND o.status = 'ACTIVE' AND c.scope = 'STORE'
-  AND c.organization_id = p.organization_id`;
+  AND c.organization_id = p.organization_id AND c.active = true
+  AND p.vto_enabled = true AND p.product_vertical = 'GARMENT'`;
 const columns = Prisma.sql`p.id, p.name, p.description, p.audience,
   o.id AS store_id, o.name AS store_name, p.product_vertical,
   p.vto_enabled, c.active AS category_active, p.image_url, p.image_storage_key,
@@ -150,13 +151,13 @@ export class CustomerDiscoveryService {
       state = readCursor(payload!, query);
       if (input.storeId && state.source !== "STORE") throw invalidCursor();
     } else {
-      const [count] = await this.db.$queryRaw<
-        { exists: boolean }[]
-      >`SELECT EXISTS (SELECT 1 ${joins} WHERE ${visible}) AS exists`;
+      const eligible = input.storeId
+        ? []
+        : await this.eligibleRows([], Prisma.sql`p.id::text`, false, 1);
       state = {
         seed: randomBytes(16).toString("hex"),
         at: Date.now(),
-        source: input.storeId || count?.exists ? "STORE" : "DEMO",
+        source: input.storeId || eligible.length ? "STORE" : "DEMO",
         query,
         after: "",
         id: "",
@@ -210,9 +211,7 @@ export class CustomerDiscoveryService {
       sort === "RECOMMENDED"
         ? Prisma.sql`md5(p.id::text || ${state.seed})`
         : Prisma.sql`lower(p.name) COLLATE "C"`;
-    const direction = sort === "NAME_DESC" ? Prisma.sql`DESC` : Prisma.sql`ASC`;
     const filters = [
-      visible,
       Prisma.sql`p.created_at <= ${new Date(state.at)}`,
       Prisma.sql`p.updated_at <= ${new Date(state.at)}`,
     ];
@@ -228,10 +227,12 @@ export class CustomerDiscoveryService {
           ? Prisma.sql`(${rank}, p.id::text) < (${state.after}, ${state.id})`
           : Prisma.sql`(${rank}, p.id::text) > (${state.after}, ${state.id})`,
       );
-    const rows = await this.db.$queryRaw<
-      ProductRow[]
-    >`SELECT ${columns}, ${rank} AS rank ${joins}
-      WHERE ${Prisma.join(filters, " AND ")} ORDER BY ${rank} ${direction}, p.id ${direction} LIMIT ${limit + 1}`;
+    const rows = await this.eligibleRows(
+      filters,
+      rank,
+      sort === "NAME_DESC",
+      limit + 1,
+    );
     const page = rows.slice(0, limit),
       last = page.at(-1);
     return {
@@ -242,6 +243,38 @@ export class CustomerDiscoveryService {
           ? this.cursor({ ...state, after: last.rank, id: last.id })
           : null,
     };
+  }
+
+  private async eligibleRows(
+    filters: Prisma.Sql[],
+    rank: Prisma.Sql,
+    descending: boolean,
+    take: number,
+  ) {
+    const result: ProductRow[] = [];
+    const direction = descending ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+    let after: ProductRow | undefined;
+    const batchSize = Math.max(50, take);
+    while (result.length < take) {
+      const conditions = [visible, ...filters];
+      if (after)
+        conditions.push(
+          descending
+            ? Prisma.sql`(${rank}, p.id::text) < (${after.rank}, ${after.id})`
+            : Prisma.sql`(${rank}, p.id::text) > (${after.rank}, ${after.id})`,
+        );
+      const rows = await this.db.$queryRaw<
+        ProductRow[]
+      >`SELECT ${columns}, ${rank} AS rank ${joins}
+        WHERE ${Prisma.join(conditions, " AND ")} ORDER BY ${rank} ${direction}, p.id ${direction} LIMIT ${batchSize}`;
+      for (const row of rows) {
+        if (this.project(row).tryOnAvailable) result.push(row);
+        if (result.length === take) break;
+      }
+      if (rows.length < batchSize) break;
+      after = rows.at(-1);
+    }
+    return result;
   }
 
   private signature(payload: string) {
@@ -267,7 +300,9 @@ export class CustomerDiscoveryService {
       ProductRow[]
     >`SELECT ${columns} ${joins} WHERE ${visible} AND p.id = ${id}::uuid LIMIT 1`;
     if (!row) throw unavailable();
-    return this.project(row);
+    const product = this.project(row);
+    if (!product.tryOnAvailable) throw unavailable();
+    return product;
   }
 
   async productsByIds(
@@ -285,15 +320,20 @@ export class CustomerDiscoveryService {
       ProductRow[]
     >`SELECT ${columns} ${joins}
       WHERE ${visible} AND p.id IN (${Prisma.join(valid.map((id) => Prisma.sql`${id}::uuid`))}) ${lock}`;
-    return rows.map((row) => this.project(row));
+    return rows
+      .map((row) => this.project(row))
+      .filter((product) => product.tryOnAvailable);
   }
 
-  async visibleProductIdentities(storeId: string, ids: string[], transaction?: Prisma.TransactionClient) {
-    const valid = ids.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
-    if (!valid.length) return [];
-    const lock = transaction ? Prisma.sql`FOR SHARE OF p, c, o` : Prisma.empty;
-    return (transaction ?? this.db).$queryRaw<{ id: string; name: string }[]>`SELECT p.id, p.name ${joins}
-      WHERE ${visible} AND o.id = ${storeId}::uuid AND p.id IN (${Prisma.join(valid.map(id => Prisma.sql`${id}::uuid`))}) ${lock}`;
+  async visibleProductIdentities(
+    storeId: string,
+    ids: string[],
+    transaction?: Prisma.TransactionClient,
+  ) {
+    const products = await this.productsByIds(ids, transaction);
+    return products
+      .filter((product) => product.store?.id === storeId)
+      .map((product) => ({ id: product.id, name: product.name }));
   }
 
   async store(id: string) {

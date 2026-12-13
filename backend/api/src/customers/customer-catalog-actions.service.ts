@@ -68,17 +68,19 @@ export class CustomerCatalogActionsService {
     );
     const byId = new Map(products.map((product) => [product.id, product]));
     return {
-      items: saved.map((row) => ({
-        source: row.source,
-        id: row.sourceItemId,
-        createdAt: row.createdAt,
-        product:
-          row.source === "DEMO"
-            ? this.sample(row.sourceItemId)
-            : byId.get(row.sourceItemId)?.store?.id === row.organizationId
-              ? this.storeProduct(byId.get(row.sourceItemId)!)
-              : null,
-      })),
+      items: saved
+        .map((row) => ({
+          source: row.source,
+          id: row.sourceItemId,
+          createdAt: row.createdAt,
+          product:
+            row.source === "DEMO"
+              ? this.sample(row.sourceItemId)
+              : byId.get(row.sourceItemId)?.store?.id === row.organizationId
+                ? this.storeProduct(byId.get(row.sourceItemId)!)
+                : null,
+        }))
+        .filter((row) => row.product != null),
     };
   }
   async save(

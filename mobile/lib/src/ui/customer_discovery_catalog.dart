@@ -318,7 +318,7 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
                     Align(
                       alignment: AlignmentDirectional.topEnd,
                       child: Material(
-                        color: Colors.white.withValues(alpha: .95),
+                        color: CustomerColors.tint,
                         shape: const CircleBorder(),
                         child: CustomerDiscoveryFavourite(
                           experience: widget.experience,
@@ -330,26 +330,35 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                 child: Text(
                   product['name'] as String,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+                padding: const EdgeInsets.fromLTRB(8, 3, 8, 8),
                 child: product['store'] is Json
                     ? Text(
                         (product['store'] as Json)['name'] as String,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: CustomerColors.muted),
+                        style: const TextStyle(
+                          color: CustomerColors.muted,
+                          fontSize: 11,
+                        ),
                       )
                     : const CustomerText(
                         'SelfX Samples',
-                        style: TextStyle(color: CustomerColors.muted),
+                        style: TextStyle(
+                          color: CustomerColors.muted,
+                          fontSize: 11,
+                        ),
                       ),
               ),
             ],
@@ -357,7 +366,18 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: OutlinedButton(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: CustomerColors.orange,
+              side: const BorderSide(color: CustomerColors.orange),
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            icon: const Icon(Icons.checkroom_outlined, size: 17),
             onPressed: product['tryOnAvailable'] != true
                 ? null
                 : () => product['source'] == 'DEMO'
@@ -366,11 +386,7 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
                           'category': product['audience'],
                         }, null)
                       : widget.onTryOn(product),
-            child: CustomerText(
-              product['tryOnAvailable'] == true
-                  ? 'Try it on'
-                  : 'Try-On unavailable',
-            ),
+            label: const CustomerText('Try it on'),
           ),
         ),
       ],

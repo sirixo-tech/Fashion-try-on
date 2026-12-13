@@ -65,7 +65,7 @@ describe.skipIf(!url)("Explicit customer Store launches — PostgreSQL", () => {
           name: "New shirt",
           slug: id,
           active: true,
-          vtoEnabled: false,
+          vtoEnabled: true,
           audience: "UNISEX",
           garmentIntent: "TOP",
           garmentCategory: "TOP",
@@ -275,7 +275,7 @@ describe.skipIf(!url)("Explicit customer Store launches — PostgreSQL", () => {
     expect(await service.canDeliver(launch.id, customers[0]!)).toBe(false);
     await db.product.update({
       where: { id: product },
-      data: { active: false },
+      data: { vtoEnabled: false },
     });
     expect(await service.canDeliver(launch.id, customers[2]!)).toBe(false);
     await service.processBatch(200);

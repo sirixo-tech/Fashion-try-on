@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
+
+Customer app visibility now requires Try-On eligibility. This supersedes the earlier all-active/non-VTO display rule. Hide disabled products, inactive categories, non-garments and unsupported/unsafe media or imported categories. Merchant inventory remains unchanged. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 ### CUSTOMER-DISCOVERY-4 — Explicit Store launch alerts (2026-12-13)
 
 Store staff can explicitly announce a saved active product or visible collection to current followers who enabled notifications. Ordinary edits and sync send nothing. Alerts open product or Store browsing and never grant sponsorship or spend credits. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.

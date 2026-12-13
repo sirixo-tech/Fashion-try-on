@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import '../experience/customer_experience.dart';
+import '../auth/customer_api.dart';
 import '../l10n/customer_copy.dart';
 import 'customer_demo_catalog.dart';
 import 'customer_theme.dart';
@@ -135,9 +136,20 @@ class _CustomerDiscoveryProductScreenState
     detail = load();
   }
 
-  Future<Json> load() => widget.experience.auth.authorized(
-    '/discovery/products/${Uri.encodeComponent(widget.productId)}',
-  );
+  Future<Json> load() async {
+    final product = await widget.experience.auth.authorized(
+      '/discovery/products/${Uri.encodeComponent(widget.productId)}',
+    );
+    if (product['tryOnAvailable'] != true) {
+      throw const CustomerApiException(
+        'CUSTOMER_PRODUCT_NOT_FOUND',
+        'This product is currently unavailable for Try-On.',
+        404,
+      );
+    }
+    return product;
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(

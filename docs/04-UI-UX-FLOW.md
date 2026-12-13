@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
+
+Use the reference rounded white cards, peach favourite control, compact product/Store identity and orange outlined hanger Try it on button. Hide unavailable products instead of showing disabled cards. Stale details show unavailable feedback without product content. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 ### CUSTOMER-DISCOVERY-4 — Launch confirmation and notification targets (2026-12-13)
 
 Saved product and collection editors expose an explicit confirmation with the resource name. Unsaved/inactive resources cannot announce; status and retry states prevent repeat announcements. The mobile inbox supports localized Store updates, safe unavailable feedback and server-resolved product/Store taps. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.

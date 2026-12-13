@@ -1652,6 +1652,9 @@ export class CustomerExperienceService
         )
         AND p.scope::text = 'STORE'
         AND p.product_vertical::text = 'GARMENT'
+        AND p.active = true AND p.vto_enabled = true
+        AND EXISTS (SELECT 1 FROM product_categories c WHERE c.id = p.category_id
+          AND c.active = true AND c.scope::text = 'STORE' AND c.organization_id = p.organization_id)
         AND o.status::text = 'ACTIVE'
       LIMIT 2
     `;

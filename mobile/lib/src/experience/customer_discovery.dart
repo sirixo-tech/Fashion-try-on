@@ -60,7 +60,9 @@ class CustomerDiscovery extends ChangeNotifier {
       ).query;
       final data = await auth.authorized('/discovery/products?$query');
       if (_disposed || request != _request) return;
-      final incoming = (data['data'] as List).cast<Json>();
+      final incoming = (data['data'] as List).cast<Json>().where(
+        (product) => product['tryOnAvailable'] == true,
+      );
       final combined = <String, Json>{
         if (more)
           for (final product in products) product['id'] as String: product,

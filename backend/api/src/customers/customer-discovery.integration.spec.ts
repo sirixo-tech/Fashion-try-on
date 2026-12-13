@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { createSelfxId } from "@selfx/database";
 import { PrismaService } from "../database/prisma.service.js";
+import { CustomerExperienceService } from "./customer-experience.service.js";
+import { CustomerCatalogActionsService } from "./customer-catalog-actions.service.js";
 import { CustomerDiscoveryService } from "./customer-discovery.service.js";
 
 const url = process.env.CATALOG_TEST_DATABASE_URL;
@@ -84,9 +86,7 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
       });
     men = await product(stores[0]!, " men ");
     women = await product(stores[1]!, "WOMEN", {
-      vtoEnabled: false,
       description: "A real description",
-      imageUrl: "http://127.0.0.1/private",
     });
     unisex = await product(stores[1]!, "all");
     kids = await product(stores[0]!, "KIDS", { priceAmountCents: null });
@@ -216,8 +216,8 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
       id: women,
       source: "STORE",
       description: "A real description",
-      tryOnAvailable: false,
-      image: { url: null },
+      tryOnAvailable: true,
+      image: { url: "https://images.example.com/shirt.webp" },
       price: { amountCents: 0, currency: "INR" },
     });
     expect((await service.product(kids)).price).toBeNull();
@@ -276,14 +276,10 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
         imageStorageKey: `catalog/stores/${stores[1]}/private.webp`,
       },
     });
-    expect(await service.product(men)).toMatchObject({
-      id: men,
-      tryOnAvailable: false,
-      image: { url: null },
-    });
+    await expect(service.product(men)).rejects.toMatchObject({ status: 404 });
     expect(
       (await service.list({ storeId: stores[0] })).data.map((p) => p.id),
-    ).toContain(men);
+    ).not.toContain(men);
     await db.productCategory.update({
       where: { id: original.categoryId },
       data: { active: true },
@@ -343,7 +339,18 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
         },
       },
     });
-    expect((await service.product(unisex)).tryOnAvailable).toBe(false);
+    await expect(service.product(unisex)).rejects.toMatchObject({
+      status: 404,
+    });
+    await db.externalProductMapping.updateMany({
+      where: { productId: unisex, externalVariantId: null },
+      data: {
+        metadata: {
+          authoritativeSource: "Shopify",
+          shopifyCategoryName: "Apparel & Accessories > Clothing > Shirts",
+        },
+      },
+    });
   });
   it("uses only an owned logo and does not publish the rest of a draft", async () => {
     const key = `storefront/stores/${stores[0]}/logo.webp`;
@@ -385,10 +392,134 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
       data: { active: true },
     });
   });
+  it("hides non-Try-On products from feeds, search, details and ID projections", async () => {
+    const original = await db.product.findUniqueOrThrow({
+      where: { id: women },
+    });
+    try {
+      for (const fields of [
+        { vtoEnabled: false },
+        {
+          productVertical: "JEWELLERY" as const,
+          garmentIntent: "JEWELLERY" as const,
+          garmentCategory: "RING" as const,
+          jewelleryType: "RING" as const,
+        },
+        {
+          imageUrl: null,
+          imageStorageKey: `catalog/stores/${stores[0]}/foreign.webp`,
+        },
+        { imageUrl: "https://127.0.0.1/private" },
+      ]) {
+        await db.product.update({
+          where: { id: women },
+          data: {
+            vtoEnabled: true,
+            productVertical: "GARMENT",
+            garmentIntent: "TOP",
+            garmentCategory: "TOP",
+            jewelleryType: null,
+            imageUrl: "https://images.example.com/shirt.webp",
+            imageStorageKey: null,
+            ...fields,
+          },
+        });
+        expect(
+          (await service.list({ audience: "WOMEN" })).data.map((p) => p.id),
+        ).not.toContain(women);
+        await expect(service.product(women)).rejects.toMatchObject({
+          status: 404,
+        });
+        expect(await service.productsByIds([women])).toEqual([]);
+        expect(
+          await service.visibleProductIdentities(stores[1]!, [women]),
+        ).toEqual([]);
+      }
+    } finally {
+      await db.product.update({
+        where: { id: women },
+        data: {
+          vtoEnabled: original.vtoEnabled,
+          productVertical: original.productVertical,
+          garmentIntent: original.garmentIntent,
+          garmentCategory: original.garmentCategory,
+          jewelleryType: original.jewelleryType,
+          imageUrl: original.imageUrl,
+          imageStorageKey: original.imageStorageKey,
+        },
+      });
+    }
+  });
+  it("fills pages past unsafe images and returns every eligible product once", async () => {
+    const hidden = Array.from({ length: 55 }, () => createSelfxId());
+    const owner = await db.product.findUniqueOrThrow({ where: { id: men } });
+    await db.product.createMany({
+      data: hidden.map((id, index) => ({
+        id,
+        catalogKey: id,
+        slug: id,
+        scope: "STORE",
+        organizationId: stores[0]!,
+        categoryId: owner.categoryId,
+        name: "AAA hidden " + index,
+        audience: "MEN",
+        active: true,
+        vtoEnabled: true,
+        garmentIntent: "TOP",
+        garmentCategory: "TOP",
+        imageUrl: "https://127.0.0.1/private",
+      })),
+    });
+    try {
+      for (const sort of ["NAME_ASC", "NAME_DESC", "RECOMMENDED"] as const) {
+        const seen: string[] = [];
+        let cursor: string | undefined;
+        do {
+          const page = await service.list({ limit: 2, sort, cursor });
+          expect(page.data).toHaveLength(2);
+          expect(page.data.every((p) => p.tryOnAvailable)).toBe(true);
+          seen.push(...page.data.map((p) => p.id));
+          cursor = page.nextCursor ?? undefined;
+        } while (cursor);
+        expect(seen.sort()).toEqual([men, women, unisex, kids].sort());
+      }
+    } finally {
+      await db.product.deleteMany({ where: { id: { in: hidden } } });
+    }
+  });
+  it("barcode reads cannot show disabled or inactive customer products", async () => {
+    const barcode = "5901234123457";
+    const experience = new CustomerExperienceService(
+      db as PrismaService,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      new CustomerCatalogActionsService(db as PrismaService, service),
+    );
+    await db.product.update({ where: { id: women }, data: { barcode } });
+    try {
+      for (const fields of [{ vtoEnabled: false }, { active: false }]) {
+        await db.product.update({
+          where: { id: women },
+          data: { vtoEnabled: true, active: true, ...fields },
+        });
+        await expect(
+          experience.lookupProductByBarcode(barcode),
+        ).rejects.toMatchObject({ status: 404 });
+      }
+    } finally {
+      await db.product.update({
+        where: { id: women },
+        data: { barcode: null, vtoEnabled: true, active: true },
+      });
+    }
+  });
   it("uses samples only when the entire eligible catalog is empty, preserving identifiers", async () => {
     await db.product.updateMany({
       where: { id: { in: ids } },
-      data: { active: false },
+      data: { vtoEnabled: false },
     });
     const page = await service.list({ audience: "MEN", limit: 100 });
     expect(page.source).toBe("DEMO");

@@ -358,7 +358,15 @@ class CustomerExperience extends ChangeNotifier {
     try {
       final data = await auth.authorized('/saved-garments');
       if (_valid(epoch) && revision == _savedGarmentRevision) {
-        savedGarments = (data['items'] as List).cast<Json>();
+        savedGarments = (data['items'] as List)
+            .cast<Json>()
+            .where(
+              (item) =>
+                  item['product'] is Json &&
+                  ((item['product'] as Json)['tryOnAvailable'] == true ||
+                      item['source'] == 'DEMO'),
+            )
+            .toList();
       }
     } finally {
       if (_valid(epoch)) {

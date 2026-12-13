@@ -9,6 +9,7 @@ import 'package:selfx_customer/src/auth/customer_controller.dart';
 import 'package:selfx_customer/src/experience/customer_discovery.dart';
 import 'package:selfx_customer/src/experience/customer_experience.dart';
 import 'package:selfx_customer/src/ui/customer_discovery_catalog.dart';
+import 'package:selfx_customer/src/ui/customer_discovery_product.dart';
 import 'package:selfx_customer/src/ui/customer_demo_catalog.dart';
 import 'package:selfx_customer/src/ui/customer_theme.dart';
 import 'fakes.dart';
@@ -263,6 +264,38 @@ void main() {
       );
     },
   );
+  testWidgets(
+    'a stale unavailable detail response never displays the product',
+    (tester) async {
+      final api = FakeCustomerApi();
+      final exp = CustomerExperience(await auth(api));
+      addTearDown(exp.dispose);
+      api.handler = (path, method, body) async => {
+        ...product,
+        'tryOnAvailable': false,
+      };
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: customerTheme(),
+          home: CustomerDiscoveryProductScreen(
+            experience: exp,
+            productId: 'product-a',
+            onTryOn: (_) async {
+              fail('Must not try unavailable product');
+            },
+            onStore: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Linen shirt'), findsNothing);
+      expect(find.text('Try it on'), findsNothing);
+      expect(
+        find.text('This product is currently unavailable for Try-On.'),
+        findsOneWidget,
+      );
+    },
+  );
   testWidgets('narrow RTL and larger text keep discovery controls accessible', (
     tester,
   ) async {
@@ -276,7 +309,13 @@ void main() {
     api.handler = (path, method, body) async => {
       'source': 'STORE',
       'data': [
-        {...product, 'tryOnAvailable': false},
+        product,
+        {
+          ...product,
+          'id': 'hidden',
+          'name': 'Hidden product',
+          'tryOnAvailable': false,
+        },
       ],
       'nextCursor': null,
     };
@@ -300,15 +339,23 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Try-On unavailable'));
+    await tester.scrollUntilVisible(
+      find.text('Try it on'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.text('Hidden product'), findsNothing);
+    expect(find.text('Try-On unavailable'), findsNothing);
+    final button = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Try it on'),
+    );
+    expect(button.onPressed, isNotNull);
+    expect(button.style!.foregroundColor!.resolve({}), CustomerColors.orange);
     expect(
-      tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Try-On unavailable'),
-          )
-          .onPressed,
-      isNull,
+      find.widgetWithIcon(OutlinedButton, Icons.checkroom_outlined),
+      findsOneWidget,
     );
   });
   testWidgets('renders discovery feed, details and Store review images', (

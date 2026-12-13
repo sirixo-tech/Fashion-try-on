@@ -51,9 +51,9 @@ describe.skipIf(!url)("Customer catalogue actions — PostgreSQL", () => {
         catalogKey: category,
         scope: "STORE",
         organizationId: stores[0]!,
-        name: "Jewellery",
+        name: "Tops",
         slug: category,
-        active: false,
+        active: true,
       },
     });
     for (const id of [product, foreign])
@@ -64,15 +64,14 @@ describe.skipIf(!url)("Customer catalogue actions — PostgreSQL", () => {
           organizationId: id === foreign ? stores[1]! : stores[0]!,
           scope: "STORE",
           categoryId: category,
-          name: "Ring",
+          name: "Shirt",
           slug: id,
-          productVertical: "JEWELLERY",
-          jewelleryType: "RING",
-          garmentIntent: "JEWELLERY",
-          garmentCategory: "RING",
+          productVertical: "GARMENT",
+          garmentIntent: "TOP",
+          garmentCategory: "TOP",
           audience: "UNISEX",
           active: true,
-          vtoEnabled: false,
+          vtoEnabled: true,
           imageUrl: "https://images.example.com/ring.webp",
         },
       });
@@ -90,7 +89,7 @@ describe.skipIf(!url)("Customer catalogue actions — PostgreSQL", () => {
     await db.customer.deleteMany({ where: { id: { in: owners } } });
     await db.$disconnect();
   });
-  it("saves browsable non-VTO products without a visit and returns complete details immediately", async () => {
+  it("saves eligible products without a visit and returns complete details immediately", async () => {
     const saved = await actions.save(owners[0]!, {
       source: "STORE",
       id: product,
@@ -100,11 +99,11 @@ describe.skipIf(!url)("Customer catalogue actions — PostgreSQL", () => {
       source: "STORE",
       storeId: stores[0],
       store: { id: stores[0] },
-      tryOnAvailable: false,
+      tryOnAvailable: true,
     });
     expect((await actions.saved(owners[0]!)).items[0]?.product).toMatchObject({
       id: product,
-      tryOnAvailable: false,
+      tryOnAvailable: true,
     });
     expect((await actions.saved(owners[1]!)).items).toEqual([]);
     await actions.remove(owners[1]!, "STORE", product);
@@ -125,6 +124,28 @@ describe.skipIf(!url)("Customer catalogue actions — PostgreSQL", () => {
       actions.save(owners[0]!, { source: "STORE", id: foreign }),
     ).rejects.toMatchObject({ status: 404 });
   });
+  it("hides a disabled saved product, rejects new saves and preserves its saved identity", async () => {
+    await db.product.update({
+      where: { id: product },
+      data: { vtoEnabled: false },
+    });
+    try {
+      expect((await actions.saved(owners[0]!)).items).toEqual([]);
+      await expect(
+        actions.save(owners[0]!, { source: "STORE", id: product }),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(
+        await db.customerSavedGarment.count({
+          where: { customerId: owners[0], sourceItemId: product },
+        }),
+      ).toBe(1);
+    } finally {
+      await db.product.update({
+        where: { id: product },
+        data: { vtoEnabled: true },
+      });
+    }
+  });
   it("preserves sample identifiers and keeps removed products removable", async () => {
     const sample = await actions.save(owners[0]!, {
       source: "DEMO",
@@ -142,7 +163,12 @@ describe.skipIf(!url)("Customer catalogue actions — PostgreSQL", () => {
     const saved = (await actions.saved(owners[0]!)).items.find(
       (p) => p.id === product,
     );
-    expect(saved?.product).toBeNull();
+    expect(saved).toBeUndefined();
+    expect(
+      await db.customerSavedGarment.count({
+        where: { customerId: owners[0], sourceItemId: product },
+      }),
+    ).toBe(1);
     await actions.remove(owners[0]!, "STORE", product);
     expect(
       (await actions.saved(owners[0]!)).items.map((p) => p.id),

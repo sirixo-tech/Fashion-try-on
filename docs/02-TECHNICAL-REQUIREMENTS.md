@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
+
+Apply active Store/category, enabled Try-On and GARMENT constraints, then reuse existing media/import checks before assembling eligible pages using bounded keyset batches. Details, saved-product reads and launch sources share eligibility; merchant and kiosk services stay unchanged. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.
+
 ### CUSTOMER-DISCOVERY-4 — Durable launch fanout (2026-12-13)
 
 Permission-guarded merchant announcement APIs persist a unique Store/kind/resource event. Bounded restart-safe fanout reuses customer inbox and encrypted device deliveries, rechecking eligibility before push. Session-owned lookup resolves taps; legacy clients retain look-only inbox and delivery behavior. See `CUSTOMER-MOBILE-DISCOVERY-4.md`.
