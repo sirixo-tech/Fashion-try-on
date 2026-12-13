@@ -24,6 +24,9 @@ export function customerConfig(env: NodeJS.ProcessEnv = process.env) {
     );
   return {
     enabled,
+    // Dormant implementation retained for a future approved phone-auth rollout.
+    // Deliberately not controlled by Firebase credentials or an environment flag.
+    phoneAuthEnabled: false,
     secret,
     googleClientIds: (env.SELFX_CUSTOMER_GOOGLE_CLIENT_IDS ?? "")
       .split(",")

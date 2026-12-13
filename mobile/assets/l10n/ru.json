@@ -752,5 +752,6 @@
   "This scheduled outfit is no longer available.": "Этот запланированный образ больше недоступен.",
   "This scheduled outfit changed. Reopen it and try again.": "Этот запланированный образ изменён. Откройте его заново и повторите попытку.",
   "Choose a valid calendar date.": "Выберите корректную дату.",
-  "Choose a date range of up to 31 days.": "Выберите период не более 31 дня."
+  "Choose a date range of up to 31 days.": "Выберите период не более 31 дня.",
+  "Welcome back": "С возвращением"
 }

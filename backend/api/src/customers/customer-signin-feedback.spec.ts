@@ -180,19 +180,15 @@ describe("Customer sign-in account feedback", () => {
     db.customer.findUnique.mockResolvedValue(account);
     await rejectedLogin("CUSTOMER_PASSWORD_NOT_SET", 409);
   });
-  it("never guesses among ambiguous legacy phone aliases", async () => {
-    db.customerIdentity.findMany.mockResolvedValue([
-      identity,
-      { ...identity, customerId: randomUUID() },
-    ]);
-    await rejectedLogin(
-      "CUSTOMER_EMAIL_SIGN_IN_REQUIRED",
-      409,
-      account.phoneNumber,
-    );
-  });
-  it("does not claim an unlinked phone means the customer has no email account", async () => {
-    await rejectedLogin("CUSTOMER_PHONE_NOT_LINKED", 409, account.phoneNumber);
+  it("rejects phone password aliases without resolving account ownership", async () => {
+    await expect(
+      auth.login(account.phoneNumber, "correct", "127.0.0.1"),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { error: { code: "CUSTOMER_PHONE_DISABLED" } },
+    });
+    expect(db.customerIdentity.findUnique).not.toHaveBeenCalled();
+    expect(db.customerSession.create).not.toHaveBeenCalled();
   });
   it("retains normal session creation for a verified password", async () => {
     db.customerIdentity.findUnique.mockResolvedValue(identity);
@@ -215,8 +211,8 @@ describe("Customer sign-in account feedback", () => {
     expect(db.customerIdentity.findUnique).not.toHaveBeenCalled();
     expect(db.customerSession.create).not.toHaveBeenCalled();
   });
-  it.each(["SUSPENDED", "PENDING_VERIFICATION"])(
-    "keeps %s phone accounts blocked with explicit availability feedback",
+  it.each(["ACTIVE", "SUSPENDED", "PENDING_VERIFICATION", "DELETED"])(
+    "blocks phone login for %s accounts before Firebase verification",
     async (status) => {
       db.customerIdentity.findUnique.mockResolvedValue({
         customer: { ...account, status },
@@ -225,32 +221,10 @@ describe("Customer sign-in account feedback", () => {
         auth.phoneLogin("firebase-token", "127.0.0.1", undefined, true),
       ).rejects.toMatchObject({
         status: 403,
-        response: { error: { code: "CUSTOMER_ACCOUNT_UNAVAILABLE" } },
+        response: { error: { code: "CUSTOMER_PHONE_DISABLED" } },
       });
-      expect(db.customer.update).not.toHaveBeenCalled();
+      expect(phone.verify).not.toHaveBeenCalled();
       expect(db.customerSession.create).not.toHaveBeenCalled();
     },
   );
-  it("keeps deleted phone identities unlinked and never creates a session", async () => {
-    db.customerIdentity.findUnique.mockResolvedValue({
-      customer: { ...account, status: "DELETED" },
-    });
-    await expect(
-      auth.phoneLogin("firebase-token", "127.0.0.1", undefined, true),
-    ).rejects.toMatchObject({
-      status: 409,
-      response: { error: { code: "CUSTOMER_PHONE_NOT_LINKED" } },
-    });
-    expect(db.customerSession.create).not.toHaveBeenCalled();
-  });
-  it("does not disclose account status for invalid Firebase proof", async () => {
-    phone.verify.mockRejectedValue(new Error("invalid proof"));
-    await expect(
-      auth.phoneLogin("invalid", "127.0.0.1", undefined, true),
-    ).rejects.toMatchObject({
-      status: 400,
-      response: { error: { code: "CUSTOMER_PHONE_INVALID" } },
-    });
-    expect(db.customerIdentity.findUnique).not.toHaveBeenCalled();
-  });
 });

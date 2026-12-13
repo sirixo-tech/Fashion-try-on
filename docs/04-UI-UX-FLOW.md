@@ -1,5 +1,14 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
+
+Use the approved reference layout with SelfX logo, cream background, orange
+primary actions, email/password fields, password visibility, Forgot password,
+Google and signup/sign-in links. Signup includes name and a Terms/Privacy
+checkbox. Phone fields, SMS consent, mobile tabs and Apple buttons are absent
+from this mobile entry UI. Keep scroll, keyboard, language and large-text
+accessibility.
+
 ### CUSTOMER-MOBILE-32 — Store product scan result (2026-12-02)
 
 The barcode result opens a compact product detail sheet with a contained garment

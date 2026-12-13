@@ -5,6 +5,7 @@ import '../experience/customer_media.dart';
 import '../l10n/customer_copy.dart';
 import '../services/customer_profile_photo.dart';
 import 'customer_code_screen.dart';
+import '../auth/customer_auth_policy.dart';
 import 'customer_security_screen.dart';
 import 'customer_profile_sheet.dart';
 import 'customer_sheet.dart';
@@ -324,23 +325,25 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                     ],
                   ),
                 ),
-                tile(
-                  Icons.phone_outlined,
-                  'Phone number',
-                  () => open(
-                    CustomerCodeScreen(
-                      auth: widget.auth,
-                      linkPhone: true,
-                      initialContact:
-                          profile?.phoneNumber ?? profile?.pendingPhoneNumber,
+                if (customerPhoneAuthEnabled)
+                  tile(
+                    Icons.phone_outlined,
+                    'Phone number',
+                    () => open(
+                      CustomerCodeScreen(
+                        auth: widget.auth,
+                        linkPhone: true,
+                        initialContact:
+                            profile?.phoneNumber ?? profile?.pendingPhoneNumber,
+                      ),
                     ),
+                    subtitle: profile?.phoneNumber != null
+                        ? 'Verified'
+                        : 'Not verified',
                   ),
-                  subtitle: profile?.phoneNumber != null
-                      ? 'Verified'
-                      : 'Not verified',
-                ),
-                if (profile?.phoneNumber != null ||
-                    profile?.pendingPhoneNumber != null)
+                if (customerPhoneAuthEnabled &&
+                    (profile?.phoneNumber != null ||
+                        profile?.pendingPhoneNumber != null))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(
                       start: 56,

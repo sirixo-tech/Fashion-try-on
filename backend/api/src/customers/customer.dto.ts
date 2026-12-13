@@ -17,10 +17,7 @@ export class CustomerEmailDto {
   @IsEmail() @MaxLength(320) email!: string;
 }
 export class CustomerLoginDto {
-  @IsString()
-  @MaxLength(320)
-  @Matches(/^(?:[^\s@]+@[^\s@]+\.[^\s@]+|\+[1-9]\d{7,14})$/)
-  email!: string;
+  @IsEmail() @MaxLength(320) email!: string;
   @IsString() @MinLength(1) @MaxLength(128) password!: string;
   @IsOptional() @IsString() @MaxLength(100) deviceName?: string;
 }

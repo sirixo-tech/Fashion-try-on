@@ -91,12 +91,7 @@ void main() {
         await tester.tap(find.text(d['Cancel']!));
         tester.view.viewInsets = FakeViewPadding.zero;
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text(d['Phone number']!));
-        await tester.tap(find.text(d['Phone number']!));
-        await tester.pumpAndSettle();
-        expect(find.text(d['Verify your phone']!), findsOneWidget);
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
+        expect(find.text(d['Phone number']!), findsNothing);
         auth.replayOnboarding();
         await settleLocale(tester);
         await tester.tap(find.byKey(const ValueKey('welcome-start')));
@@ -112,7 +107,7 @@ void main() {
         await tester.ensureVisible(find.text(d['Create an account']!));
         await tester.tap(find.text(d['Create an account']!));
         await tester.pumpAndSettle();
-        expect(find.text(d['Email or mobile number']!), findsOneWidget);
+        expect(find.text(d['Email address']!), findsOneWidget);
         // Leave errors unconsumed: Flutter reports layout failures with their location.
         await tester.pumpWidget(const SizedBox());
         auth.dispose();

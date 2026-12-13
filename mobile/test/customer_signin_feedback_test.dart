@@ -7,7 +7,6 @@ import 'package:selfx_customer/src/auth/customer_controller.dart';
 import 'package:selfx_customer/src/l10n/customer_copy.dart';
 import 'package:selfx_customer/src/l10n/customer_language.dart';
 import 'package:selfx_customer/src/ui/auth_screen.dart';
-import 'package:selfx_customer/src/ui/customer_phone_field.dart';
 import 'package:selfx_customer/src/ui/customer_theme.dart';
 import 'fakes.dart';
 import 'customer_code_test.dart' show FakePhone;
@@ -15,9 +14,6 @@ import 'customer_code_test.dart' show FakePhone;
 const missing =
     'No SelfX customer account was found with this email. Please check the address or create an account.';
 const wrong = 'Incorrect password. Try again or reset your password.';
-const unlinked =
-    'This phone is not linked. Sign in with email or create an account, then verify your phone in Account settings.';
-
 void main() {
   late FakeCustomerApi api;
   late CustomerController auth;
@@ -73,36 +69,9 @@ void main() {
       find.byType(TextFormField).at(1),
       'incorrect-password',
     );
-    await tap(tester, find.byType(Checkbox));
     api.handler = (path, method, body) async => throw failure;
     await tap(tester, find.widgetWithText(FilledButton, 'Sign in'));
     expect(auth.profile, isNull);
-  }
-
-  Future<void> phoneLogin(WidgetTester tester) async {
-    await mount(tester);
-    api.handler = (path, method, body) async {
-      if (path == '/auth/phone/request') {
-        return {'projectId': 'synthetic-project', 'resendAfterSeconds': 10};
-      }
-      if (path == '/auth/phone/login') {
-        throw const CustomerApiException(
-          'CUSTOMER_PHONE_NOT_LINKED',
-          unlinked,
-          409,
-        );
-      }
-      return {};
-    };
-    await tap(tester, find.text('Mobile (OTP)'));
-    await tester.enterText(find.byType(TextFormField).first, '+919876543210');
-    await tap(tester, find.byType(Checkbox));
-    await tap(tester, find.widgetWithText(FilledButton, 'Send code'));
-    await tester.enterText(
-      find.byKey(const ValueKey('mobile-otp-code')),
-      '123456',
-    );
-    await tap(tester, find.widgetWithText(FilledButton, 'Verify code'));
   }
 
   testWidgets('unknown sign-in email offers signup and preserves the address', (
@@ -181,41 +150,6 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Reset password'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets(
-    'unlinked phone offers signup with the number preserved and no diagnostics',
-    (tester) async {
-      await phoneLogin(tester);
-      expect(find.text(unlinked), findsOneWidget);
-      expect(find.textContaining('Verification error:'), findsNothing);
-      expect(
-        find.widgetWithText(TextButton, 'Sign in with email'),
-        findsOneWidget,
-      );
-      await tap(tester, find.widgetWithText(TextButton, 'Create account'));
-      expect(
-        tester
-            .state<CustomerPhoneFieldState>(
-              find.byType(CustomerPhoneField).first,
-            )
-            .canonical,
-        '+919876543210',
-      );
-      expect(auth.profile, isNull);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
-  testWidgets(
-    'unlinked phone can return to email sign-in without starting signup',
-    (tester) async {
-      await phoneLogin(tester);
-      await tap(tester, find.widgetWithText(TextButton, 'Sign in with email'));
-      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
-      expect(find.byKey(const ValueKey('mobile-otp-code')), findsNothing);
-      expect(find.widgetWithText(TextButton, 'Create account'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
   test(
     'new sign-in feedback stays specific and preserves provider names in all 20 languages',
     () {

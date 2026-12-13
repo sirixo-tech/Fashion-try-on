@@ -4,6 +4,7 @@ import 'package:selfx_customer/src/auth/customer_api.dart';
 import 'package:selfx_customer/src/auth/customer_controller.dart';
 import 'package:selfx_customer/src/auth/customer_phone.dart';
 import 'package:selfx_customer/src/customer_app.dart';
+import 'package:selfx_customer/src/ui/customer_code_screen.dart';
 import 'fakes.dart';
 import 'customer_languages_test.dart' show MemoryLanguageStore, settleLocale;
 
@@ -66,35 +67,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('sign-in clearly separates email/password from mobile OTP', (
-    tester,
-  ) async {
-    await mount(tester);
-    expect(find.text('Email'), findsOneWidget);
-    expect(find.text('Mobile (OTP)'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Phone number'), findsNothing);
-
-    await tap(tester, find.text('Mobile (OTP)'));
-    expect(find.text('Phone number'), findsOneWidget);
-    expect(find.text('Password'), findsNothing);
-    expect(find.text('Email address'), findsNothing);
-
-    await tap(tester, find.text('Email'));
-    expect(find.text('Email address'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Phone number'), findsNothing);
-    expect(phone.sent, isEmpty);
-  });
-  testWidgets('signup keeps its existing email or mobile identifier flow', (
-    tester,
-  ) async {
-    await mount(tester);
-    await tap(tester, find.text('Create an account'));
-    expect(find.text('Your name'), findsOneWidget);
-    expect(find.text('Email or mobile number'), findsOneWidget);
-    expect(find.text('Mobile (OTP)'), findsNothing);
-  });
   testWidgets(
     'Account security uses six-digit reset codes and an eight-character password minimum',
     (tester) async {
@@ -121,63 +93,36 @@ void main() {
       expect(auth.stage, CustomerStage.authentication);
     },
   );
-  testWidgets('unconfigured phone sign-in never calls Firebase or sends SMS', (
+  testWidgets('stale phone screens cannot send SMS even with server support', (
     tester,
   ) async {
+    api.phoneAvailable = true;
     await mount(tester);
-    await tap(tester, find.text('Mobile (OTP)'));
-    await tester.enterText(find.byType(TextFormField).first, '+919876543210');
-    await tester.pump();
-    await tap(tester, find.byType(CheckboxListTile));
-    await tap(tester, find.widgetWithText(FilledButton, 'Send code'));
-    expect(find.text('Phone sign-in is not configured yet.'), findsOneWidget);
+    await tester.pumpWidget(
+      MaterialApp(home: CustomerCodeScreen(auth: auth, linkPhone: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Send code'), findsNothing);
     expect(phone.sent, isEmpty);
-    expect(api.calls.where((c) => c.path == '/auth/phone/request'), isEmpty);
+    expect(api.calls.where((c) => c.path.contains('/phone')), isEmpty);
   });
-  testWidgets(
-    'phone verification refreshes a previously disabled server capability before sending',
-    (tester) async {
-      await mount(tester);
-      expect(auth.capabilities.phone, false);
-      api.phoneAvailable = true;
-      await tap(tester, find.text('Mobile (OTP)'));
-      await tester.enterText(find.byType(TextFormField).first, '+919876543210');
-      await tester.pump();
-      await tap(tester, find.byType(CheckboxListTile));
-      await tap(tester, find.widgetWithText(FilledButton, 'Send code'));
-      expect(auth.capabilities.phone, true);
-      expect(phone.sent, ['+919876543210']);
-      expect(find.text('Phone sign-in is not configured yet.'), findsNothing);
-    },
-  );
-  testWidgets(
-    'phone linking requires consent and sends only verified proof to the authenticated account',
-    (tester) async {
-      api.phoneAvailable = true;
-      await mount(tester);
-      await auth.signIn('customer@example.test', 'synthetic-password');
-      await tester.pumpAndSettle();
-      final owner = auth.profile!.id;
-      await tap(tester, find.text('Me'));
-      await tap(tester, find.text('Profile'));
-      await tap(tester, find.text('Phone number'));
-      await tester.enterText(find.byType(TextFormField).first, '+919876543210');
-      await tester.pump();
-      await tap(tester, find.widgetWithText(FilledButton, 'Send code'));
-      expect(phone.sent, isEmpty);
-      await tap(tester, find.byType(CheckboxListTile));
-      await tap(tester, find.widgetWithText(FilledButton, 'Send code'));
-      expect(phone.sent, ['+919876543210']);
-      await tester.enterText(find.byType(TextFormField).last, '123456');
-      await tap(tester, find.widgetWithText(FilledButton, 'Verify code'));
-      final link = api.calls.singleWhere((c) => c.path == '/me/phone');
-      expect(link.token, isNotNull);
-      expect(link.body, {
-        'idToken': 'synthetic-firebase-id-token',
-        'acceptPhoneVerification': true,
-      });
-      expect(auth.profile!.id, owner);
-      expect(auth.profile!.phoneNumber, '+919876543210');
+  test(
+    'a Firebase token cannot create a phone login or link from dormant code',
+    () async {
+      for (final link in [false, true]) {
+        await expectLater(
+          auth.finishPhone('synthetic-firebase-id-token', link: link),
+          throwsA(
+            isA<CustomerApiException>().having(
+              (e) => e.code,
+              'code',
+              'CUSTOMER_PHONE_DISABLED',
+            ),
+          ),
+        );
+      }
+      expect(api.calls, isEmpty);
     },
   );
 }

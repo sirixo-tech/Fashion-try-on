@@ -1,5 +1,12 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
+
+No schema migration or customer-data rewrite is required for email-first
+authentication. Retain phone fields, FIREBASE_PHONE identities, consent records
+and related indexes for future use. The runtime policy disables phone
+authentication; existing identities, credits and customer IDs are preserved.
+
 ### CUSTOMER-MOBILE-32 — Store product identity snapshots (2026-12-02)
 
 Migration `20261202000000_customer_tryon_product_snapshots` adds nullable

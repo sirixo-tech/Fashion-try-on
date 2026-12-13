@@ -468,14 +468,16 @@ describe.skipIf(!url)(
       ).rejects.toMatchObject({ status: 400 });
       expect(await db.customerSession.count()).toBe(1);
     });
-    it("uses an email-verified phone/password alias without granting SMS ownership, and rejects ambiguous aliases", async () => {
+    it("dormant implementation: uses an email-verified phone/password alias without granting SMS ownership, and rejects ambiguous aliases", async () => {
+      auth.config.phoneAuthEnabled = true; // Exercise preserved code only; production stays disabled.
       const number = "+919876543210";
       const request = await auth.signup(
         { ...signup(), phoneNumber: number },
         ip,
       );
       await expect(auth.login(number, password, ip)).rejects.toMatchObject({
-        status: 401,
+        status: 409,
+        response: { error: { code: "CUSTOMER_PHONE_NOT_LINKED" } },
       });
       const value = await code();
       await auth.verifyEmail(email, value, ip, request.signupProof);
@@ -494,7 +496,8 @@ describe.skipIf(!url)(
         data: { pendingPhoneNumber: number },
       });
       await expect(auth.login(number, password, ip)).rejects.toMatchObject({
-        status: 401,
+        status: 409,
+        response: { error: { code: "CUSTOMER_EMAIL_SIGN_IN_REQUIRED" } },
       });
       const first = await auth.login(email, password, ip);
       if (!("accessToken" in first)) throw Error("Expected session");
@@ -507,7 +510,8 @@ describe.skipIf(!url)(
         data: { status: "SUSPENDED" },
       });
       await expect(auth.login(number, password, ip)).rejects.toMatchObject({
-        status: 401,
+        status: 403,
+        response: { error: { code: "CUSTOMER_ACCOUNT_UNAVAILABLE" } },
       });
     });
     it("links Google only after recent authenticated consent, preserves customer identity and rejects mismatches", async () => {
@@ -539,7 +543,8 @@ describe.skipIf(!url)(
         auth.linkOAuth(bearer(original), input, ip),
       ).rejects.toMatchObject({ status: 403 });
     });
-    it("admits phone requests every ten seconds, charges no rejected retries and serializes concurrent admissions", async () => {
+    it("dormant implementation: admits phone requests every ten seconds, charges no rejected retries and serializes concurrent admissions", async () => {
+      auth.config.phoneAuthEnabled = true; // Exercise preserved code only; production stays disabled.
       const number = "+919876543210";
       for (let i = 0; i < 4; i++)
         await auth.rate("phone-request-number", number, 3);
@@ -579,7 +584,8 @@ describe.skipIf(!url)(
         status: 429,
       });
     });
-    it("links a verified phone only to the authenticated account and keeps identity/history across phone login", async () => {
+    it("dormant implementation: links a verified phone only to the authenticated account and keeps identity/history across phone login", async () => {
+      auth.config.phoneAuthEnabled = true; // Exercise preserved code only; production stays disabled.
       const first = await register();
       await expect(
         auth.phoneLogin("synthetic-token", ip, undefined, true),
@@ -604,9 +610,10 @@ describe.skipIf(!url)(
       });
       await expect(
         auth.phoneLogin("synthetic-token", ip, undefined, true),
-      ).rejects.toMatchObject({ status: 401 });
+      ).rejects.toMatchObject({ status: 403, response: { error: { code: "CUSTOMER_ACCOUNT_UNAVAILABLE" } } });
     });
-    it("does not extend phone-link authentication time through refresh, rejects stale/invalid proofs and fails closed without Firebase", async () => {
+    it("dormant implementation: does not extend phone-link authentication time through refresh, rejects stale/invalid proofs and fails closed without Firebase", async () => {
+      auth.config.phoneAuthEnabled = true; // Exercise preserved code only; production stays disabled.
       const first = await register();
       await db.customerSession.updateMany({
         data: { authenticatedAt: new Date(Date.now() - 11 * 60000) },

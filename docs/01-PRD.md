@@ -1,5 +1,12 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
+
+Customer app signup collects name, email, password and explicit Terms/Privacy
+acceptance. Verify email before password access. Login offers email/password and
+Google. Phone fields, SMS login/linking and the proposed Superadmin toggle are
+not offered; the existing OTP implementation stays dormant.
+
 ### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
 
 Scanning a SelfX Store garment barcode opens public product details with its

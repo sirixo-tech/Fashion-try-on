@@ -11,7 +11,6 @@ import 'package:selfx_customer/src/auth/customer_controller.dart';
 import 'package:selfx_customer/src/customer_app.dart';
 import 'package:selfx_customer/src/ui/customer_skeleton.dart';
 import 'package:selfx_customer/src/ui/customer_theme.dart';
-import 'package:selfx_customer/src/ui/customer_phone_field.dart';
 import 'package:selfx_customer/src/ui/customer_experience_screens.dart';
 import 'fakes.dart';
 
@@ -87,10 +86,6 @@ void main() {
   }
 
   Future<void> login(WidgetTester tester) async {
-    final policy = find.byType(Checkbox);
-    if (tester.widget<Checkbox>(policy).value != true) {
-      await tap(tester, policy);
-    }
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'customer@example.test',
@@ -254,7 +249,7 @@ void main() {
       expect(find.text('Keep the looks\nyou love.'), findsOneWidget);
       await tap(tester, find.text('Skip'));
       expect(store.complete, isTrue);
-      expect(find.text('Your next look\nstarts here.'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
     },
   );
   testWidgets(
@@ -263,10 +258,7 @@ void main() {
       await mount(tester);
       expect(find.text('Continue with Google'), findsOneWidget);
       await tap(tester, find.widgetWithText(FilledButton, 'Sign in'));
-      expect(
-        find.text('Enter a valid phone number with country code.'),
-        findsOneWidget,
-      );
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
       expect(api.calls.where((call) => call.path == '/auth/login'), isEmpty);
       await tap(
         tester,
@@ -286,6 +278,7 @@ void main() {
         find.byType(TextFormField).at(2),
         'a-secure-password',
       );
+      await tap(tester, find.byType(Checkbox));
       await tap(tester, find.widgetWithText(FilledButton, 'Create account'));
       expect(find.byType(CheckboxListTile), findsNothing);
       expect(
@@ -530,10 +523,8 @@ void main() {
 
     await tap(tester, find.text('Me'));
     await tap(tester, find.text('Profile'));
-    await tap(tester, find.text('Phone number'));
-    expect(find.text('Verify your phone'), findsOneWidget);
+    expect(find.text('Phone number'), findsNothing);
     await tap(tester, find.byType(BackButton));
-    expect(find.byTooltip('Scan Store QR'), findsOneWidget);
 
     await tap(tester, find.byKey(const ValueKey('header-credits')));
     expect(find.byType(CustomerPlansScreen), findsOneWidget);
@@ -578,7 +569,7 @@ void main() {
     await login(tester);
     await tap(tester, find.text('Me'));
     await tap(tester, find.text('Log out'));
-    expect(find.text('Your next look\nstarts here.'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Ava Morgan'), findsNothing);
     expect(store.token, isNull);
   });
@@ -719,19 +710,12 @@ void main() {
       }
       await tap(tester, find.text('Skip'));
       await capture('sign-in');
-      await tap(tester, find.text('Mobile (OTP)'));
-      await capture('mobile-otp-contact');
-      await tap(tester, find.text('Email'));
       await tap(tester, find.text('Create an account'));
       expect(
         tester.getTopLeft(find.byType(CustomerBrand)).dy,
         greaterThanOrEqualTo(0),
       );
       await capture('sign-up');
-      await tester.enterText(find.byType(TextFormField).at(1), '+16505553434');
-      await tester.pumpAndSettle();
-      await capture('sign-up-number');
-      await tap(tester, find.text('Use email'));
       await tap(tester, find.widgetWithText(TextButton, 'Sign in'));
       await login(tester);
       await capture('home');
@@ -758,24 +742,6 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('profile-photo-action')));
       await capture('profile-photo-consent');
       await tap(tester, find.text('Cancel'));
-      await tap(tester, find.text('Phone number'));
-      await capture('phone-link');
-      await tap(
-        tester,
-        find
-            .descendant(
-              of: find.byType(CustomerPhoneField),
-              matching: find.byType(OutlinedButton),
-            )
-            .first,
-      );
-      await capture('country-picker');
-      await tester.enterText(find.byType(TextField).last, '+44');
-      await tester.pumpAndSettle();
-      await capture('country-search');
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-      await tap(tester, find.byType(BackButton));
       await tap(tester, find.text('Your name'));
       await capture('profile-edit');
       await tap(tester, find.text('Cancel'));

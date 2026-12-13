@@ -1,5 +1,13 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
+
+Customer phone authentication is disabled in backend configuration independently
+of Firebase readiness. Reject phone preflight, Firebase-token login, phone
+linking and password aliases; expose phone=false in capabilities. Retain
+implementation and data. Existing email verification/recovery, session checks
+and secure Google linking remain. See `CUSTOMER-MOBILE-EMAIL-AUTH.md`.
+
 ### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
 
 The customer barcode lookup returns public details for active or inactive Store

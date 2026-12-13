@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../auth/customer_api.dart';
 import '../auth/customer_controller.dart';
 import '../auth/customer_phone.dart';
+import '../auth/customer_auth_policy.dart';
 import '../l10n/customer_copy.dart';
 import 'customer_theme.dart';
 import 'customer_phone_field.dart';
@@ -116,6 +117,7 @@ class _CustomerCodeScreenState extends State<CustomerCodeScreen> {
   }
 
   Future<void> send() async {
+    if (!customerPhoneAuthEnabled) return;
     if (cooldown > 0 || !(form.currentState?.validate() ?? false)) return;
     if (phone && !consent) {
       setState(() => error = 'Accept phone verification to continue.');
@@ -206,7 +208,23 @@ class _CustomerCodeScreenState extends State<CustomerCodeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    if (!customerPhoneAuthEnabled) {
+      return Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: const SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: CustomerText('Sign in with email'),
+          ),
+        ),
+      );
+    }
+    return _phoneForm(context);
+  }
+
+  // Preserved for a future approved phone-auth rollout.
+  Widget _phoneForm(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
       appBar: AppBar(

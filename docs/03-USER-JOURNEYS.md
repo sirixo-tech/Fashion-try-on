@@ -1,5 +1,12 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
+
+Customers create an account with name/email/password and Terms acceptance,
+verify the email code, then sign in with email/password or Google. Forgot
+password uses an email reset code. No phone fields or phone-linking step are
+shown. Preserve existing customer IDs, credits, history and sessions.
+
 ### CUSTOMER-MOBILE-32 — Scan a Store garment (2026-12-02)
 
 From the app scanner, a customer scans a product barcode and sees its image,

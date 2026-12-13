@@ -269,9 +269,9 @@ describe("Customer HTTP validation and auth boundary", () => {
     });
     expect(response.statusCode).toBe(400);
   });
-  it("accepts canonical mobile/password login while rejecting ambiguous or invalid contact payloads", async () => {
+  it("accepts email/password login and rejects phone aliases and invalid contact payloads", async () => {
     auth.login.mockResolvedValue({ accessToken: "fixture" });
-    for (const email of ["customer@example.test", "+919876543210"]) {
+    for (const email of ["customer@example.test"]) {
       expect(
         (
           await app.inject({
@@ -288,7 +288,13 @@ describe("Customer HTTP validation and auth boundary", () => {
         undefined,
       );
     }
-    for (const email of ["9876543210", "bad email", "+00000000", ""]) {
+    for (const email of [
+      "+919876543210",
+      "9876543210",
+      "bad email",
+      "+00000000",
+      "",
+    ]) {
       expect(
         (
           await app.inject({

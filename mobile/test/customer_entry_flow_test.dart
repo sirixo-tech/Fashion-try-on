@@ -40,10 +40,7 @@ void main() {
         find.byType(SingleChildScrollView).first,
       );
       expect(view.controller!.offset, 0);
-      expect(
-        find.text('A little more you.\nA world of style.').hitTestable(),
-        findsOneWidget,
-      );
+      expect(find.text('Create account').first.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

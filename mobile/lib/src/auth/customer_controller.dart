@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'customer_api.dart';
 import 'customer_identity.dart';
 import 'customer_phone.dart';
+import 'customer_auth_policy.dart';
 import 'session_store.dart';
 import '../l10n/customer_language.dart';
 import '../services/customer_country.dart';
@@ -204,6 +205,12 @@ class CustomerController extends ChangeNotifier {
   }
 
   Future<void> finishPhone(String idToken, {required bool link}) async {
+    if (!customerPhoneAuthEnabled) {
+      throw const CustomerApiException(
+        'CUSTOMER_PHONE_DISABLED',
+        'Phone sign-in is unavailable. Sign in with email or Google.',
+      );
+    }
     if (link) {
       await authorized(
         '/me/phone',

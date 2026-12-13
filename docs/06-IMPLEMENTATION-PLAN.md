@@ -1,5 +1,13 @@
 ## Document Evolution
 
+### CUSTOMER-MOBILE — Email-first authentication (2026-12-13)
+
+Implement the approved email/password and Google customer entry redesign, block
+all phone authentication on the server, retain dormant OTP support, and verify
+email signup/recovery, Google identity preservation, old-client rejection and
+responsive/localized UI. Audit existing account readiness before deployment. API
+deployment and app distribution remain separate authorized steps.
+
 ### CUSTOMER-MOBILE-32 — Store barcode experience (2026-12-02)
 
 Deliver the public Store-GARMENT barcode details lookup, mobile detail sheet,

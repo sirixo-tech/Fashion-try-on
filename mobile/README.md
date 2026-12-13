@@ -1,5 +1,13 @@
 # SelfX customer app — first milestone
 
+Customer authentication now uses **Email/password and Google**. Signup collects
+name, email, password and Terms acceptance; verification and recovery use email
+codes. Phone fields/login/linking are hidden and server-blocked, with the existing
+Firebase OTP implementation retained dormant. See
+[Email-first authentication](../docs/CUSTOMER-MOBILE-EMAIL-AUTH.md) for rollout,
+account readiness and restoration boundaries. API deployment and app rebuild are
+required separately.
+
 Source **0.13.3+19** adds soft-peach Upload/Camera button backgrounds and
 orange/terracotta person/shirt badges in empty Try-On photo slots. Card layout,
 photo selection, consent and uploaded previews retain their existing behavior.

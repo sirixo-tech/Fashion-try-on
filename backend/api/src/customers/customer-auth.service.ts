@@ -107,7 +107,10 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
       providers: {
         google: this.config.enabled && this.config.googleClientIds.length > 0,
         apple: this.config.enabled && this.config.appleClientIds.length > 0,
-        phone: this.config.enabled && (this.phone?.ready() ?? false),
+        phone:
+          this.config.enabled &&
+          this.config.phoneAuthEnabled &&
+          (this.phone?.ready() ?? false),
         emailCode: this.config.enabled,
       },
       termsVersion: CUSTOMER_TERMS_VERSION,
@@ -510,6 +513,12 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
   }
   private assertPhoneReady() {
     this.assertEnabled();
+    if (!this.config.phoneAuthEnabled)
+      customerError(
+        "CUSTOMER_PHONE_DISABLED",
+        "Phone sign-in is unavailable. Sign in with email or Google.",
+        403,
+      );
     if (!this.phone?.ready())
       customerError(
         "CUSTOMER_PHONE_UNAVAILABLE",
@@ -601,6 +610,7 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
     deviceName: string | undefined,
     acceptPhoneVerification: boolean,
   ) {
+    this.assertPhoneReady();
     if (!acceptPhoneVerification)
       customerError(
         "CUSTOMER_PHONE_CONSENT_REQUIRED",
@@ -646,6 +656,7 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
     );
   }
   async linkPhone(header: string | undefined, idToken: string, ip: string) {
+    this.assertPhoneReady();
     const principal = await this.requireCustomer(header);
     await this.limit("phone-link-customer", principal.customer.id, 5);
     await this.limit("phone-link-ip", ip, 20);
@@ -884,6 +895,7 @@ export class CustomerAuthService implements OnModuleInit, OnModuleDestroy {
     deviceName?: string,
   ) {
     const identifier = normalize(emailInput);
+    if (!identifier.includes("@")) this.assertPhoneReady();
     await this.limit("login-ip", ip, 30);
     await this.limit("login-email", identifier, 10);
     let identity:

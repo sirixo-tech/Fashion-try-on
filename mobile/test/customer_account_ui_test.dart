@@ -62,11 +62,23 @@ void main() {
   }
 
   testWidgets(
-    'country dropdown searches names/calling codes and remembers a selection across phone entry screens',
+    'dormant phone field retains country selection and canonical formatting',
     (tester) async {
-      await mount(tester, login: false);
-      await tap(tester, find.text('Create an account'));
-      await tap(tester, find.text('Use phone number'));
+      final contact = TextEditingController();
+      addTearDown(contact.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CustomerPhoneField(
+              controller: contact,
+              countries: auth.countries,
+              label: 'Phone number',
+              allowEmail: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('IN +91'), findsOneWidget);
       await tap(tester, find.text('IN +91'));
       await tester.enterText(find.byType(TextField).last, '+44');
