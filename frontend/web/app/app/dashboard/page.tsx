@@ -180,7 +180,7 @@ export default function DashboardPage() {
                   router.push(
                     dashboard.canChooseStore && dashboard.storeId
                       ? `/app/stores/${encodeURIComponent(dashboard.storeId)}/products`
-                      : "/app/products",
+                      : "/app/online-store/products",
                   ),
               }
             : analysisAction

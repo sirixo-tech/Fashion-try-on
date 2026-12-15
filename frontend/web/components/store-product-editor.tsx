@@ -137,7 +137,7 @@ export function StoreProductEditor({
   dirtyRef.current = dirty;
   const back = targetStore
     ? `/app/stores/${targetStore}/products`
-    : `/app/products/${vertical === "JEWELLERY" ? "jewellery" : "garments"}`;
+    : `/app/online-store/products/${vertical === "JEWELLERY" ? "jewellery" : "garments"}`;
   const change = () => setDirty(true);
   const isAddGarment = !targetStore && !productId && vertical === "GARMENT";
   const mainImageSrc = preview || form.imageUrl || product?.image.url;

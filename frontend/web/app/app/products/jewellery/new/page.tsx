@@ -1,4 +1,4 @@
-import { StoreProductEditor } from "@/components/store-product-editor";
+import { redirect } from "next/navigation";
 export default function Page() {
-  return <StoreProductEditor vertical="JEWELLERY" />;
+  redirect("/app/online-store/products/jewellery/new");
 }

@@ -53,6 +53,157 @@ Phone fields, SMS consent, mobile tabs and Apple buttons are absent
 from this mobile entry UI. Keep scroll, keyboard, language and large-text
 accessibility.
 
+### ONLINE-STORE-12 — VASTRAA Theme 5 (2026-12-11)
+
+Add Theme 5 as an ivory, burgundy and antique-gold Indian textiles design based
+on the supplied Juice reference. Use Cormorant Garamond headings, Arimo body
+text, a three-image hero carousel, and theme-matched category, product, fabric,
+occasion, story, collection, trust and footer sections. All five themes use the
+same Store products, collections, page content, navigation and footer settings.
+Only the theme presentation and optional Theme 5 hero images/palette differ.
+
+### ONLINE-STORE-11 — Enabled starter pages (2026-12-10)
+
+About Us and Contact Us are visible with their sample content when a Store has
+no saved page settings. Default header and footer page links work immediately.
+Saving either page as hidden keeps it unavailable until the Store enables it.
+
+### ONLINE-STORE-10 — Complete default homepage sequence (2026-12-09)
+
+Every theme renders the twelve shared homepage sections in the approved order.
+Empty catalog and collection states show theme appropriate sample cards and
+imagery, with visible sample labels. Hero banners have accessible previous/next
+controls; the existing teal autoplay retains pause control and reduced motion
+behavior. Category, fabric, occasion and sample collection links lead to the
+homepage product grid without opening missing pages. Saved Store content replaces
+the corresponding samples. The shared footer shows the newsletter field and
+Subscribe button in a clearly disabled coming-soon state until subscription
+handling exists. Checkout, cart, wishlist and account actions still require
+their supporting workflows.
+
+### ONLINE-STORE-9 — Contact Us page (2026-12-08)
+
+Online Store > Pages lists Contact Us beside About Us. The Contact editor controls
+visibility, title/URL name, introduction, optional opening hours, HTTPS directions
+link, direct WhatsApp chat number and SEO fields. Email, phone and physical address
+are read from shared Store General settings and are not duplicated in page content.
+The saved page renders in all five theme shells, using their fonts, colors and
+shapes. Empty details are omitted; hidden and missing URLs remain unavailable.
+Menus can link the page, and About contact CTAs link to it when enabled.
+
+### ONLINE-STORE-8 — First Store page: About Us (2026-12-08)
+
+Enable Online Store > Pages and initially show About Us as the first page. Its editor has
+Introduction & visibility, ordered story/image-text/values/founder-or-team/CTA
+sections, and Search & sharing. Provide compact uploads/HTTPS image URLs, section
+visibility/order, up to six value cards, two buttons, a URL name and SEO fields.
+Reuse floating save, success toast, shared loading/errors and Store permissions.
+Empty optional sections are hidden. New Stores start with a hidden empty page.
+Navigation can link the saved About page in header/footer menus. All themes use
+their own shell, fonts, colors and shapes; direct hidden/missing URLs show an
+unavailable state. Contact CTAs use shared Store email/phone, and are omitted if
+neither exists and the Contact page is hidden. Other page types remain for later page-by-page implementation.
+
+### ONLINE-STORE-7 — Collections and Navigation (2026-12-08)
+
+Activate Online Store > Collections and Navigation. Collections controls title,
+URL name, description, compact image upload/URL, visibility, product selection
+with paginated search, product order and collection order. Navigation manages
+reusable two-level menus with Home, collections, Store products and HTTPS links.
+Header & footer assigns menus and controls footer visibility, about/copyright,
+shared email/phone visibility and social links. Save uses the floating action
+and success toasts; rejected edits are preserved. Four themes retain their own
+fonts, palette and shapes for collection browsing, nested menus and footer.
+Hidden/missing destinations show an unavailable state. Pages remains disabled.
+
+### ONLINE-STORE-6 — Atelier Studio fourth theme (2026-12-08)
+
+Atelier Studio adapts the second user-supplied Juice template as the fourth
+choice. Keep its cream ground, Lato/Courier typography, compact navigation,
+inset studio hero, dark split panel, category tiles, editorial banner and quiet
+footer. Original fashion studio, fabric, portrait and craft imagery replaces
+the reference's art supplies. Product cards have restrained rounded corners
+and use real Store product media, names and currency. Categories appear only
+when matching Store products exist; category buttons and Search filter the
+same product projection. Store branding, shared copy and contacts remain
+consistent with other themes. Each theme retains its own visual settings.
+Atelier has three campaign images under Hero and its fourth image under
+Editorial banner, with upload and HTTPS URL controls. Store theme includes its
+palettes, color pickers and typography choices. Unsupported cart, reviews,
+variant swatches, chat and newsletter actions are not shown. Reduced motion
+disables the subtle hero entrance effect.
+
+### ONLINE-STORE-5 — Juice Theme 1 (2026-12-08)
+
+Juice Textiles replaces Frontkit as the first Store theme while retaining the
+saved `frontkit` identifier. It uses the supplied design's monochrome portrait,
+plum background, Instrument Serif and Roboto Mono, rounded paired campaign
+images, full-width story panels and large Store wordmark. The Store's selected
+products appear in rounded catalog cards. Shop and campaign links lead to that
+grid; Search filters it. Branding, copy, campaign photos, editorial image,
+palette and typography remain editable in the existing settings categories.
+The ten campaign inputs are named for their page positions rather than a
+carousel. Craft story copy is editable in Hero settings. The separate Editorial
+banner image is the first image in the two-panel story section. All themes use
+the same Store catalog and contacts. The other two renderers retain their
+visuals. The footer uses actual Store contacts and working collection links;
+bag, account, newsletter, social and policy flows await supporting features.
+Reduced motion disables the reference entrance/reveal effects. Fonts and
+campaign photos are local assets. Settings saves continue to use success toasts
+and View store continues to use the shared loading screen.
+
+### ONLINE-STORE-2 — Homepage settings and Store view (2026-12-07)
+
+The Store dashboard keeps its main sidebar and header on Online Store routes.
+Online Store expands in that sidebar to Visit Online Store, Settings and
+Products. Visit Online Store opens the saved storefront as a full page in a new
+browser tab, without dashboard chrome or preview labels. The page remains
+private until publishing exists and shows saved Store content. The editor's
+View store link opens the same route. Products opens the Store catalog with
+Garments and Jewellery tabs, including the existing add and edit flows. The
+separate top-level Products menu is removed. Homepage products remains in
+Settings to select featured catalog items. Existing `/app/products` URLs
+redirect to the catalog under Online Store. Collections, Pages and Navigation appear as
+disabled future entries until their workflows exist. Settings opens a second
+category menu inside the dashboard, with the selected form on its right.
+Each category has an icon; the selected category uses a tinted background,
+accent-colored label and a left marker while retaining a visible keyboard focus.
+General settings edits the shared Store name, logo, contact details and regional
+preferences through the existing Store APIs. The Store name and logo are used
+across the dashboard, mobile Store page and online store. The former Store
+Settings route leads to this panel. Hero header, Store theme, Homepage products
+and Editorial banner open their website-only settings; there is no separate
+Branding & header section.
+Store theme offers curated font pairings and palettes, with color pickers for
+adjustments. Changes appear across the full storefront after saving the draft.
+The Store theme panel selects Juice Textiles (formerly Frontkit), Vastra, or
+Vastra Teal. Vastra has an editorial
+garments and textiles Homepage; switching themes preserves Store catalog and
+shared draft content. Visit Online Store and View store open the selected saved
+theme. Vastra's category entries appear only when matching Store products exist;
+search and category selection filter the Homepage product grid.
+The third choice, Vastra Teal, uses the same Store products and Homepage sections
+with a deep teal and gold visual style. Its Hero panel manages one to five
+slides with individual desktop and optional mobile images, copy and
+primary/optional secondary buttons. Buttons target available Homepage sections;
+arrows and pagination dots switch slides, and visitors can pause automatic
+rotation. Reduced-motion preference pauses rotation by default.
+Category or fabric destinations are shown only when matching Store
+products make those sections available. Vastra Teal places the same product
+filter capability in compact tabs above the product grid.
+The online Store header uses the shared Store logo from General settings. Hero
+supports badge, headline, button and carousel image edits; Editorial banner
+supports its own image upload. Images may also be set through HTTPS URLs. Save
+draft floats at the bottom right of website settings, while General settings
+has its own floating Save changes action.
+The full-page Store view shows saved content. The first theme uses the Juice
+editorial layout described above, with real Store products, an editorial section
+and footer.
+With no featured selection, it shows up to six
+recent active native Store products; unavailable selections are omitted. Page
+links scroll to visible sections. Product pages and purchase controls are
+deferred until real commerce actions exist.
+
 ### CUSTOMER-MOBILE-32 — Store product scan result (2026-12-02)
 
 The barcode result opens a compact product detail sheet with a contained garment

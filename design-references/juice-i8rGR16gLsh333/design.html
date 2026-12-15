@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARCHES — Fine Art Papers, Boards, Pigments &amp; Brushes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #fffaf0;
+      --bg-placeholder: #efeadf;
+      --bg-portrait: #d4cfc4;
+      --ink: #252525;
+      --white: #ffffff;
+      --dark-shipping: #292a25;
+      --dark-band: #292a24;
+      --badge-bg: #d9d9cf;
+      --badge-ink: #6b6b64;
+      --footer-label: #93938d;
+      --footer-legal: #96968f;
+      --field-rule: #555a52;
+      --field-placeholder: #cccccc;
+      --chat-bg: #202020;
+      --gutter: 16px;
+      --gap: 16px;
+      --section-space: 48px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-cream);
+      color: var(--ink);
+      font-family: 'Lato', sans-serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Container */
+    .container {
+      width: 100%;
+      padding-left: var(--gutter);
+      padding-right: var(--gutter);
+    }
+
+    .section {
+      margin-top: var(--section-space);
+    }
+
+    /* Typography */
+    .t-display {
+      font-family: 'Lato', sans-serif;
+      font-size: 48px;
+      line-height: 50px;
+      font-weight: 400;
+      letter-spacing: -1.2px;
+    }
+
+    .t-section {
+      font-family: 'Lato', sans-serif;
+      font-size: 34px;
+      line-height: 35px;
+      font-weight: 400;
+      letter-spacing: -1px;
+    }
+
+    .t-studio {
+      font-family: 'Lato', sans-serif;
+      font-size: 26px;
+      line-height: 27px;
+      font-weight: 400;
+      letter-spacing: -0.7px;
+    }
+
+    .t-category {
+      font-family: 'Lato', sans-serif;
+      font-size: 25px;
+      line-height: 26px;
+      font-weight: 400;
+      letter-spacing: -0.7px;
+    }
+
+    .t-quote {
+      font-family: 'Lato', sans-serif;
+      font-size: 24px;
+      line-height: 28px;
+      font-weight: 400;
+      letter-spacing: -0.6px;
+    }
+
+    .t-press {
+      font-family: 'Anton', sans-serif;
+      font-size: 27px;
+      line-height: 31px;
+      font-weight: 400;
+      letter-spacing: -1px;
+    }
+
+    .t-body {
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 400;
+    }
+
+    .t-studio-copy {
+      font-size: 13px;
+      line-height: 19px;
+      font-weight: 400;
+    }
+
+    .t-feature-copy {
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 400;
+    }
+
+    .t-category-copy {
+      font-size: 12px;
+      line-height: 17px;
+      font-weight: 400;
+    }
+
+    /* Underlined Text Links */
+    .text-link {
+      position: relative;
+      display: inline-block;
+      font-size: 12px;
+      line-height: 17px;
+      font-weight: 400;
+      padding-bottom: 4px;
+      margin-top: 16px;
+      cursor: pointer;
+    }
+
+    .text-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: currentColor;
+      transform-origin: left center;
+    }
+
+    .text-link:hover::after,
+    .text-link:focus-visible::after {
+      animation: linkRedraw 240ms ease-in-out forwards;
+    }
+
+    @keyframes linkRedraw {
+      0% {
+        transform: scaleX(1);
+        transform-origin: right center;
+      }
+      48% {
+        transform: scaleX(0);
+        transform-origin: right center;
+      }
+      52% {
+        transform: scaleX(0);
+        transform-origin: left center;
+      }
+      100% {
+        transform: scaleX(1);
+        transform-origin: left center;
+      }
+    }
+
+    /* Shipping Bar */
+    .shipping-bar {
+      height: 30px;
+      background-color: var(--dark-shipping);
+      color: var(--bg-cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 15px;
+      font-weight: 400;
+      text-transform: uppercase;
+    }
+
+    /* Navigation */
+    .site-nav {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: var(--gutter);
+      padding-right: 24px;
+      background-color: var(--bg-cream);
+    }
+
+    .wordmark {
+      font-family: 'Courier Prime', monospace;
+      font-size: 25px;
+      line-height: 29px;
+      font-weight: 400;
+      letter-spacing: 1px;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      position: relative;
+      display: inline-block;
+      font-size: 11px;
+      line-height: 15px;
+      font-weight: 400;
+      text-transform: uppercase;
+      color: var(--ink);
+      padding-bottom: 3px;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: var(--ink);
+      transform: scaleX(0);
+      transform-origin: right center;
+      transition: transform 180ms ease-out;
+    }
+
+    .nav-links a:hover::after,
+    .nav-links a:focus-visible::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+
+    /* Banners */
+    .banner {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-placeholder);
+    }
+
+    .banner-hero {
+      height: 599px;
+    }
+
+    .banner-boards {
+      height: 570px;
+    }
+
+    .banner-pigments {
+      height: 610px;
+    }
+
+    .banner-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .banner-pigments .banner-img {
+      height: 116%;
+      top: -8%;
+    }
+
+    /* Subtle warm scrim for guaranteed text legibility on bright daylight/photo banners */
+    .banner-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        25deg,
+        rgba(255, 250, 240, 0.72) 0%,
+        rgba(255, 250, 240, 0.36) 36%,
+        rgba(255, 250, 240, 0) 68%
+      );
+      pointer-events: none;
+    }
+
+    .banner-copy {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      width: 410px;
+      max-width: calc(100% - 32px);
+      color: var(--ink);
+      z-index: 2;
+    }
+
+    .banner-copy p {
+      margin-top: 24px;
+      max-width: 355px;
+    }
+
+    .banner-boards .banner-copy p,
+    .banner-pigments .banner-copy p {
+      max-width: 410px;
+    }
+
+    /* Hero load animations */
+    .hero-heading-mask {
+      overflow: hidden;
+      display: block;
+    }
+
+    .hero-heading-inner {
+      display: block;
+    }
+
+    .js-motion .banner-hero .banner-img {
+      transform: scale(1.04);
+      transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion.is-loaded .banner-hero .banner-img {
+      transform: scale(1);
+    }
+
+    .js-motion .hero-heading-inner {
+      transform: translateY(20px);
+      opacity: 0;
+      transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 200ms,
+                  opacity 600ms ease-out 200ms;
+    }
+
+    .js-motion.is-loaded .hero-heading-inner {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .js-motion .hero-fade {
+      opacity: 0;
+      transition: opacity 500ms ease-out 350ms;
+    }
+
+    .js-motion.is-loaded .hero-fade {
+      opacity: 1;
+    }
+
+    /* Grids */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: var(--gap);
+      row-gap: var(--section-space);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--gap);
+      row-gap: var(--section-space);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gap);
+      row-gap: var(--section-space);
+    }
+
+    .section-heading {
+      margin-bottom: 16px;
+    }
+
+    .strip-below-banner {
+      margin-top: 16px;
+    }
+
+    /* Product Cards */
+    .product-card {
+      display: block;
+      position: relative;
+      color: var(--ink);
+    }
+
+    .product-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      background-color: var(--bg-placeholder);
+    }
+
+    .product-media img {
+      transition: transform 250ms ease-out;
+      will-change: transform;
+    }
+
+    .product-card:hover .product-media img,
+    .product-card:focus-visible .product-media img {
+      transform: scale(1.03);
+    }
+
+    /* Hero strip reveal */
+    .js-motion .strip-card .product-media img {
+      clip-path: inset(100% 0 0 0);
+      transition: clip-path 500ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 250ms ease-out;
+    }
+
+    .js-motion.is-loaded .strip-card .product-media img {
+      clip-path: inset(0 0 0 0);
+    }
+
+    .js-motion .strip-card:nth-child(1) .product-media img { transition-delay: 600ms, 0ms; }
+    .js-motion .strip-card:nth-child(2) .product-media img { transition-delay: 680ms, 0ms; }
+    .js-motion .strip-card:nth-child(3) .product-media img { transition-delay: 760ms, 0ms; }
+    .js-motion .strip-card:nth-child(4) .product-media img { transition-delay: 840ms, 0ms; }
+
+    /* Watercolor scroll settle */
+    .js-motion .wc-card .product-media img {
+      transform: scale(1.03);
+      transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .wc-grid.in-view .wc-card .product-media img {
+      transform: scale(1);
+    }
+
+    .js-motion .wc-grid.in-view .wc-card:hover .product-media img {
+      transform: scale(1.03);
+      transition-delay: 0ms;
+      transition-duration: 250ms;
+    }
+
+    .js-motion .wc-card:nth-child(1) .product-media img { transition-delay: 0ms; }
+    .js-motion .wc-card:nth-child(2) .product-media img { transition-delay: 60ms; }
+    .js-motion .wc-card:nth-child(3) .product-media img { transition-delay: 120ms; }
+    .js-motion .wc-card:nth-child(4) .product-media img { transition-delay: 180ms; }
+    .js-motion .wc-card:nth-child(5) .product-media img { transition-delay: 240ms; }
+    .js-motion .wc-card:nth-child(6) .product-media img { transition-delay: 300ms; }
+
+    /* Badges */
+    .badges {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .badges-stack {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .badge {
+      display: inline-block;
+      background-color: var(--badge-bg);
+      color: var(--badge-ink);
+      font-size: 12px;
+      line-height: 17px;
+      font-weight: 400;
+      padding: 5px 9px;
+      border-radius: 0;
+    }
+
+    .product-name {
+      margin-top: 10px;
+      font-size: 16px;
+      line-height: 19px;
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    .product-price {
+      margin-top: 2px;
+      font-size: 14px;
+      line-height: 17px;
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    /* Swatches */
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 11px;
+    }
+
+    .swatch {
+      width: 19px;
+      height: 19px;
+      display: block;
+      border-radius: 0;
+      flex-shrink: 0;
+    }
+
+    /* Signature swatch deal animation */
+    .js-motion .swatch {
+      clip-path: inset(0 0 100% 0);
+      transition: clip-path 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .swatches-revealed .swatch {
+      clip-path: inset(0 0 0 0);
+    }
+
+    /* Studio Series Panel */
+    .studio-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: var(--dark-band);
+      min-height: 320px;
+      height: 320px;
+      color: var(--bg-cream);
+      overflow: hidden;
+    }
+
+    .studio-left {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .studio-left h2 {
+      max-width: 290px;
+      color: var(--bg-cream);
+    }
+
+    .studio-bottom {
+      max-width: 290px;
+    }
+
+    .studio-bottom p {
+      color: var(--bg-cream);
+    }
+
+    .studio-bottom .text-link {
+      color: var(--bg-cream);
+    }
+
+    .studio-right {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--dark-band);
+    }
+
+    .js-motion .studio-right img {
+      transform: scale(1.05);
+      transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .studio-panel.in-view .studio-right img {
+      transform: scale(1);
+    }
+
+    /* Category Pair */
+    .category-card-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background-color: var(--bg-placeholder);
+      overflow: hidden;
+    }
+
+    .category-card-title {
+      margin-top: 16px;
+    }
+
+    .category-card-copy {
+      margin-top: 16px;
+    }
+
+    /* Press Quote */
+    .press-quote {
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+      padding-left: var(--gutter);
+      padding-right: var(--gutter);
+    }
+
+    .press-source {
+      margin-top: 24px;
+      color: var(--ink);
+    }
+
+    /* Artists & Journal Split */
+    .split-feature {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--gap);
+      align-items: start;
+    }
+
+    .split-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background-color: var(--bg-placeholder);
+      overflow: hidden;
+    }
+
+    .split-media-portrait {
+      background-color: var(--bg-portrait);
+    }
+
+    .split-content p {
+      margin-top: 24px;
+      max-width: 455px;
+    }
+
+    /* Why Arches */
+    .why-grid {
+      margin-top: 65px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--gap);
+      row-gap: 32px;
+    }
+
+    .why-icon {
+      width: 34px;
+      height: 34px;
+      color: var(--ink);
+      display: block;
+    }
+
+    .why-title {
+      margin-top: 20px;
+      font-size: 16px;
+      line-height: 19px;
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    .why-copy {
+      margin-top: 10px;
+      color: var(--ink);
+    }
+
+    /* Newsletter */
+    .newsletter-block {
+      max-width: 450px;
+    }
+
+    .newsletter-block p {
+      margin-top: 16px;
+    }
+
+    .email-form {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-top: 20px;
+      padding-bottom: 6px;
+    }
+
+    .email-form::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: var(--field-rule);
+      transform-origin: left center;
+    }
+
+    .js-motion .newsletter-form::after {
+      transform: scaleX(0);
+      transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .newsletter-form.in-view::after {
+      transform: scaleX(1);
+    }
+
+    .email-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Lato', sans-serif;
+      font-size: 12px;
+      line-height: 17px;
+      color: var(--ink);
+      padding-right: 12px;
+    }
+
+    .email-input::placeholder {
+      color: var(--field-placeholder);
+    }
+
+    .email-submit {
+      position: relative;
+      font-size: 12px;
+      line-height: 17px;
+      font-weight: 400;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .email-submit::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: currentColor;
+    }
+
+    .email-submit:hover::after,
+    .email-submit:focus-visible::after {
+      animation: linkRedraw 240ms ease-in-out forwards;
+    }
+
+    .form-feedback {
+      font-size: 12px;
+      line-height: 17px;
+      margin-top: 8px;
+      min-height: 17px;
+      color: var(--badge-ink);
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: var(--section-space);
+      background-color: var(--dark-band);
+      color: var(--bg-cream);
+      min-height: 330px;
+      padding: 32px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2.5fr 1fr 1fr 1fr 1fr;
+      column-gap: 16px;
+      row-gap: 32px;
+    }
+
+    .footer-seal {
+      width: 65px;
+      height: 65px;
+      display: block;
+      color: var(--bg-cream);
+    }
+
+    .footer-stay {
+      margin-top: 30px;
+      color: var(--bg-cream);
+    }
+
+    .footer-form {
+      max-width: 260px;
+      margin-top: 12px;
+    }
+
+    .footer-form .email-input {
+      color: var(--bg-cream);
+    }
+
+    .footer-form .email-submit {
+      color: var(--bg-cream);
+    }
+
+    .footer-col-label {
+      font-size: 11px;
+      line-height: 15px;
+      font-weight: 400;
+      text-transform: uppercase;
+      color: var(--footer-label);
+      margin-bottom: 15px;
+    }
+
+    .footer-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-links a {
+      font-size: 12px;
+      line-height: 17px;
+      font-weight: 400;
+      color: var(--bg-cream);
+    }
+
+    .footer-links a:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .footer-legal {
+      margin-top: 32px;
+      border-top: 1px solid var(--footer-legal);
+      padding-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--footer-legal);
+    }
+
+    .footer-legal-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-legal-links a:hover {
+      color: var(--bg-cream);
+    }
+
+    /* Chat Button */
+    .chat-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      width: 49px;
+      height: 49px;
+      border-radius: 50%;
+      background-color: var(--chat-bg);
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: background-color 150ms ease, transform 120ms ease;
+    }
+
+    .chat-btn:hover {
+      background-color: var(--ink);
+    }
+
+    .chat-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Responsive: 700px and below */
+    @media (max-width: 700px) {
+      .site-nav {
+        height: 100px;
+        flex-wrap: wrap;
+        align-content: center;
+        gap: 10px;
+        padding-right: 16px;
+      }
+
+      .wordmark {
+        font-size: 23px;
+        line-height: 27px;
+      }
+
+      .nav-links {
+        gap: 13px;
+        flex-wrap: wrap;
+      }
+
+      .nav-links a {
+        font-size: 9px;
+        line-height: 13px;
+      }
+
+      .t-display {
+        font-size: 36px;
+        line-height: 38px;
+        letter-spacing: -0.9px;
+      }
+
+      .t-section {
+        font-size: 28px;
+        line-height: 30px;
+        letter-spacing: -0.8px;
+      }
+
+      .t-studio {
+        font-size: 23px;
+        line-height: 25px;
+      }
+
+      .banner-hero,
+      .banner-boards,
+      .banner-pigments {
+        height: 475px;
+      }
+
+      .banner-copy {
+        left: 12px;
+        bottom: 12px;
+        width: 260px;
+      }
+
+      .grid-4,
+      .grid-3,
+      .grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 12px;
+        row-gap: 24px;
+      }
+
+      .product-name {
+        font-size: 13px;
+        line-height: 16px;
+      }
+
+      .product-price {
+        font-size: 11px;
+        line-height: 14px;
+      }
+
+      .swatch {
+        width: 9px;
+        height: 9px;
+      }
+
+      .studio-panel {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+
+      .studio-left {
+        gap: 24px;
+      }
+
+      .studio-right {
+        height: 260px;
+      }
+
+      .split-feature {
+        grid-template-columns: 1fr;
+        row-gap: 24px;
+      }
+
+      .why-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 12px;
+        row-gap: 24px;
+        margin-top: 32px;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .footer-wide {
+        grid-column: 1 / -1;
+      }
+
+      .chat-btn {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+      }
+
+      .js-motion .banner-hero .banner-img,
+      .js-motion .hero-heading-inner,
+      .js-motion .hero-fade,
+      .js-motion .strip-card .product-media img,
+      .js-motion .wc-card .product-media img,
+      .js-motion .studio-right img,
+      .js-motion .swatch,
+      .js-motion .newsletter-form::after {
+        transform: none !important;
+        opacity: 1 !important;
+        clip-path: none !important;
+      }
+
+      .nav-links a::after {
+        transform: scaleX(0);
+        transition: opacity 120ms ease !important;
+        opacity: 0;
+      }
+
+      .nav-links a:hover::after,
+      .nav-links a:focus-visible::after {
+        transform: scaleX(1);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Shipping Bar -->
+  <div class="shipping-bar">Free shipping on orders over $75 in the US</div>
+
+  <!-- Navigation -->
+  <header class="site-nav">
+    <a href="#" class="wordmark" aria-label="ARCHES Home">ARCHES</a>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a href="#new-notable">SHOP</a></li>
+        <li><a href="#watercolor-paper">WATERCOLOR PAPER</a></li>
+        <li><a href="#artistic-boards">ARTISTIC BOARDS</a></li>
+        <li><a href="#drawing-sketching">DRAWING &amp; SKETCHING</a></li>
+        <li><a href="#pigments">PIGMENTS</a></li>
+        <li><a href="#brushes">BRUSHES</a></li>
+        <li><a href="#cart" id="cart-link">CART (0)</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <!-- New & Notable Banner -->
+    <section id="new-notable" class="section container">
+      <div class="banner banner-hero">
+        <img
+          src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/0.jpg"
+          alt="A dark-haired woman in a grey blazer and white shirt sitting cross-legged on a low wooden bench, sketching in an open pale pad beside watercolor pans and brushes in a bright daylight studio"
+          class="banner-img"
+          data-img="0"
+        >
+        <div class="banner-scrim" aria-hidden="true"></div>
+        <div class="banner-copy">
+          <h1 class="t-display hero-heading-mask"><span class="hero-heading-inner">New &amp; Notable</span></h1>
+          <p class="t-body hero-fade">Our latest product launches include an innovative line of color rendering boards, a new series of premium sketchbook pads, and a limited edition watercolor paper perfect for artists of all levels.</p>
+          <a href="#paper-products" class="text-link hero-fade">Shop Now</a>
+        </div>
+      </div>
+
+      <!-- New & Notable Product Strip -->
+      <div class="grid-4 strip-below-banner" data-swatch-row>
+        <a href="#product-yoko" class="product-card strip-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/1.jpg" alt="Arches x Yoko Ono Collaboration veiled translucent pale yellow sheet" data-img="1">
+          </div>
+          <div class="product-name">Arches x Yoko Ono Collaboration</div>
+          <div class="product-price">$112.00</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#e9e8e3"></span>
+            <span class="swatch" style="background:#51483f"></span>
+            <span class="swatch" style="background:#364750"></span>
+            <span class="swatch" style="background:#34434b"></span>
+            <span class="swatch" style="background:#466475"></span>
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#617150"></span>
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+            <span class="swatch" style="background:#f5eddb"></span>
+          </div>
+        </a>
+
+        <a href="#studio-series" class="product-card strip-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/2.jpg" alt="Studio Series white sheet folded into soft rippling waves" data-img="1">
+          </div>
+          <div class="product-name">Studio Series</div>
+          <div class="product-price">$12.95</div>
+        </a>
+
+        <a href="#product-painting-kit" class="product-card strip-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/3.jpg" alt="Painting All Over Place Kit small red-orange printed package with pale label" data-img="1">
+          </div>
+          <div class="product-name">Painting All Over Place Kit</div>
+          <div class="product-price">$135.00</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#e9e8e3"></span>
+            <span class="swatch" style="background:#51483f"></span>
+            <span class="swatch" style="background:#364750"></span>
+            <span class="swatch" style="background:#34434b"></span>
+            <span class="swatch" style="background:#466475"></span>
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#617150"></span>
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+            <span class="swatch" style="background:#f5eddb"></span>
+          </div>
+        </a>
+
+        <a href="#product-xl-sketchbook" class="product-card strip-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/4.jpg" alt="Extra Large Sketchbook Pad white drawing pad with dark strip along left edge" data-img="1">
+          </div>
+          <div class="product-name">Extra Large Sketchbook Pad</div>
+          <div class="product-price">$21.95</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Studio Series Panel -->
+    <section id="studio-series" class="section container">
+      <div class="studio-panel" data-observe>
+        <div class="studio-left">
+          <h2 class="t-studio">Say hello to our new Studio Series.</h2>
+          <div class="studio-bottom">
+            <p class="t-studio-copy">Introducing our newest paper innovation, the Arches Studio Series. Made with 100% cotton, this lightweight and acid-free paper is designed to elevate your art practice.</p>
+            <a href="#paper-products" class="text-link">Shop Now</a>
+          </div>
+        </div>
+        <div class="studio-right">
+          <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/5.jpg" alt="White cotton sheet folded into broad sculptural waves with directional light and deep blue shadow" data-img="2">
+        </div>
+      </div>
+    </section>
+
+    <!-- Paper Products -->
+    <section id="paper-products" class="section container">
+      <h2 class="t-section section-heading">Paper Products</h2>
+      <div class="grid-4" data-swatch-row>
+        <a href="#product-textured-trios" class="product-card">
+          <div class="product-media">
+            <div class="badges">
+              <span class="badge">New</span>
+              <span class="badge">Limited Edition</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/6.jpg" alt="Three overlapping white sheets with fine embossed wave lines" data-img="3">
+          </div>
+          <div class="product-name">Textured Trios</div>
+          <div class="product-price">$16.95</div>
+        </a>
+
+        <a href="#product-painting-in-progress" class="product-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/7.jpg" alt="Blue and cream patterned sheet over a speckled sheet" data-img="3">
+          </div>
+          <div class="product-name">Painting in Progress Kit</div>
+          <div class="product-price">$39.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#364750"></span>
+            <span class="swatch" style="background:#34434b"></span>
+            <span class="swatch" style="background:#466475"></span>
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#617150"></span>
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+            <span class="swatch" style="background:#f5eddb"></span>
+          </div>
+        </a>
+
+        <a href="#product-play-plan-create" class="product-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/8.jpg" alt="Pad with a magenta cover edge and a white embossed sheet" data-img="3">
+          </div>
+          <div class="product-name">Play Plan Create Kit</div>
+          <div class="product-price">$34.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#51483f"></span>
+            <span class="swatch" style="background:#364750"></span>
+            <span class="swatch" style="background:#34434b"></span>
+            <span class="swatch" style="background:#466475"></span>
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#617150"></span>
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+            <span class="swatch" style="background:#f5eddb"></span>
+          </div>
+        </a>
+
+        <a href="#product-xl-pad-no1" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/9.jpg" alt="White sheet embossed with a large numeral 1" data-img="3">
+          </div>
+          <div class="product-name">Arches Extra Large Sketchbook Pad No. 1</div>
+          <div class="product-price">$13.95</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Artistic Boards Full-Bleed Banner -->
+    <section id="artistic-boards" class="section">
+      <div class="banner banner-boards">
+        <img
+          src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/10.jpg"
+          alt="A woman in a dark cap and rolled blue work shirt seated on the floor before a cream sofa, drawing with a pencil on a pad resting on her knee"
+          class="banner-img"
+          data-img="4"
+        >
+        <div class="banner-scrim" aria-hidden="true"></div>
+        <div class="banner-copy">
+          <h2 class="t-display">Artistic Boards</h2>
+          <p class="t-body">Explore our collection of high-quality boards designed for painting, drawing, and mixed media projects. From color rendering boards to watercolor paper, we have the perfect board for any artistic endeavor.</p>
+          <a href="#category-pair" class="text-link">Shop All Boards</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Pair -->
+    <section id="category-pair" class="section container">
+      <div class="grid-2">
+        <article>
+          <div class="category-card-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/11.jpg" alt="Overhead flat-lay of overlapping orange, pale blue, speckled cream and textured pink sheets with a white Color Rendering Board packet" data-img="5">
+          </div>
+          <h3 class="t-category category-card-title">Artistic Boards</h3>
+          <p class="t-category-copy category-card-copy">Discover our range of color rendering boards, watercolor paper, and drawing pads. Whether you're a professional artist or a beginner, we have the perfect board for your needs.</p>
+          <a href="#artistic-boards" class="text-link">Shop Artistic Boards</a>
+        </article>
+
+        <article>
+          <div class="category-card-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/12.jpg" alt="Overhead flat-lay of loose yellow, dark mottled brown-black, pale blue and red-orange sheets with a white Watercolor Paper packet" data-img="6">
+          </div>
+          <h3 class="t-category category-card-title">Watercolor Paper</h3>
+          <p class="t-category-copy category-card-copy">Explore our collection of watercolor paper and find the perfect surface for your artistic vision. Choose from a range of textures, weights, and formats to suit your artistic style.</p>
+          <a href="#watercolor-paper" class="text-link">Shop Watercolor Paper</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Press Quote -->
+    <section class="section press-quote" aria-label="Press review">
+      <blockquote class="t-quote">“Arches is a visionary brand that has found a way to combine the best of traditional art supplies with modern technology.”</blockquote>
+      <div class="t-press press-source">FAST COMPANY</div>
+    </section>
+
+    <!-- Watercolor Paper -->
+    <section id="watercolor-paper" class="section container">
+      <h2 class="t-section section-heading">Watercolor Paper</h2>
+      <div class="grid-3 wc-grid" data-observe data-swatch-row>
+        <a href="#wc-green" class="product-card wc-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/13.jpg" alt="Stack of green watercolor paper on a pale neutral ground" data-img="7">
+          </div>
+          <div class="product-name">Watercolor Paper – Green</div>
+          <div class="product-price">$11.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#617150"></span>
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+          </div>
+        </a>
+
+        <a href="#wc-blue" class="product-card wc-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/14.jpg" alt="Stack of bright blue watercolor paper on a pale neutral ground" data-img="7">
+          </div>
+          <div class="product-name">Watercolor Paper – Blue</div>
+          <div class="product-price">$11.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#364750"></span>
+            <span class="swatch" style="background:#34434b"></span>
+            <span class="swatch" style="background:#466475"></span>
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+          </div>
+        </a>
+
+        <a href="#wc-pale-blue" class="product-card wc-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/15.jpg" alt="Stack of pale blue watercolor paper on a pale neutral ground" data-img="7">
+          </div>
+          <div class="product-name">Watercolor Paper – Pale Blue</div>
+          <div class="product-price">$11.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+          </div>
+        </a>
+
+        <a href="#wc-yellow" class="product-card wc-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/16.jpg" alt="Stack of yellow watercolor paper on a pale neutral ground" data-img="7">
+          </div>
+          <div class="product-name">Watercolor Paper – Yellow</div>
+          <div class="product-price">$11.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+          </div>
+        </a>
+
+        <a href="#wc-brown" class="product-card wc-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/17.jpg" alt="Stack of dark mottled brown watercolor paper on a pale neutral ground" data-img="7">
+          </div>
+          <div class="product-name">Watercolor Paper – Brown</div>
+          <div class="product-price">$11.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#51483f"></span>
+            <span class="swatch" style="background:#364750"></span>
+            <span class="swatch" style="background:#34434b"></span>
+            <span class="swatch" style="background:#466475"></span>
+            <span class="swatch" style="background:#415e41"></span>
+            <span class="swatch" style="background:#617150"></span>
+            <span class="swatch" style="background:#65614b"></span>
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+          </div>
+        </a>
+
+        <a href="#wc-orange" class="product-card wc-card">
+          <div class="product-media">
+            <div class="badges"><span class="badge">New</span></div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/18.jpg" alt="Stack of orange watercolor paper on a pale neutral ground" data-img="7">
+          </div>
+          <div class="product-name">Watercolor Paper – Orange</div>
+          <div class="product-price">$11.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#544542"></span>
+            <span class="swatch" style="background:#696e73"></span>
+            <span class="swatch" style="background:#857b66"></span>
+            <span class="swatch" style="background:#ad9f7c"></span>
+            <span class="swatch" style="background:#b3a583"></span>
+            <span class="swatch" style="background:#d4c5a0"></span>
+            <span class="swatch" style="background:#cbbba3"></span>
+            <span class="swatch" style="background:#d7c9ae"></span>
+            <span class="swatch" style="background:#e4d8c0"></span>
+            <span class="swatch" style="background:#f1e7d2"></span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Drawing & Sketching -->
+    <section id="drawing-sketching" class="section container">
+      <h2 class="t-section section-heading">Drawing &amp; Sketching</h2>
+      <div class="grid-3" data-swatch-row>
+        <a href="#drawing-pad" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/19.jpg" alt="Drawing pad with a yellow cover edge on a pale neutral ground" data-img="8">
+          </div>
+          <div class="product-name">Drawing Pad</div>
+          <div class="product-price">$18.95</div>
+        </a>
+
+        <a href="#graphite-marker" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/20.jpg" alt="Black graphite marker with a white label on a pale neutral ground" data-img="8">
+          </div>
+          <div class="product-name">Graphite Marker 2B</div>
+          <div class="product-price">$6.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#51483f"></span>
+          </div>
+        </a>
+
+        <a href="#xl-sketchbook-no2" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/21.jpg" alt="Pale pad corner with a red edge on a pale neutral ground" data-img="8">
+          </div>
+          <div class="product-name">XL Sketchbook Pad No. 2</div>
+          <div class="product-price">$21.95</div>
+        </a>
+
+        <a href="#charcoal-marker" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/22.webp" alt="Black charcoal marker isolated on a pale neutral ground" data-img="8">
+          </div>
+          <div class="product-name">Charcoal Marker</div>
+          <div class="product-price">$6.95</div>
+          <div class="swatches" aria-label="Available colours">
+            <span class="swatch" style="background:#252525"></span>
+            <span class="swatch" style="background:#51483f"></span>
+          </div>
+        </a>
+
+        <a href="#xl-sketchbook-no1" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/23.jpg" alt="White pad with a dark left strip on a pale neutral ground" data-img="8">
+          </div>
+          <div class="product-name">XL Sketchbook Pad No. 1</div>
+          <div class="product-price">$21.95</div>
+        </a>
+
+        <a href="#sketchbook-pad" class="product-card">
+          <div class="product-media">
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/24.jpg" alt="Yellow-covered pad with a white embossed sheet on a pale neutral ground" data-img="8">
+          </div>
+          <div class="product-name">Sketchbook Pad</div>
+          <div class="product-price">$9.95</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Pigments Full-Bleed Banner -->
+    <section id="pigments" class="section">
+      <div class="banner banner-pigments" id="pigments-banner">
+        <img
+          src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/25.jpg"
+          alt="A hand holding a paintbrush whose tip drags a broad wet orange-red stroke through an open watercolor palette"
+          class="banner-img"
+          id="pigments-img"
+          data-img="9"
+        >
+        <div class="banner-scrim" aria-hidden="true"></div>
+        <div class="banner-copy">
+          <h2 class="t-display">Pigments for<br>expressive painting</h2>
+          <p class="t-body">Our premium pigments are made with the highest quality ingredients to ensure vibrant colors and excellent lightfastness. Available in a range of hues and formulations, our pigments are perfect for artists who demand the very best.</p>
+          <a href="#brushes" class="text-link">Shop All Pigments</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Brushes -->
+    <section id="brushes" class="section container">
+      <h2 class="t-section section-heading">Brushes</h2>
+      <div class="grid-3">
+        <a href="#brush-yellow" class="product-card">
+          <div class="product-media">
+            <div class="badges badges-stack">
+              <span class="badge">Coming Soon</span>
+              <span class="badge">New</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/26.jpg" alt="Upright script brush with yellow bristles and thin dark ferrule on a pale ground" data-img="10">
+          </div>
+          <div class="product-name">Script Brush – Yellow</div>
+          <div class="product-price">Coming Soon</div>
+        </a>
+
+        <a href="#brush-green" class="product-card">
+          <div class="product-media">
+            <div class="badges badges-stack">
+              <span class="badge">Coming Soon</span>
+              <span class="badge">New</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/27.jpg" alt="Upright script brush with green bristles and thin dark ferrule on a pale ground" data-img="10">
+          </div>
+          <div class="product-name">Script Brush – Green</div>
+          <div class="product-price">Coming Soon</div>
+        </a>
+
+        <a href="#brush-dark" class="product-card">
+          <div class="product-media">
+            <div class="badges badges-stack">
+              <span class="badge">Coming Soon</span>
+              <span class="badge">New</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/28.jpg" alt="Upright script brush with dark bristles and thin dark ferrule on a pale ground" data-img="10">
+          </div>
+          <div class="product-name">Script Brush – Dark</div>
+          <div class="product-price">Coming Soon</div>
+        </a>
+
+        <a href="#brush-orange" class="product-card">
+          <div class="product-media">
+            <div class="badges badges-stack">
+              <span class="badge">Coming Soon</span>
+              <span class="badge">New</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/29.jpg" alt="Upright script brush with orange bristles and thin dark ferrule on a pale ground" data-img="10">
+          </div>
+          <div class="product-name">Script Brush – Orange</div>
+          <div class="product-price">Coming Soon</div>
+        </a>
+
+        <a href="#brush-red" class="product-card">
+          <div class="product-media">
+            <div class="badges badges-stack">
+              <span class="badge">Coming Soon</span>
+              <span class="badge">New</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/30.jpg" alt="Upright script brush with red bristles and thin dark ferrule on a pale ground" data-img="10">
+          </div>
+          <div class="product-name">Script Brush – Red</div>
+          <div class="product-price">Coming Soon</div>
+        </a>
+
+        <a href="#brush-light" class="product-card">
+          <div class="product-media">
+            <div class="badges badges-stack">
+              <span class="badge">Coming Soon</span>
+              <span class="badge">New</span>
+            </div>
+            <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/31.jpg" alt="Upright script brush with pale bristles and thin dark ferrule on a pale ground" data-img="10">
+          </div>
+          <div class="product-name">Script Brush – Light</div>
+          <div class="product-price">Coming Soon</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Artists Split -->
+    <section id="artists" class="section container">
+      <div class="split-feature">
+        <div class="split-media split-media-portrait">
+          <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/32.jpg" alt="Monochrome close-up portrait of a dark-haired woman with a translucent pale yellow sheet veiling her eyes" data-img="11">
+        </div>
+        <div class="split-content">
+          <h2 class="t-section">Artists</h2>
+          <p class="t-feature-copy">At Arches, we believe that art is a powerful force for positive change. That's why we're proud to support a diverse community of artists who use their creativity to make a difference in the world. From emerging talent to established masters, our artists represent a wide range of styles, mediums, and perspectives.</p>
+          <a href="#journal" class="text-link">View All</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Arches? -->
+    <section id="why-arches" class="section container">
+      <h2 class="t-section">Why Arches?</h2>
+      <div class="why-grid">
+        <div>
+          <svg class="why-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <ellipse cx="12" cy="12" rx="4.2" ry="9"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <path d="M4.6 7.5h14.8"/>
+            <path d="M4.6 16.5h14.8"/>
+          </svg>
+          <h3 class="why-title">Pioneering Innovation</h3>
+          <p class="t-body why-copy">We are committed to pushing the boundaries of what's possible in art supply manufacturing. Our state-of-the-art production facilities allow us to create high-quality products that meet the unique needs of working artists.</p>
+        </div>
+
+        <div>
+          <svg class="why-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 11.5A8.5 8.5 0 1 0 11.5 20.5"/>
+            <path d="M12 3.5c-2.5 2.4-3.8 5.2-3.8 8.5s1.3 6.1 3.8 8.5"/>
+            <line x1="3.5" y1="12" x2="15" y2="12"/>
+            <path d="M15.5 20.5c3.2 0 5-2 5-5-3 0-5 1.8-5 5z"/>
+            <line x1="15.5" y1="20.5" x2="18.5" y2="17.5"/>
+          </svg>
+          <h3 class="why-title">Sustainability</h3>
+          <p class="t-body why-copy">We are committed to minimizing our environmental impact and have implemented a range of sustainable practices in our manufacturing processes. From using renewable energy sources to reducing waste and emissions, we are dedicated to creating a more sustainable future for our planet.</p>
+        </div>
+
+        <div>
+          <svg class="why-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12,3 15.8,5.2 15.8,9.6 12,11.8 8.2,9.6 8.2,5.2"/>
+            <polygon points="7.5,11.2 11.3,13.4 11.3,17.8 7.5,20 3.7,17.8 3.7,13.4"/>
+            <polygon points="16.5,11.2 20.3,13.4 20.3,17.8 16.5,20 12.7,17.8 12.7,13.4"/>
+          </svg>
+          <h3 class="why-title">Unrivaled Quality</h3>
+          <p class="t-body why-copy">Our products are made using only the finest raw materials, and our rigorous quality control processes ensure that every product meets the highest standards of excellence. Whether you're a professional artist or a hobbyist, you can trust Arches to deliver consistent, reliable quality that stands the test of time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Arches Journal -->
+    <section id="journal" class="section container">
+      <div class="split-feature">
+        <div class="split-media">
+          <div class="badges"><span class="badge">Limited Edition</span></div>
+          <img src="https://tryjuice.ai/api/photos/b2b15cfc-7b05-4c04-b0b6-6af2d1b92af9/33.jpg" alt="A dark figure in a black hat and long dark coat sitting beside a bright sunlit window with a small round orange light glowing at the chest" data-img="12">
+        </div>
+        <div class="split-content">
+          <h2 class="t-display">Arches Journal</h2>
+          <p class="t-feature-copy">The Arches x Yoko Ono collaboration is a celebration of the intersection between art, music, and design. This limited edition collection features a range of products inspired by Yoko Ono's iconic visual style, including painting surfaces, sketchbook pads, and more. Each piece in the collection is designed to inspire creativity and self-expression, and to pay homage to the pioneering spirit of one of the world's most influential artists.</p>
+          <a href="#new-notable" class="text-link">View All</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section id="newsletter" class="section container">
+      <div class="newsletter-block">
+        <h2 class="t-section">Sign up for our newsletter</h2>
+        <p class="t-body">Stay up to date with the latest product launches, artist features, and exclusive offers.</p>
+        <form class="email-form newsletter-form" data-observe novalidate>
+          <input type="email" class="email-input" placeholder="E-mail address" aria-label="E-mail address" required>
+          <button type="submit" class="email-submit">Sign Up</button>
+        </form>
+        <div class="form-feedback" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-wide">
+        <svg class="footer-seal" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-label="Arches 1877 Seal">
+          <circle cx="50" cy="50" r="46" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="32" stroke-width="1"/>
+          <defs>
+            <path id="sealTopArc" d="M 16,50 A 34,34 0 0,1 84,50"/>
+            <path id="sealBottomArc" d="M 84,50 A 34,34 0 0,1 16,50"/>
+          </defs>
+          <text fill="currentColor" stroke="none" font-family="Lato, sans-serif" font-size="9" letter-spacing="3.2">
+            <textPath href="#sealTopArc" startOffset="50%" text-anchor="middle">ARCHES</textPath>
+          </text>
+          <text fill="currentColor" stroke="none" font-family="Lato, sans-serif" font-size="8.5" letter-spacing="2.5">
+            <textPath href="#sealBottomArc" startOffset="50%" text-anchor="middle">1877</textPath>
+          </text>
+          <text x="50" y="54" fill="currentColor" stroke="none" font-family="Courier Prime, monospace" font-size="24" text-anchor="middle">A</text>
+          <text x="50" y="66" fill="currentColor" stroke="none" font-family="Lato, sans-serif" font-size="7.5" letter-spacing="1.2" text-anchor="middle">1877</text>
+        </svg>
+
+        <div class="t-body footer-stay">Stay in the know</div>
+        <form class="email-form footer-form" novalidate>
+          <input type="email" class="email-input" placeholder="E-mail address" aria-label="Footer E-mail address" required>
+          <button type="submit" class="email-submit">Sign Up</button>
+        </form>
+        <div class="form-feedback" aria-live="polite"></div>
+      </div>
+
+      <div>
+        <div class="footer-col-label">SHOP</div>
+        <ul class="footer-links">
+          <li><a href="#paper-products">Paper</a></li>
+          <li><a href="#pigments">Pigments</a></li>
+          <li><a href="#brushes">Brushes</a></li>
+          <li><a href="#new-notable">Sets &amp; Kits</a></li>
+          <li><a href="#drawing-sketching">Accessories</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-label">RESOURCES</div>
+        <ul class="footer-links">
+          <li><a href="#artists">Artists</a></li>
+          <li><a href="#journal">Journal</a></li>
+          <li><a href="#why-arches">Stockists</a></li>
+          <li><a href="#why-arches">Education</a></li>
+          <li><a href="#newsletter">Bulk Orders</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-label">COMPANY</div>
+        <ul class="footer-links">
+          <li><a href="#why-arches">About</a></li>
+          <li><a href="#why-arches">Sustainability</a></li>
+          <li><a href="#why-arches">Careers</a></li>
+          <li><a href="#journal">Press</a></li>
+          <li><a href="#newsletter">Contact</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-label">SOCIAL</div>
+        <ul class="footer-links">
+          <li><a href="#social-instagram">Instagram</a></li>
+          <li><a href="#social-facebook">Facebook</a></li>
+          <li><a href="#social-youtube">YouTube</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-legal">
+      <span>© 2023 Arches</span>
+      <div class="footer-legal-links">
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#terms">Terms of Use</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Chat Button -->
+  <button type="button" class="chat-btn" aria-label="Open chat">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 5.5C4 4.67 4.67 4 5.5 4h13c.83 0 1.5.67 1.5 1.5v10c0 .83-.67 1.5-1.5 1.5H9.5L5 20.5V17h-.5c-.83 0-1.5-.67-1.5-1.5v-10z" fill="#ffffff"/>
+      <circle cx="9" cy="10.5" r="1.2" fill="#202020"/>
+      <circle cx="12" cy="10.5" r="1.2" fill="#202020"/>
+      <circle cx="15" cy="10.5" r="1.2" fill="#202020"/>
+    </svg>
+  </button>
+
+  <script>
+    (function () {
+      try {
+        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var root = document.documentElement;
+
+        if (!prefersReduced) {
+          root.classList.add('js-motion');
+
+          // Assign stagger delays to swatches in each card
+          document.querySelectorAll('.swatches').forEach(function (group) {
+            var items = group.querySelectorAll('.swatch');
+            items.forEach(function (swatch, idx) {
+              swatch.style.transitionDelay = (idx * 25) + 'ms';
+            });
+          });
+
+          // Trigger on-load sequence
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              root.classList.add('is-loaded');
+              // Reveal hero strip swatches once strip images settle
+              setTimeout(function () {
+                var heroStrip = document.querySelector('.strip-below-banner');
+                if (heroStrip) heroStrip.classList.add('swatches-revealed');
+              }, 1150);
+            });
+          });
+
+          // Scroll reveals via IntersectionObserver
+          if ('IntersectionObserver' in window) {
+            var observer = new IntersectionObserver(function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('in-view');
+                  if (entry.target.hasAttribute('data-swatch-row') && !entry.target.classList.contains('strip-below-banner')) {
+                    setTimeout(function () {
+                      entry.target.classList.add('swatches-revealed');
+                    }, 350);
+                  }
+                  observer.unobserve(entry.target);
+                }
+              });
+            }, { threshold: 0.15 });
+
+            document.querySelectorAll('[data-observe], [data-swatch-row]').forEach(function (el) {
+              if (!el.classList.contains('strip-below-banner')) {
+                observer.observe(el);
+              }
+            });
+          } else {
+            document.querySelectorAll('[data-observe], [data-swatch-row]').forEach(function (el) {
+              el.classList.add('in-view', 'swatches-revealed');
+            });
+          }
+
+          // Pigments banner scroll parallax (0.9x scroll speed)
+          var pigmentsBanner = document.getElementById('pigments-banner');
+          var pigmentsImg = document.getElementById('pigments-img');
+          if (pigmentsBanner && pigmentsImg) {
+            var ticking = false;
+            var updateParallax = function () {
+              var rect = pigmentsBanner.getBoundingClientRect();
+              var vh = window.innerHeight || 800;
+              if (rect.bottom > 0 && rect.top < vh) {
+                var offset = (rect.top - vh / 2) * 0.1;
+                pigmentsImg.style.transform = 'translate3d(0, ' + offset.toFixed(1) + 'px, 0)';
+              }
+              ticking = false;
+            };
+            window.addEventListener('scroll', function () {
+              if (!ticking) {
+                requestAnimationFrame(updateParallax);
+                ticking = true;
+              }
+            }, { passive: true });
+            updateParallax();
+          }
+        }
+
+        // Newsletter & footer forms
+        document.querySelectorAll('.email-form').forEach(function (form) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var input = form.querySelector('.email-input');
+            var feedback = form.nextElementSibling;
+            if (!input || !feedback) return;
+            var val = input.value.trim();
+            if (!val || val.indexOf('@') === -1) {
+              feedback.textContent = 'Please enter a valid e-mail address.';
+            } else {
+              feedback.textContent = 'Thank you for subscribing.';
+              input.value = '';
+            }
+          });
+        });
+      } catch (err) {
+        document.documentElement.classList.remove('js-motion');
+      }
+    })();
+  </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"e137ffe545b34aeca1cf64fd0bc8923b","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

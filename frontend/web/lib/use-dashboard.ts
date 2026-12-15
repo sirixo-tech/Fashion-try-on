@@ -218,7 +218,7 @@ export function useDashboard(
             canProducts:
               storeId && access.hasPlatformAccess
                 ? resource("stores.view") && canSeeHref("/app/stores", access)
-                : canSeeHref("/app/products", access),
+                : canSeeHref("/app/online-store/products", access),
             canActivity: canSeeHref("/app/try-on-activity", access),
             error: null,
             updatedAt: new Date().toISOString(),

@@ -41,6 +41,107 @@ linking and password aliases; expose phone=false in capabilities. Retain
 implementation and data. Existing email verification/recovery, session checks
 and secure Google linking remain. See `CUSTOMER-MOBILE-EMAIL-AUTH.md`.
 
+### ONLINE-STORE-12 — VASTRAA Theme 5 (2026-12-11)
+
+Add the fifth private storefront theme using the Juice reference in
+`design-references/juice-fY2-FA0Ci9N98KPeioWN4yvSnUjOrQ496Grw-UVRAMk/design.html`.
+The saved theme ID is `vastraa`; its optional palette and three hero image slots
+extend the existing Store-scoped Homepage JSON and authenticated draft API.
+No migration is needed. Store catalog, collections, menus, pages and footer
+remain shared. Theme photography and licensed fonts are local assets; uploaded
+hero images use existing HTTPS and same-Store asset validation/signing.
+
+### ONLINE-STORE-9 — Contact Us (2026-12-08)
+
+Extend versioned StorefrontContent JSON with an optional bounded Contact page.
+Older clients preserve it; reads supply a hidden default. Strict DTO validation
+checks the page URL name, E.164-style WhatsApp number and HTTPS directions URL.
+Existing Store details remain the source for email, phone and address. The
+authenticated storefront resolves `page=contact-us` by the saved URL name, and
+menu target `contact` follows visibility. Shared page metadata and each theme's
+tokens style the page. Direct WhatsApp uses wa.me; no API messaging or new table.
+
+### ONLINE-STORE-8 — About Us (2026-12-08)
+
+Extend the same versioned StorefrontContent API with an optional bounded About
+page. Older clients that omit it preserve existing data. Reads supply hidden
+defaults and sign the banner/section image keys. Save validates strict nested
+DTOs, same-Store uploaded assets and visible collection CTA destinations. Menu
+type `page`, target `about`, resolves the Store's current page URL name and is
+omitted when hidden. All five theme shells render the same page content. SEO
+title/description and sharing banner update document metadata; existing private
+Store authentication/noindex remains. No publishing or new service is added.
+
+### ONLINE-STORE-7 — Shared collections, menus and footer (2026-12-08)
+
+`/api/v1/admin/stores/:storeId/storefront/content` reads/writes one bounded,
+versioned Store configuration. Existing session, impersonation and resource RBAC
+require `stores.view` for reads and `stores.update` for writes. Validate same-Store
+active native products, uploaded assets, HTTPS external/social/image URLs, unique
+collection slugs, valid assignments and two-level menu parents. Audit the actual
+actor and reject stale versions. Collection images reuse the existing upload
+intent and signed-read flow. Reproject active products at read time. All four
+themes consume the same content; private full-page Store query destinations open
+collection lists, individual collections and selected-product displays. Product
+detail/checkout and general Pages remain deferred; no public publishing is added.
+
+### ONLINE-STORE-6 — Atelier Studio contract (2026-12-08)
+
+The fourth private storefront renderer uses saved `themeId: atelier`. Optional
+`atelierBackgroundColor`, `atelierAccentColor`, `atelierSoftColor`,
+`atelierFontPair`, `atelierImageUrls` and `atelierImageStorageKeys` reuse the
+existing Store-scoped Homepage JSON and authenticated draft API. Image arrays
+have exactly four positions. HTTPS URL, upload existence/type/size, same-Store
+asset ownership, stable storage keys, expiring read URLs and optimistic draft
+version checks apply. Existing Store purge covers these asset records/keys.
+Older drafts receive Atelier defaults without a migration. Store catalog,
+branding and contacts use the existing projections. The reference CSS is scoped
+to the renderer; campaign images and licensed fonts are served locally, and
+the reference's analytics scripts and simulated commerce actions are excluded.
+
+### ONLINE-STORE-2 — Draft API and isolation (2026-12-07)
+
+The SelfX API owns Homepage drafts under
+`/api/v1/admin/stores/:storeId/storefront/homepage`. Reads require Store resource
+`stores.view`; writes require `stores.update`. Existing session, impersonation
+and Store RBAC checks apply before every read/write. Writes validate bounded
+text, HTTPS image URLs and same-Store active native product IDs, use optimistic
+versions, and record the actual actor in audit logs. Responses are private and
+uncached. The full-page Store view requires Store authentication and does not
+expose Store data through a public route.
+The first theme is Juice Textiles, adapted from the user-provided Juice HTML
+export as a scoped React renderer. It retains the internal `frontkit` identifier
+for existing saved drafts; the old landing iframe is no longer rendered.
+The original campaign photos and Instrument Serif / Roboto Mono fonts are
+served locally. Store branding, hero/craft copy, ten campaign image slots,
+the editorial image and selected native products use the existing private API.
+The root route directs staff to login instead of the old landing page.
+Store-specific hero settings are saved in the private draft JSON column.
+The same Store-scoped JSON also stores a validated font-pair identifier and
+palette colors. The authenticated storefront applies those values to its other
+sections; existing draft rows receive theme defaults without a new migration.
+The second private theme, Vastra, uses the same authenticated draft API and
+product projection. Its theme identifier is validated and stored in the existing
+Store scoped hero settings JSON, so no additional database table is needed.
+Vastra's eight image slots and palette are separate from Juice's campaign images and
+palette within that JSON. Asset ownership, HTTPS and upload validation apply to
+both image sets.
+Unknown and older identifiers fall back to Theme 1 (Juice Textiles). The full page Store view
+selects the renderer from the saved identifier; it never trusts a query string
+to choose another Store's content.
+Juice-specific palette and font-pair fields are optional and validated within
+that JSON. Older drafts use the Juice defaults without overwriting saved copy,
+image keys or the other themes' palettes. External scripts, analytics, fictional
+addresses, newsletter success simulation and unavailable bag controls from the
+reference are excluded. Search filters only the authenticated Store projection.
+The authenticated `assets/upload-intent` endpoint requires `stores.update` and
+creates a Store-owned asset record plus a short-lived signed upload URL. Drafts
+retain storage keys instead of expiring signed URLs. Save verifies that uploaded
+objects exist, are supported images and belong to the same Store; reads issue
+fresh signed preview URLs. The Store purge includes these asset rows and keys.
+Pasted external image URLs must use HTTPS. Loopback HTTP is accepted only for
+signed local object-storage previews backed by a Store asset key.
+
 ### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
 
 The customer barcode lookup returns public details for active or inactive Store

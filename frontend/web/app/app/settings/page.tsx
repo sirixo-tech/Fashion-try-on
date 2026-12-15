@@ -416,75 +416,111 @@ export default function SettingsPage() {
                   </p>
                 </div>
                 <div className={styles.loginForm}>
-                  <div className={styles.mediaFields}>
-                    <label className="flex flex-col gap-2 text-sm">
-                      <span>Media URL</span>
-                      <Input
-                        disabled={controlsDisabled}
-                        type="text"
-                        value={loginSettings.mediaUrl}
-                        maxLength={2048}
-                        placeholder="/kiosk/default-start-screen.mp4"
-                        onChange={(event) =>
-                          updateLoginDraft({ mediaUrl: event.target.value })
-                        }
-                      />
-                    </label>
-                    <div className="flex flex-col gap-2 text-sm">
-                      <Label htmlFor="login-media-type">Media Type</Label>
-                      <SelectMenu
-                        id="login-media-type"
-                        disabled={controlsDisabled}
-                        ariaLabel="Select login page media type"
-                        value={loginSettings.mediaType}
-                        options={loginMediaTypeOptions}
-                        onChange={(value) =>
-                          updateLoginDraft({ mediaType: value })
-                        }
-                      />
+                  <div className={styles.loginMediaEditor}>
+                    <div className={styles.loginMediaPreview}>
+                      <span className="text-sm font-medium">
+                        Login page media preview
+                      </span>
+                      <div className={styles.loginMediaPreviewFrame}>
+                        {loginSettings.mediaUrl.trim() ? (
+                          loginSettings.mediaType === "VIDEO" ? (
+                            <video
+                              key={`${loginSettings.mediaType}:${loginSettings.mediaUrl}:${loginSettings.mediaPosterUrl ?? ""}`}
+                              aria-label="Login page video preview"
+                              src={loginSettings.mediaUrl}
+                              poster={loginSettings.mediaPosterUrl ?? undefined}
+                              controls
+                              playsInline
+                              muted={loginSettings.mediaMuted !== false}
+                              preload="metadata"
+                            />
+                          ) : (
+                            <img
+                              key={`${loginSettings.mediaType}:${loginSettings.mediaUrl}`}
+                              src={loginSettings.mediaUrl}
+                              alt="Login page media preview"
+                            />
+                          )
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            Enter a media URL to preview the login page media.
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <label
-                      className={`${styles.posterField} flex flex-col gap-2 text-sm`}
-                    >
-                      <span>Video Poster URL</span>
-                      <Input
-                        disabled={controlsDisabled}
-                        type="text"
-                        value={loginSettings.mediaPosterUrl ?? ""}
-                        maxLength={2048}
-                        placeholder="Optional poster image for video"
-                        onChange={(event) =>
-                          updateLoginDraft({
-                            mediaPosterUrl: event.target.value || null,
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                  <div className="flex items-start gap-3 border-y py-4 text-sm">
-                    <Checkbox
-                      id="login-video-sound"
-                      className="mt-0.5 shrink-0"
-                      checked={loginSettings.mediaMuted === false}
-                      disabled={
-                        controlsDisabled || loginSettings.mediaType !== "VIDEO"
-                      }
-                      onCheckedChange={(checked) =>
-                        updateLoginDraft({ mediaMuted: checked !== true })
-                      }
-                    />
-                    <Label
-                      htmlFor="login-video-sound"
-                      className="block leading-6"
-                    >
-                      <span className="block font-medium">
-                        Login Video Sound
-                      </span>
-                      <span className="block text-muted-foreground">
-                        Keep off for reliable autoplay. Turn on only when the
-                        login video should play with sound.
-                      </span>
-                    </Label>
+                    <div className={styles.loginMediaControls}>
+                      <div className={styles.mediaFields}>
+                        <label className="flex flex-col gap-2 text-sm">
+                          <span>Media URL</span>
+                          <Input
+                            disabled={controlsDisabled}
+                            type="text"
+                            value={loginSettings.mediaUrl}
+                            maxLength={2048}
+                            placeholder="/kiosk/default-start-screen.mp4"
+                            onChange={(event) =>
+                              updateLoginDraft({ mediaUrl: event.target.value })
+                            }
+                          />
+                        </label>
+                        <div className="flex flex-col gap-2 text-sm">
+                          <Label htmlFor="login-media-type">Media Type</Label>
+                          <SelectMenu
+                            id="login-media-type"
+                            disabled={controlsDisabled}
+                            ariaLabel="Select login page media type"
+                            value={loginSettings.mediaType}
+                            options={loginMediaTypeOptions}
+                            onChange={(value) =>
+                              updateLoginDraft({ mediaType: value })
+                            }
+                          />
+                        </div>
+                        <label
+                          className={`${styles.posterField} flex flex-col gap-2 text-sm`}
+                        >
+                          <span>Video Poster URL</span>
+                          <Input
+                            disabled={controlsDisabled}
+                            type="text"
+                            value={loginSettings.mediaPosterUrl ?? ""}
+                            maxLength={2048}
+                            placeholder="Optional poster image for video"
+                            onChange={(event) =>
+                              updateLoginDraft({
+                                mediaPosterUrl: event.target.value || null,
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                      <div className="flex items-start gap-3 border-y py-4 text-sm">
+                        <Checkbox
+                          id="login-video-sound"
+                          className="mt-0.5 shrink-0"
+                          checked={loginSettings.mediaMuted === false}
+                          disabled={
+                            controlsDisabled ||
+                            loginSettings.mediaType !== "VIDEO"
+                          }
+                          onCheckedChange={(checked) =>
+                            updateLoginDraft({ mediaMuted: checked !== true })
+                          }
+                        />
+                        <Label
+                          htmlFor="login-video-sound"
+                          className="block leading-6"
+                        >
+                          <span className="block font-medium">
+                            Login Video Sound
+                          </span>
+                          <span className="block text-muted-foreground">
+                            Keep off for reliable autoplay. Turn on only when
+                            the login video should play with sound.
+                          </span>
+                        </Label>
+                      </div>
+                    </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
                     <label className="flex flex-col gap-2 text-sm">
@@ -512,36 +548,18 @@ export default function SettingsPage() {
                       />
                     </label>
                   </div>
-                  <div className={styles.pairedFields}>
-                    <label className="flex flex-col gap-2 text-sm">
-                      <span>Body</span>
-                      <Textarea
-                        disabled={controlsDisabled}
-                        value={loginSettings.body}
-                        maxLength={260}
-                        rows={4}
-                        onChange={(event) =>
-                          updateLoginDraft({ body: event.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="flex flex-col gap-2 text-sm">
-                      <span>Bullets</span>
-                      <Textarea
-                        disabled={controlsDisabled}
-                        value={loginSettings.bullets.join("\n")}
-                        rows={4}
-                        onChange={(event) =>
-                          updateLoginDraft({
-                            bullets: event.target.value
-                              .split("\n")
-                              .map((entry) => entry.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
+                  <label className="flex flex-col gap-2 text-sm">
+                    <span>Body</span>
+                    <Textarea
+                      disabled={controlsDisabled}
+                      value={loginSettings.body}
+                      maxLength={260}
+                      rows={4}
+                      onChange={(event) =>
+                        updateLoginDraft({ body: event.target.value })
+                      }
+                    />
+                  </label>
                   <div className={styles.pairedFields}>
                     {loginSettings.cards.slice(0, 2).map((card, index) => (
                       <fieldset

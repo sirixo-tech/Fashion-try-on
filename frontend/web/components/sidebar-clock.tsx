@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock3Icon } from "lucide-react";
+import { ArrowRightIcon, Clock3Icon } from "lucide-react";
+import Link from "next/link";
 
 import type { RegionalSettings } from "@/lib/regional-settings";
 import { formatRegionalDate } from "@/lib/regional-settings";
 
-export function SidebarClock({ regional }: { regional?: RegionalSettings }) {
+export function SidebarClock({
+  regional,
+  settingsHref,
+}: {
+  regional?: RegionalSettings;
+  settingsHref: string;
+}) {
   const [now, setNow] = useState<Date | null>(null);
   const settings: RegionalSettings = {
     timezone: regional?.timezone ?? "Asia/Kolkata",
@@ -21,14 +28,22 @@ export function SidebarClock({ regional }: { regional?: RegionalSettings }) {
   }, []);
 
   return (
-    <div className="selfx-sidebar-clock">
+    <Link
+      aria-label="Open General Settings"
+      className="selfx-sidebar-clock"
+      href={settingsHref}
+      title="Open General Settings"
+    >
       <Clock3Icon aria-hidden="true" className="selfx-sidebar-clock-icon" />
       <div className="selfx-sidebar-clock-copy">
-        <span className="selfx-sidebar-clock-label">Local time</span>
         <strong>{now ? formatRegionalDate(now, settings, "time") : "—:—"}</strong>
         <span>{now ? formatRegionalDate(now, settings, "date") : "—"}</span>
         <span className="selfx-sidebar-clock-zone">{settings.timezone}</span>
       </div>
-    </div>
+      <ArrowRightIcon
+        aria-hidden="true"
+        className="selfx-sidebar-clock-arrow"
+      />
+    </Link>
   );
 }

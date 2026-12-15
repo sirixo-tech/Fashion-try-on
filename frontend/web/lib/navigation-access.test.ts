@@ -3,6 +3,7 @@ import type { SelfxNavItem } from "@selfx/ui";
 
 import {
   filterNavigationItems,
+  canReturnToAppPath,
   canSeeHref,
   isMerchantOnlyRoute,
   type NavigationAccess,
@@ -50,7 +51,6 @@ const items: SelfxNavItem[] = [
     children: [
       { href: "/app/settings", label: "Settings" },
       { href: "/app/platform/pricing/features", label: "Plan features" },
-      { href: "/app/platform", label: "Platform Admin" },
     ],
   },
   { href: "/app/unknown", label: "Unknown" },
@@ -65,6 +65,40 @@ const baseAccess: NavigationAccess = {
   storeFeatureKeys: [],
   hasActiveStore: false,
 };
+
+it("limits the Online Store submenu to the selected Store viewer", () => {
+  const merchant = {
+    ...baseAccess,
+    hasActiveStore: true,
+    storeResourcePermissions: ["stores.view"],
+  };
+  const nav = [
+    {
+      label: "Online Store",
+      children: [
+        { href: "/app/online-store/view", label: "Visit Online Store" },
+        { href: "/app/online-store/settings", label: "Settings" },
+        { href: "/app/online-store/products", label: "Products" },
+      ],
+    },
+  ];
+  expect(filterNavigationItems(nav, merchant)).toEqual(nav);
+  expect(isMerchantOnlyRoute("/app/online-store/view")).toBe(true);
+  expect(canSeeHref("/app/online-store/view", merchant)).toBe(true);
+  expect(canSeeHref("/app/online-store/settings", merchant)).toBe(true);
+  expect(canSeeHref("/app/online-store/products", merchant)).toBe(true);
+  expect(canReturnToAppPath("/app/online-store/view", merchant)).toBe(true);
+  for (const denied of [
+    { ...merchant, hasActiveStore: false },
+    { ...merchant, storeResourcePermissions: [] },
+    { ...merchant, hasPlatformAccess: true },
+  ]) {
+    expect(filterNavigationItems(nav, denied)).toEqual([]);
+    expect(canSeeHref("/app/online-store/view", denied)).toBe(false);
+    expect(canSeeHref("/app/online-store/products", denied)).toBe(false);
+    expect(canReturnToAppPath("/app/online-store/view", denied)).toBe(false);
+  }
+});
 
 it("shows Labels & Printing only to Store settings managers", () => {
   const merchant = {
@@ -88,6 +122,10 @@ it("shows Labels & Printing only to Store settings managers", () => {
 });
 
 it.each([
+  "/app/online-store/products/garments/new",
+  "/app/online-store/products/garments/product-1/edit",
+  "/app/online-store/products/jewellery/new",
+  "/app/online-store/products/jewellery/product-1/edit",
   "/app/products/garments/new",
   "/app/products/garments/product-1/edit",
   "/app/products/jewellery/new",
@@ -485,7 +523,6 @@ describe("permission-aware navigation", () => {
       "Platform",
       "Settings",
       "Plan features",
-      "Platform Admin",
       "Unknown",
     ]);
   });

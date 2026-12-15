@@ -147,6 +147,29 @@ describe("AppSidebar navigation", () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  it("opens a designated storefront link in a separate browser tab", () => {
+    const onNavigateTo = vi.fn();
+    render(
+      <SelfxUiProvider>
+        <AppSidebar
+          items={[
+            {
+              href: "/app/online-store/view",
+              label: "Visit Online Store",
+              target: "_blank",
+            },
+          ]}
+          onNavigateTo={onNavigateTo}
+        />
+      </SelfxUiProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Visit Online Store" });
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    fireEvent.click(link);
+    expect(onNavigateTo).not.toHaveBeenCalled();
+  });
+
   it("does not navigate disabled links", () => {
     const onNavigate = vi.fn();
     const onNavigateTo = vi.fn();

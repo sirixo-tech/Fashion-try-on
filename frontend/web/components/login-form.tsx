@@ -69,20 +69,20 @@ const demoLoginsEnabled =
 
 const fallbackLoginPageSettings: LoginPageSettings = {
   eyebrow: "SelfX Virtual Try-On",
-  headline: "Bring virtual try-on to every storefront",
-  body: "Launch AI Try-On for Shopify, WooCommerce and in-store kiosks from one secure SelfX dashboard.",
+  headline: "Bring every fitting room to life",
+  body: "Manage Stores, kiosks, catalog products and Try-On operations from one SelfX control center.",
   mediaType: "VIDEO",
   mediaUrl: "/login-default-video.mp4",
   mediaPosterUrl: null,
   mediaMuted: true,
   cards: [
     {
-      title: "Commerce ready",
-      description: "Connect online catalogs and manage product Try-On access.",
+      title: "Store control",
+      description: "Operate Store access, products and kiosks from one place.",
     },
     {
-      title: "Kiosk ready",
-      description: "Operate in-store Try-On devices from the same workspace.",
+      title: "Try-On ready",
+      description: "Keep visual AI workflows behind SelfX permissions.",
     },
   ],
   bullets: [

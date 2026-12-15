@@ -24,7 +24,7 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => navigation,
-  usePathname: () => "/app/products/garments/test/edit",
+  usePathname: () => "/app/online-store/products/garments/test/edit",
 }));
 vi.mock("@/lib/session", () => ({
   useSession: () => auth,

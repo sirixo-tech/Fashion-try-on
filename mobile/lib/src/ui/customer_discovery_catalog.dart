@@ -333,9 +333,12 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
                       ),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: CustomerStoreFollowButton(
-                          experience: widget.experience,
-                          storeId: widget.storeId!,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: CustomerStoreFollowButton(
+                            experience: widget.experience,
+                            storeId: widget.storeId!,
+                          ),
                         ),
                       ),
                     ],

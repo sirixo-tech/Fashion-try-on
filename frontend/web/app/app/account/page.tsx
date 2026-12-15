@@ -14,6 +14,7 @@ import {
   useRegionalSettings,
   type RegionalSettings,
 } from "@/lib/regional-settings";
+import { timezoneOptions } from "@/lib/timezone-options";
 
 export default function AccountPage() {
   const { settings, loading, error, save, reload } = useRegionalSettings();
@@ -27,14 +28,6 @@ export default function AccountPage() {
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
-  const zones = (
-    Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }
-  ).supportedValuesOf?.("timeZone") ?? [
-    "UTC",
-    "Asia/Kolkata",
-    "Europe/London",
-    "America/New_York",
-  ];
   const deviceZone = now
     ? Intl.DateTimeFormat().resolvedOptions().timeZone
     : "device time zone";
@@ -94,8 +87,8 @@ export default function AccountPage() {
               }
             />
             <datalist id="regional-timezones">
-              {zones.map((zone) => (
-                <option key={zone} value={zone} />
+              {timezoneOptions.map(({ value, label }) => (
+                <option key={value} value={value} label={label} />
               ))}
             </datalist>
             <p className="text-xs text-muted-foreground">

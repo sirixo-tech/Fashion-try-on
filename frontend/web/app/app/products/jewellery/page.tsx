@@ -1,5 +1,5 @@
-import ProductsPage from "../page";
+import { redirect } from "next/navigation";
 
 export default function JewelleryPage() {
-  return <ProductsPage />;
+  redirect("/app/online-store/products/jewellery");
 }

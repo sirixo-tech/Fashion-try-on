@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 export type SelfxNavItem = {
   href?: string;
+  target?: "_blank";
   label: string;
   icon?: ComponentType<{
     className?: string;

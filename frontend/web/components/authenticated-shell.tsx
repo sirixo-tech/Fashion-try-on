@@ -1,5 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ActivityIcon,
@@ -7,6 +13,8 @@ import {
   BlocksIcon,
   Code2Icon,
   DownloadIcon,
+  ExternalLinkIcon,
+  FilesIcon,
   CreditCardIcon,
   FlaskConicalIcon,
   FlagIcon,
@@ -15,10 +23,12 @@ import {
   LayoutDashboardIcon,
   LockKeyholeIcon,
   LogOutIcon,
+  MailIcon,
+  MenuIcon,
   MapPinIcon,
   MonitorIcon,
-  MailIcon,
   PackageIcon,
+  PanelTopIcon,
   PlusIcon,
   PrinterIcon,
   QrCodeIcon,
@@ -56,7 +66,7 @@ import { StoreRegionalDisplay } from "@/lib/regional-settings";
 import { safeLoginNextPath } from "@/lib/login-next";
 import { WorkspaceLoading } from "@/components/workspace-loading";
 import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
-import { RuntimeBranding } from "@/components/runtime-branding";
+import {RuntimeBranding} from "@/components/runtime-branding";
 import { SidebarClock } from "@/components/sidebar-clock";
 import styles from "@/components/navigation-progress.module.css";
 import {
@@ -69,18 +79,39 @@ const navItems: SelfxNavItem[] = [
   { href: "/app/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
   { href: "/app/stores", label: "Stores", icon: StoreIcon },
   {
-    label: "Products",
-    icon: PackageIcon,
+    label: "Online Store",
+    icon: PanelTopIcon,
     children: [
       {
-        href: "/app/products/garments",
-        label: "Garments",
+        href: "/app/online-store/view",
+        label: "Visit Online Store",
+        icon: ExternalLinkIcon,
+        target: "_blank",
+      },
+      {
+        href: "/app/online-store/settings",
+        label: "Settings",
+        icon: SettingsIcon,
+      },
+      {
+        href: "/app/online-store/products",
+        label: "Products",
         icon: PackageIcon,
       },
       {
-        href: "/app/products/jewellery",
-        label: "Jewellery",
-        icon: GemIcon,
+        href: "/app/online-store/collections",
+        label: "Collections",
+        icon: LayersIcon,
+      },
+      {
+        href: "/app/online-store/pages",
+        label: "Pages",
+        icon: FilesIcon,
+      },
+      {
+        href: "/app/online-store/navigation",
+        label: "Navigation",
+        icon: MenuIcon,
       },
     ],
   },
@@ -195,7 +226,6 @@ const navItems: SelfxNavItem[] = [
         label: "Plan features",
         icon: LayersIcon,
       },
-      { href: "/app/platform", label: "Platform Admin", icon: ShieldIcon },
       {
         href: "/app/platform/payment-gateways",
         label: "Payment Gateways",
@@ -354,6 +384,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       "selfx:permissions-changed",
       refreshImpersonationContext,
     );
+    window.addEventListener("selfx:store-changed", refreshImpersonationContext);
     window.addEventListener("focus", recheckAccess);
     window.addEventListener("selfx:store-regional-saved", recheckAccess);
     return () => {
@@ -363,6 +394,10 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       );
       window.removeEventListener(
         "selfx:permissions-changed",
+        refreshImpersonationContext,
+      );
+      window.removeEventListener(
+        "selfx:store-changed",
         refreshImpersonationContext,
       );
       window.removeEventListener("focus", recheckAccess);
@@ -428,6 +463,14 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
     !!platformAccess &&
     (platformAccess.isSuperadmin ||
       platformAccess.permissions.includes("USAGE_VIEW"));
+  const regionalSettingsHref = canSeeHref(
+    "/app/store-settings",
+    resolvedNavigationAccess,
+  )
+    ? "/app/store-settings"
+    : canSeeHref("/app/settings", resolvedNavigationAccess)
+      ? "/app/settings"
+      : "/app/account";
 
   if (session.status === "loading") {
     return <WorkspaceLoading description="Restoring your session…" />;
@@ -476,9 +519,12 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <RuntimeBranding storeId={(!session.user?.hasPlatformAccess || impersonation) ? currentStore?.id : null}>
-    <AppShell
+    <RuntimeBranding storeId={(!session.user?.hasPlatformAccess || impersonation) ? currentStore?.id : null}><AppShell
       appearance="admin"
+      fullscreen={
+        pathname === "/app/online-store/view" ||
+        pathname === "/app/online-store/preview"
+      }
       dashboardSwitch={
         canSwitchDashboard
           ? {
@@ -546,7 +592,12 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         />
       }
       compactBrand={<SelfxBrandLogo className="size-10 object-contain" />}
-      sidebarFooter={<SidebarClock regional={currentStore?.regional} />}
+      sidebarFooter={
+        <SidebarClock
+          regional={currentStore?.regional}
+          settingsHref={regionalSettingsHref}
+        />
+      }
       organizations={currentStore ? [currentStore] : []}
       activeOrganizationId={currentStore?.id ?? null}
       user={shellUser}
@@ -619,18 +670,22 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
           {children}
         </StoreRegionalDisplay>
       )}
-    </AppShell>
-    </RuntimeBranding>
+    </AppShell></RuntimeBranding>
   );
 }
 
 function activePathFor(pathname: string): string {
   if (pathname === "/app/dashboard/mobile") return "/app/dashboard";
+  if (
+    pathname === "/app/online-store" ||
+    pathname === "/app/online-store/homepage"
+  )
+    return "/app/online-store/settings";
   if (pathname === "/app/try-on-lab") {
     return "/app/try-on-lab/garments";
   }
   if (pathname === "/app/products") {
-    return "/app/products/garments";
+    return "/app/online-store/products";
   }
   return pathname;
 }
@@ -641,6 +696,12 @@ function titleForPath(pathname: string, items: SelfxNavItem[]): string {
     "/app/stores/create": "Add Store",
     "/app/products/garments/new": "Add Garment",
     "/app/products/jewellery/new": "Add Jewellery",
+    "/app/online-store/products/garments/new": "Add Garment",
+    "/app/online-store/products/jewellery/new": "Add Jewellery",
+    "/app/online-store/view": "Online Store",
+    "/app/online-store/preview": "Online Store",
+    "/app/online-store/pages/about": "About us",
+    "/app/online-store/pages/contact": "Contact us",
   };
   if (specialTitles[pathname]) return specialTitles[pathname];
 

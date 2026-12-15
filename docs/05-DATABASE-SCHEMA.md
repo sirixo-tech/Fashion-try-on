@@ -42,6 +42,78 @@ authentication. Retain phone fields, FIREBASE_PHONE identities, consent records
 and related indexes for future use. The runtime policy disables phone
 authentication; existing identities, credits and customer IDs are preserved.
 
+### ONLINE-STORE-12 — VASTRAA Theme 5 settings (2026-12-11)
+
+Extend the existing `storefront_homepage_drafts.hero_settings` JSON with
+optional `themeId: vastraa`, three hex palette values, and three hero image URLs
+and asset keys. No table or migration is added. Uploaded imagery reuses the
+existing same-Store asset ownership and purge behavior; older drafts receive
+defaults when projected.
+
+### ONLINE-STORE-9 — Contact page content (2026-12-08)
+
+The existing `storefront_content.content` JSONB gains optional `contactPage`
+fields for visibility, title/URL name, introduction, hours, directions URL,
+WhatsApp number and SEO text. Shared Store contact fields remain on the Store
+record. No new table or migration; saves use the existing optimistic version,
+Store authorization and audit. Older clients preserve the Contact page.
+
+### ONLINE-STORE-8 — About page content (2026-12-08)
+
+The existing `storefront_content.content` JSONB gains optional `aboutPage` data:
+visibility, title/URL name, introduction/banner, SEO title/description and up to
+five unique ordered sections (story, craftsmanship, values, founder, CTA).
+Section text, card/button arrays and image references are bounded and validated.
+No table or migration is required. Store image ownership and purge reuse existing
+StorefrontHomepageAsset records. Page saves share the content optimistic version
+and audit flow; older collection/navigation requests preserve About content.
+
+### ONLINE-STORE-7 — Storefront content (2026-12-08)
+
+Migration `20261208000000_storefront_content` adds `storefront_content`, keyed by
+`organizations.id` with a restricting foreign key, JSONB content, optimistic
+version and update timestamp. The bounded JSON stores at most 50 ordered manual
+collections (200 product IDs each), eight menus (40 links each, two levels),
+header/footer menu assignments and footer copy/contact visibility/social links.
+Collection and menu UUIDs are scoped within this Store configuration, validated
+with all references on save. It is independent of theme choice and is included
+in explicit Store purge. Images remain in existing StorefrontHomepageAsset rows;
+product/catalog records and shared Store contacts retain their existing sources.
+
+### ONLINE-STORE-6 — Atelier Studio visuals (2026-12-08)
+
+The fourth theme stores `themeId: atelier`, its optional palette/font-pair
+fields, four image URLs and four asset keys in existing `hero_settings` JSONB.
+No table, relation or migration is added. Uploaded imagery belongs to the
+existing Store asset records and purge flow. Shared product IDs, copy, contacts
+and tenant authority retain their existing sources.
+
+### ONLINE-STORE-2 — Storefront Homepage drafts (2026-12-07)
+
+Migration `20261207000000_storefront_homepage_draft` adds one
+`storefront_homepage_drafts` row per `organizations.id` Store tenant, with a
+restricting foreign key so Store purge counts and deletes the draft explicitly. It stores bounded hero/banner fields, up to six featured
+product UUIDs, an optimistic version and update timestamp. Featured IDs are
+validated against active native products of the same Store on save and filtered
+again when read. There is no published configuration or public visibility in
+this table.
+Migration `20261207010000_storefront_hero_settings` adds nullable JSONB
+`hero_settings` to the same Store draft row for theme logo, colors, copy and
+carousel image overrides. It also holds the optional validated font-pair ID;
+existing rows use theme defaults until saved again.
+The Juice replacement for Theme 1 keeps `themeId: frontkit` and adds optional
+`juiceBackgroundColor`, `juiceAccentColor`, `juiceSoftColor` and `juiceFontPair`
+properties to that same JSON. It reuses the ten image URL/storage-key slots and
+the separate banner image. No new persistence structure or migration is needed.
+The third theme stores its palette and bounded hero slide array in the same
+Store-owned JSONB field. Slide images use the existing Store asset keys and
+signed read URLs; no new table or public Store URL is introduced.
+Migration `20261207020000_storefront_homepage_assets` adds a Store-owned asset
+row for each upload intent, with unique storage key, content type and size, and
+adds the draft banner image storage key. Hero JSON stores logo and carousel
+storage keys. Store purge includes asset rows and queues their storage keys for
+cleanup.
+
 ### CUSTOMER-MOBILE-32 — Store product identity snapshots (2026-12-02)
 
 Migration `20261202000000_customer_tryon_product_snapshots` adds nullable

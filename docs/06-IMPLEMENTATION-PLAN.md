@@ -50,6 +50,109 @@ email signup/recovery, Google identity preservation, old-client rejection and
 responsive/localized UI. Audit existing account readiness before deployment. API
 deployment and app distribution remain separate authorized steps.
 
+### ONLINE-STORE-12 — VASTRAA Theme 5 (2026-12-11)
+
+Add the fifth Juice-based Indian textiles storefront theme with locally served
+licensed fonts and original campaign imagery. Reuse the existing homepage
+renderer, Store products, collections, pages, navigation and footer. Extend the
+private draft API with the theme ID, palette and three uploadable hero images;
+preserve HTTPS validation, Store asset ownership and older draft defaults. No
+new table or public storefront is introduced.
+
+### ONLINE-STORE-9 — Contact Us next (2026-12-08)
+
+Add Contact Us to the existing Pages list and shared content contract. Reuse
+the Store's contact fields, add page-specific optional hours/directions/WhatsApp
+and SEO settings, preserve data for older clients, and make header/footer menu
+links resolve the visible page. Render it in all five theme shells, then verify
+validation, save/read, hidden URLs, menu links and responsive layout. No new
+table, public publishing or messaging API.
+
+### ONLINE-STORE-8 — About Us first (2026-12-08)
+
+Implement only About Us as the first Store page. Extend existing content JSON,
+strict validation/signing and menu targets, then add its editor and renderer in
+all five theme shells. Verify legacy client preservation, uploaded image
+ownership, hidden destinations, safe text, ordered/empty sections, SEO and save
+feedback. Build/restart the local API, check real save/read with rollback, and
+review desktop/mobile layouts. No new migration, generic CMS or other pages.
+
+### ONLINE-STORE-7 — Collections, menus and footer (2026-12-08)
+
+Implement Store-scoped persistence, validation, audit and purge; reuse current
+product search, uploads, permissions and shared UI. Activate Collections and
+Navigation and wire shared menus/footer and collection browsing into all five
+themes. Verify tenancy, unsafe URLs, hidden destinations, stale saves, ordering,
+save feedback and responsive layouts. Apply only the additive local migration
+and restart the built API. General Pages, full product detail, publishing and
+commerce actions remain outside this approved slice.
+
+### ONLINE-STORE-6 — Atelier Studio (2026-12-08)
+
+Add the approved fourth Juice-based theme with relevant original fashion
+imagery and locally hosted licensed fonts. Reuse the existing draft, Store
+catalog/contact contracts, edit categories and image upload service; validate
+the new theme ID and theme-specific visuals. Verify theme selection, saved
+settings, image signing/ownership, category/search behavior and older themes.
+Build and restart the local API for the expanded request contract. Keep Next
+development and production output separate during verification.
+
+### ONLINE-STORE-5 — Juice first theme replacement (2026-12-08)
+
+Replace the first theme renderer with the user-approved Juice design while
+keeping its saved identifier and Store APIs. Serve the supplied artwork and
+licensed typefaces locally, scope the design CSS, retain real Store products
+and contacts, and expose the corresponding theme settings. Verify selection,
+save/read validation, image overrides, search, older drafts, and the existing
+Vastra/Teal views. Rebuild the API before using the new validated Juice fields.
+Review the integrated desktop and mobile layout. Publishing, checkout,
+newsletter and product detail remain later work.
+
+### ONLINE-STORE-4 — Vastra Teal hero slides (2026-12-07)
+
+Add a third Store theme with teal and gold styling over the existing Store
+Homepage content and catalog. Keep its palette and one-to-five editable hero
+slides in the Store scoped draft JSON. Each slide has validated desktop and
+optional mobile image, copy, and buttons linking to real Homepage sections.
+Provide arrows, dots, and a reduced-motion-aware pause control. Reuse Store asset ownership,
+signed image reads, draft versioning and the private Store view. Verify theme
+selection, slide switching, validation and Store isolation. Public publishing,
+checkout and customer accounts remain later work.
+
+### ONLINE-STORE-3 — Vastra private Homepage theme (2026-12-07)
+
+Add a second, original Indian garments and textiles Homepage renderer. Save the
+Store's theme choice, Vastra palette and campaign image slots in the existing
+Store scoped draft JSON; keep Frontkit artwork and colors independent. Reuse
+the authenticated draft, Store product projection, image upload validation and
+Store view route. Verify theme switching, Store isolation and image validation;
+review desktop and mobile composition before public release. Product detail,
+cart, account, checkout and newsletter flows remain later work.
+
+### ONLINE-STORE-2 — Private Homepage implementation (2026-12-07)
+
+Add the Store-scoped draft table and migration, authenticated GET/PUT API,
+dedicated Homepage settings workspace, and private full-page Frontkit Store view.
+Verify tenant and impersonation authority, read-only users, native product
+selection, stale-version conflicts, audit records, schema/type checks and
+responsive preview. Apply the additive migration to the intended database
+before running the API. Public routing, publication, product pages, cart,
+checkout and payment gateways are later steps.
+For the first theme, replace SelfX account navigation with available Store
+Homepage anchors, add Store-owned logo/carousel/banner uploads with stable
+storage keys and fresh signed preview URLs, and group the editor into Theme,
+Header, Hero, Products and Banner controls in a settings menu with forms beside
+it inside the Store dashboard shell. Expand Online Store in the main sidebar;
+link Visit Online Store and View store to the same full-page private storefront in a new tab, and Products to Homepage product
+selection, while keeping Collections, Pages and Navigation disabled until built.
+Use Online Store > Settings > General settings for shared Store name, contact
+details and regional preferences through the existing Store APIs. Redirect the
+former Store Settings page there; keep website display name, theme, branding,
+hero and homepage content in separate website-only panels.
+Keep saving in a floating bottom-right button for the active settings form.
+Verify Store isolation, upload
+validation, navigation and the local migration before visual acceptance.
+
 ### CUSTOMER-MOBILE-32 — Store barcode experience (2026-12-02)
 
 Deliver the public Store-GARMENT barcode details lookup, mobile detail sheet,

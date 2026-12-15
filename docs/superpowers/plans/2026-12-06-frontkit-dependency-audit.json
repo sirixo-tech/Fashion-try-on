@@ -1,0 +1,94 @@
+{
+  "reviewDate": "2026-12-06",
+  "upstreamCommit": "4184f429a88d77691963c20822a4c244d1a1aa3d",
+  "counts": {
+    "info": 0,
+    "low": 0,
+    "moderate": 12,
+    "high": 2,
+    "critical": 2,
+    "total": 16
+  },
+  "affectedPackages": [
+    {
+      "name": "@hono/node-server",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "@ts-morph/common",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "@typescript-eslint/eslint-plugin",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "@typescript-eslint/parser",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "@typescript-eslint/type-utils",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "@typescript-eslint/typescript-estree",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "@typescript-eslint/utils",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "cross-spawn",
+      "severity": "critical",
+      "direct": false
+    },
+    {
+      "name": "hono",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "minimatch",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "next",
+      "severity": "critical",
+      "direct": true
+    },
+    {
+      "name": "postcss",
+      "severity": "high",
+      "direct": false
+    },
+    {
+      "name": "shadcn",
+      "severity": "moderate",
+      "direct": true
+    },
+    {
+      "name": "sharp",
+      "severity": "high",
+      "direct": false
+    },
+    {
+      "name": "ts-morph",
+      "severity": "moderate",
+      "direct": false
+    },
+    {
+      "name": "typescript-eslint",
+      "severity": "moderate",
+      "direct": false
+    }
+  ]
+}

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFF8F2">
-  <meta name="description" content="Explore garments with AI-powered Virtual Try-On from SelfX across retail kiosks, mobile and online stores.">
-  <title>SelfX — AI-Powered Virtual Try-On</title>
+  <meta name="description" content="Discover a curated store collection.">
+  <title>Storefront</title>
   <style>
     @font-face {
       font-family: "Inter";
@@ -23,13 +23,24 @@
       font-display: swap;
     }
 
+    @font-face {
+      font-family: "Figtree";
+      src: url("/storefront/fonts/figtree-latin.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 300 900;
+      font-display: swap;
+    }
+
     :root {
       color-scheme: light;
       --paper: #FFF8F2;
       --forest: #FF7119;
       --mint: #FFE2CF;
+      --on-accent: #000000;
       --ink: #211A17;
       --muted: #655D58;
+      --body-font: "Inter", sans-serif;
+      --heading-font: "Manrope", "Inter", sans-serif;
       --desktop-gutter: clamp(28px, 4vw, 72px);
     }
 
@@ -46,7 +57,7 @@
 
     body {
       color: var(--ink);
-      font-family: "Inter", sans-serif;
+      font-family: var(--body-font);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
@@ -77,7 +88,7 @@
       width: 100%;
       height: 90px;
       z-index: 20;
-      background: #FFF0E7;
+      background: var(--header, #FFF0E7);
       border-bottom: 1px solid rgba(255, 113, 25, .14);
     }
 
@@ -95,6 +106,8 @@
       width: clamp(110px, 8vw, 132px);
       height: auto;
     }
+    .brand-logo[hidden], .brand-name[hidden] { display: none; }
+    .brand-name { max-width: clamp(120px, 18vw, 250px); overflow: hidden; color: var(--ink); font-size: 21px; font-weight: 800; letter-spacing: -.045em; text-overflow: ellipsis; white-space: nowrap; }
 
     .nav-links {
       position: absolute;
@@ -140,7 +153,7 @@
     .login-pill {
       width: 92px;
       height: 40px;
-      color: #fff;
+      color: var(--on-accent);
       background: var(--forest);
       border: 0;
       font-size: 14px;
@@ -166,7 +179,7 @@
       justify-content: center;
       border-radius: 999px;
       background: var(--mint);
-      color: var(--forest);
+      color: var(--ink);
       font-size: 16.6px;
       font-weight: 500;
       letter-spacing: -0.025em;
@@ -181,7 +194,7 @@
       width: 100%;
       margin: 0;
       color: var(--ink);
-      font-family: "Manrope", "Inter", sans-serif;
+      font-family: var(--heading-font);
       font-size: clamp(60px, 8.15vh, 88px);
       font-weight: 700;
       line-height: 1.045;
@@ -304,7 +317,7 @@
       border: 0;
       border-radius: 999px;
       background: var(--forest);
-      color: #fff;
+      color: var(--on-accent);
       font-size: 17px;
       font-weight: 500;
       letter-spacing: -0.02em;
@@ -348,12 +361,13 @@
         justify-content: space-between;
         margin: 0 -20px;
         padding: 0 20px;
-        background: #FFF0E7;
+        background: var(--header, #FFF0E7);
         border-bottom: 1px solid rgba(255, 113, 25, .14);
       }
 
       .mobile-brand { position: static; }
       .mobile-brand .brand-logo { width: 104px; }
+      .mobile-brand .brand-name { max-width: calc(100vw - 155px); font-size: 18px; }
       .mobile-login { width: 91px; height: 38px; font-size: 13px; }
 
       .mobile-copy { text-align: center; margin-top: 19px; }
@@ -366,7 +380,7 @@
         padding: 0 15px;
         border-radius: 999px;
         background: var(--mint);
-        color: var(--forest);
+        color: var(--ink);
         font-size: 13px;
         font-weight: 500;
         letter-spacing: -.02em;
@@ -376,7 +390,7 @@
         max-width: 620px;
         margin: 17px auto 0;
         color: var(--ink);
-        font-family: "Manrope", "Inter", sans-serif;
+        font-family: var(--heading-font);
         font-size: clamp(38px, 10.2vw, 56px);
         font-weight: 700;
         line-height: .99;
@@ -477,29 +491,29 @@
   </style>
 </head>
 <body>
-  <main class="desktop-viewport" aria-label="SelfX AI-powered Virtual Try-On">
+  <main class="desktop-viewport" aria-label="Storefront collection">
     <header class="topbar entrance" id="desktop-nav">
-      <a class="brand" href="/" aria-label="SelfX home">
-        <img class="brand-logo" src="/brand/selfx-logo.png" alt="SelfX">
+      <a class="brand" href="#storefront-top" data-storefront-target="storefront-top" aria-label="Store home">
+        <img class="brand-logo" src="" alt="" hidden><span class="brand-name">Your Store</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="#try-on">Virtual Try-On</a><a href="/login?next=%2Fapp%2Fkiosks">Kiosks</a><a href="/login?next=%2Fapp%2Fintegrations%2Fshopify">Shopify</a><a href="/login?next=%2Fapp%2Fintegrations%2Fwoocommerce">WooCommerce</a><a href="/support">Support</a>
+        <a href="#storefront-top" data-storefront-target="storefront-top">Home</a><a href="#storefront-products" data-storefront-target="storefront-products">Shop</a><a href="#storefront-edit" data-storefront-target="storefront-edit" data-storefront-story>Our story</a>
       </nav>
       <div class="account-actions">
-        <a class="pill login-pill" href="/login">Log in</a>
+        <a class="pill login-pill" href="#storefront-products" data-storefront-target="storefront-products">Shop now</a>
       </div>
     </header>
 
     <section class="desktop-stage" id="desktop-stage">
       <div class="hero-copy">
-        <div class="trust-badge entrance" id="desktop-badge">Virtual Try-On for stores &amp; shoppers</div>
-        <h1 class="headline" aria-label="Try the look before you decide to buy">
-          <span class="headline-line entrance" id="headline-line-1">Try the look</span>
-          <span class="headline-line entrance" id="headline-line-2">before you decide to buy</span>
+        <div class="trust-badge entrance" id="desktop-badge">Curated for every day</div>
+        <h1 class="headline" aria-label="The new edit Made for your moments">
+          <span class="headline-line entrance" id="headline-line-1">The new edit</span>
+          <span class="headline-line entrance" id="headline-line-2">Made for your moments</span>
         </h1>
       </div>
 
-      <div class="carousel-window" id="try-on" aria-label="Explore SelfX Virtual Try-On experiences">
+      <div class="carousel-window" id="try-on" aria-label="Explore the collection">
         <div class="card-layer" aria-live="off"></div>
       </div>
 
@@ -509,36 +523,36 @@
         <path class="doodle-stroke draw-path" d="M1163 535 L1165 523 M1163 535 L1176 531"/>
         <path class="doodle-stroke draw-path" d="M624 971 C632 964 636 955 642 946 M642 946 L631 950 M642 946 L639 956"/>
       </svg>
-      <div class="hand-note be-seen" id="be-seen-note"><span>One look</span><span>every channel</span></div>
-      <div class="hand-note zero-cost" id="zero-cost-note">Start here</div>
+      <div class="hand-note be-seen" id="be-seen-note"><span>New season</span><span>new favorites</span></div>
+      <div class="hand-note zero-cost" id="zero-cost-note">Explore</div>
 
       <div class="cta-ring" id="desktop-cta">
-        <a class="make-reel" href="/signup">Get started</a>
+        <a class="make-reel" href="#storefront-products" data-storefront-target="storefront-products">Shop the collection</a>
       </div>
     </section>
   </main>
 
-  <main class="mobile-page" aria-label="SelfX AI-powered Virtual Try-On">
+  <main class="mobile-page" aria-label="Storefront collection">
     <header class="mobile-top">
-      <a class="brand mobile-brand" href="/" aria-label="SelfX home">
-        <img class="brand-logo" src="/brand/selfx-logo.png" alt="SelfX">
+      <a class="brand mobile-brand" href="#storefront-top" data-storefront-target="storefront-top" aria-label="Store home">
+        <img class="brand-logo" src="" alt="" hidden><span class="brand-name">Your Store</span>
       </a>
-      <a class="pill login-pill mobile-login" href="/login">Log in</a>
+      <a class="pill login-pill mobile-login" href="#storefront-products" data-storefront-target="storefront-products">Shop now</a>
     </header>
 
     <section class="mobile-copy">
-      <div class="mobile-badge">Virtual Try-On for stores &amp; shoppers</div>
-      <h1 class="mobile-headline"><span>Try the look</span><span>before you decide</span><span>to buy</span></h1>
+      <div class="mobile-badge">Curated for every day</div>
+      <h1 class="mobile-headline"><span>The new edit</span><span>Made for</span><span>your moments</span></h1>
     </section>
 
-    <div class="mobile-carousel" id="mobile-carousel" aria-label="Explore SelfX Virtual Try-On experiences">
+    <div class="mobile-carousel" id="mobile-carousel" aria-label="Explore the collection">
       <div class="card-layer" aria-live="off"></div>
     </div>
 
     <div class="mobile-bottom">
-      <span class="mobile-zero">Start here</span>
+      <span class="mobile-zero">Explore</span>
       <svg class="mobile-zero-arrow" viewBox="0 0 47 35" aria-hidden="true"><path d="M2 5 C19 7 22 14 34 21 M34 21 L25 20 M34 21 L31 12"/></svg>
-      <div class="mobile-cta"><a class="make-reel" href="/signup">Get started</a></div>
+      <div class="mobile-cta"><a class="make-reel" href="#storefront-products" data-storefront-target="storefront-products">Shop the collection</a></div>
     </div>
   </main>
 
@@ -558,6 +572,88 @@
         { src: '/landing/media/premium-social-shopping.webp', alt: 'Friends exploring a fashion look through Virtual Try-On' },
         { src: '/landing/media/premium-outfit-flatlay.webp', alt: 'Premium tailored outfit arranged for fashion discovery' }
       ];
+      const defaultCardSources = CARD_MEDIA.map(media => media.src);
+      const defaultCardDescriptions = CARD_MEDIA.map(media => media.alt);
+      window.addEventListener('message', event => {
+        if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== 'frontkit:hero-settings') return;
+        const settings = event.data.settings;
+        if (!settings || typeof settings !== 'object') return;
+        const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+        const imageUrl = value => {
+          if (typeof value !== 'string') return false;
+          try {
+            const url = new URL(value);
+            return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname));
+          } catch { return false; }
+        };
+        if (color(settings.backgroundColor)) {
+          document.documentElement.style.setProperty('--paper', settings.backgroundColor);
+          document.documentElement.style.setProperty('--header', settings.backgroundColor.toUpperCase() === '#FFF8F2' ? '#FFF0E7' : settings.backgroundColor);
+        }
+        if (color(settings.accentColor)) {
+          document.documentElement.style.setProperty('--forest', settings.accentColor);
+          const channels = [1, 3, 5].map(index => parseInt(settings.accentColor.slice(index, index + 2), 16) / 255);
+          const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+          const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+          document.documentElement.style.setProperty('--on-accent', luminance > 0.179 ? '#000000' : '#FFFFFF');
+        }
+        if (color(settings.softColor)) document.documentElement.style.setProperty('--mint', settings.softColor);
+        const fontPairs = {
+          INTER_MANROPE: ['"Inter", sans-serif', '"Manrope", "Inter", sans-serif'],
+          FIGTREE_MANROPE: ['"Figtree", sans-serif', '"Manrope", "Figtree", sans-serif'],
+          MANROPE_INTER: ['"Manrope", sans-serif', '"Inter", "Manrope", sans-serif']
+        };
+        const fonts = Object.prototype.hasOwnProperty.call(fontPairs, settings.fontPair)
+          ? fontPairs[settings.fontPair] : fontPairs.INTER_MANROPE;
+        document.documentElement.style.setProperty('--body-font', fonts[0]);
+        document.documentElement.style.setProperty('--heading-font', fonts[1]);
+        const logo = imageUrl(settings.logoUrl) ? settings.logoUrl : null;
+        document.querySelectorAll('.brand-logo').forEach(element => { element.hidden = !logo; if (logo) element.src = logo; });
+        const storeName = typeof event.data.storeName === 'string' ? event.data.storeName.slice(0, 120) : 'Store';
+        document.querySelectorAll('.brand-logo').forEach(element => { element.alt = storeName; });
+        document.querySelectorAll('.brand-name').forEach(element => { element.hidden = Boolean(logo); element.textContent = storeName; });
+        document.querySelectorAll('.brand').forEach(element => { element.setAttribute('aria-label', `${storeName} home`); });
+        document.querySelectorAll('[data-storefront-story]').forEach(element => { element.hidden = !event.data.hasBanner; });
+        document.title = storeName;
+        const setText = (selector, value) => {
+          if (typeof value === 'string') document.querySelectorAll(selector).forEach(element => { element.textContent = value; });
+        };
+        setText('.trust-badge, .mobile-badge', settings.badgeText);
+        setText('#headline-line-1, .mobile-headline span:first-child', settings.headlineFirst);
+        setText('#headline-line-2', settings.headlineSecond);
+        if (typeof settings.headlineSecond === 'string') {
+          const words = settings.headlineSecond.trim().split(/\s+/);
+          const split = Math.max(1, words.length - 2);
+          setText('.mobile-headline span:nth-child(2)', words.slice(0, split).join(' '));
+          setText('.mobile-headline span:nth-child(3)', words.slice(split).join(' '));
+          document.querySelector('.mobile-headline span:nth-child(3)').style.display = words.length < 2 ? 'none' : '';
+        }
+        document.querySelector('.headline').setAttribute('aria-label', `${settings.headlineFirst} ${settings.headlineSecond}`);
+        setText('.make-reel', settings.ctaText);
+        if (Array.isArray(settings.carouselImageUrls) && settings.carouselImageUrls.length === CARD_MEDIA.length) {
+          CARD_MEDIA.forEach((media, index) => {
+            const custom = imageUrl(settings.carouselImageUrls[index]);
+            media.src = custom ? settings.carouselImageUrls[index] : defaultCardSources[index];
+            media.alt = custom ? `${storeName} collection image ${index + 1}` : defaultCardDescriptions[index];
+          });
+          activeCards.forEach(card => {
+            const tile = Number(card.dataset.tile);
+            card.querySelector('.card-image').src = CARD_MEDIA[tile].src;
+            card.setAttribute('aria-label', CARD_MEDIA[tile].alt);
+          });
+        }
+      });
+      document.addEventListener('click', event => {
+        const link = event.target.closest('a[data-storefront-target]');
+        if (link) {
+          event.preventDefault();
+          window.parent.postMessage({ type: 'frontkit:navigate', target: link.dataset.storefrontTarget }, window.location.origin);
+          return;
+        }
+        const section = event.target.closest('.topbar, .mobile-top') ? 'header' :
+          event.target.closest('.hero-copy, .carousel-window, .mobile-copy, .mobile-carousel') ? 'hero' : null;
+        if (section) window.parent.postMessage({ type: 'frontkit:select', section }, window.location.origin);
+      });
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       const longClock = document.documentElement.animate(
         [{ opacity: 1 }, { opacity: 1 }],

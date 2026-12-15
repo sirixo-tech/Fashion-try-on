@@ -1,4 +1,10 @@
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,12 +51,38 @@ vi.mock("@selfx/ui", () => ({
     children,
     dashboardSwitch,
     headerAction,
+    fullscreen,
+    navItems,
   }: {
     children: ReactNode;
     dashboardSwitch?: { type: string; onChange: (type: string) => void };
     headerAction?: ReactNode;
+    fullscreen?: boolean;
+    navItems: Array<{
+      label: string;
+      href?: string;
+      children?: Array<{ label: string; href?: string }>;
+    }>;
   }) => (
-    <main>
+    <main
+      data-testid="app-shell"
+      data-fullscreen={fullscreen}
+      data-online-store-link={
+        navItems.find((item) => item.label === "Online Store")?.href
+      }
+      data-online-store-submenu={
+        navItems.find((item) => item.label === "Online Store")?.children
+          ?.length ?? 0
+      }
+      data-top-level-products={
+        navItems.filter((item) => item.label === "Products").length
+      }
+      data-online-store-products-link={
+        navItems
+          .find((item) => item.label === "Online Store")
+          ?.children?.find((item) => item.label === "Products")?.href
+      }
+    >
       <header>{headerAction}</header>
       {dashboardSwitch ? (
         <button
@@ -164,7 +196,9 @@ describe("merchant-only shell routes", () => {
       </AuthenticatedShell>,
     );
     expect(await screen.findByText("Impersonating Store")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "End impersonation" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "End impersonation" }),
+    ).toBeTruthy();
     expect(screen.queryByText("Toggle mobile")).toBeNull();
     expect(mocks.pageMounted).not.toHaveBeenCalled();
   });
@@ -186,6 +220,16 @@ describe("merchant-only shell routes", () => {
     "/app/staff",
     "/app/products/garments",
     "/app/products/jewellery",
+    "/app/online-store",
+    "/app/online-store/homepage",
+    "/app/online-store/settings",
+    "/app/online-store/products",
+    "/app/online-store/products/garments",
+    "/app/online-store/products/jewellery",
+    "/app/online-store/products/garments/new",
+    "/app/online-store/products/jewellery/new",
+    "/app/online-store/preview",
+    "/app/online-store/view",
     "/app/kiosks",
     "/app/kiosks/device/edit",
   ])("does not mount %s in platform mode", async (pathname) => {
@@ -223,6 +267,37 @@ describe("merchant-only shell routes", () => {
     expect(await screen.findByText("Merchant page")).toBeTruthy();
   });
 
+  it("keeps the dashboard shell and Online Store submenu on Settings", async () => {
+    mocks.pathname = "/app/online-store/settings";
+    render(
+      <AuthenticatedShell>
+        <MerchantPage />
+      </AuthenticatedShell>,
+    );
+    expect(await screen.findByText("Merchant page")).toBeTruthy();
+    const shell = screen.getByTestId("app-shell");
+    expect(shell.getAttribute("data-fullscreen")).toBe("false");
+    expect(shell.getAttribute("data-online-store-link")).toBeNull();
+    expect(shell.getAttribute("data-online-store-submenu")).toBe("6");
+    expect(shell.getAttribute("data-top-level-products")).toBe("0");
+    expect(shell.getAttribute("data-online-store-products-link")).toBe(
+      "/app/online-store/products",
+    );
+  });
+
+  it("opens the saved storefront without dashboard chrome", async () => {
+    mocks.pathname = "/app/online-store/view";
+    render(
+      <AuthenticatedShell>
+        <MerchantPage />
+      </AuthenticatedShell>,
+    );
+    expect(await screen.findByText("Merchant page")).toBeTruthy();
+    expect(
+      screen.getByTestId("app-shell").getAttribute("data-fullscreen"),
+    ).toBe("true");
+  });
+
   it("uses the target Store permissions during controlled impersonation", async () => {
     mocks.getPlatformAccess.mockResolvedValue({
       isSuperadmin: true,
@@ -243,7 +318,9 @@ describe("merchant-only shell routes", () => {
     );
     expect(await screen.findByText("Merchant page")).toBeTruthy();
     expect(screen.getByText("Impersonating Test Store")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "End impersonation" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "End impersonation" }),
+    ).toBeTruthy();
   });
 
   it("ends impersonation from the shared header and confirms it with a toast", async () => {

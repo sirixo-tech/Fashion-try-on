@@ -82,13 +82,6 @@ const platformPermissionsByHref: Record<string, string[]> = {
     "PLATFORM_USERS_MANAGE",
   ],
   "/app/settings": ["PERMISSIONS_MANAGE"],
-  "/app/platform": [
-    "ORGANIZATION_APPLICATION_REVIEW",
-    "ORGANIZATION_APPLICATION_APPROVE",
-    "ORGANIZATION_APPLICATION_REJECT",
-    "ORGANIZATION_ACTIVATE",
-    "ORGANIZATION_SUSPEND",
-  ],
   "/app/platform/pricing": ["PRICING_VIEW", "PRICING_MANAGE"],
   "/app/platform/mobile-plans": ["PRICING_VIEW", "PRICING_MANAGE"],
   "/app/platform/payment-gateways": ["INTEGRATIONS_VIEW"],
@@ -100,6 +93,7 @@ const storePermissionsByHref: Record<string, string[]> = {
   "/app/activity": ["audit.view", "audit.export"],
   "/app/roles": ["roles.view"],
   "/app/products": ["stores.view"],
+  "/app/online-store": ["stores.view"],
   "/app/store-settings": ["stores.update"],
   "/app/labels-printing": ["stores.update"],
   "/app/locations": ["stores.view"],
@@ -193,6 +187,7 @@ export function isMerchantOnlyRoute(href: string): boolean {
     "/app/staff",
     "/app/analytics",
     "/app/products",
+    "/app/online-store",
     "/app/store-settings",
     "/app/labels-printing",
     "/app/kiosks",
@@ -218,6 +213,7 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
     route === "/app/kiosks" ||
     route.startsWith("/app/kiosks/") ||
     route === "/app/products" ||
+    route === "/app/online-store" ||
     route === "/app/store-settings" ||
     route === "/app/labels-printing"
   ) {
@@ -230,7 +226,8 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
     const codes =
       access.storeResourcePermissions ??
       (access.storePlatformBypass ? [] : access.storePermissions);
-    if (route === "/app/products") return codes.includes("stores.view");
+    if (route === "/app/products" || route === "/app/online-store")
+      return codes.includes("stores.view");
     if (route === "/app/store-settings" || route === "/app/labels-printing")
       return codes.includes("stores.update");
     return (
@@ -308,6 +305,7 @@ function hasStoreTeamLocations(access: NavigationAccess): boolean {
 
 function normalizeAccessRoute(href: string): string {
   const route = href.split("?")[0] ?? href;
+  if (route.startsWith("/app/online-store/")) return "/app/online-store";
   if (
     route === "/app/products/garments" ||
     route.startsWith("/app/products/garments/") ||

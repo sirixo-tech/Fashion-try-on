@@ -80,6 +80,18 @@
   font-size: 0.875rem;
   line-height: 1.5;
 }
+.selfx-admin-ui-page h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.selfx-admin-ui-page h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+.selfx-admin-ui-page h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
 .selfx-admin-ui-chrome {
   display: contents;
 }
@@ -160,6 +172,17 @@
   border-radius: 0.875rem;
   background: var(--background);
   padding: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.selfx-sidebar-clock:hover {
+  border-color: var(--ring);
+  background: var(--muted);
+}
+.selfx-sidebar-clock:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .selfx-sidebar-clock-icon {
   display: none;
@@ -168,18 +191,27 @@
 }
 .selfx-sidebar-clock-copy {
   display: grid;
+  flex: 1;
   min-width: 0;
   justify-items: center;
   gap: 0.125rem;
-  width: 100%;
   text-align: center;
 }
-.selfx-sidebar-clock-label {
-  color: var(--muted-foreground);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.selfx-sidebar-clock-arrow {
+  flex: 0 0 auto;
+  opacity: 0;
+  transform: translateX(-0.25rem);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .selfx-sidebar-clock-arrow {
+    transition: none;
+  }
+}
+.selfx-sidebar-clock:hover .selfx-sidebar-clock-arrow,
+.selfx-sidebar-clock:focus-visible .selfx-sidebar-clock-arrow {
+  opacity: 1;
+  transform: translateX(0);
 }
 .selfx-sidebar-clock-copy strong {
   color: var(--foreground);
@@ -188,7 +220,7 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.selfx-sidebar-clock-copy > span:not(.selfx-sidebar-clock-label) {
+.selfx-sidebar-clock-copy > span {
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
@@ -204,6 +236,9 @@
     display: block;
   }
   .selfx-admin-shell [data-sidebar-footer="true"][data-collapsed="true"] .selfx-sidebar-clock-copy {
+    display: none;
+  }
+  .selfx-admin-shell [data-sidebar-footer="true"][data-collapsed="true"] .selfx-sidebar-clock-arrow {
     display: none;
   }
 }

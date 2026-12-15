@@ -313,8 +313,8 @@ export type StoreListResponse = {
 export type StoreInput = {
   name: string;
   slug?: string;
-  contactEmail?: string;
-  contactPhone?: string;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
   website?: string;
   address?: string;
   city?: string;

@@ -1,5 +1,5 @@
-import { ModulePlaceholder } from "@/components/module-placeholder";
+import { notFound } from "next/navigation";
 
-export default function PlatformPage() {
-  return <ModulePlaceholder title="Platform" />;
+export default function RemovedPlatformAdminPage(): never {
+  notFound();
 }

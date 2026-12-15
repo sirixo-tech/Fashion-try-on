@@ -1,0 +1,116 @@
+.page.page {
+  width: min(1120px, 90%);
+  margin: 0 auto;
+  padding: 40px 0 80px;
+  color: var(--sf-ink);
+  overflow-wrap: anywhere;
+}
+.page .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+.page .header {
+  max-width: 760px;
+  padding: 40px 0 56px;
+}
+.page .eyebrow {
+  margin: 0 0 20px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.page .sample {
+  display: inline-block;
+  margin: 0 0 16px;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+.page h1,
+.page h2 {
+  font-family: var(--sf-heading, inherit);
+  font-weight: 400;
+}
+.page h1 {
+  margin: 0 0 22px;
+  font-size: clamp(34px, 4.5vw, 56px);
+  line-height: 1.1;
+}
+.page .lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.page .grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.page .card {
+  min-width: 0;
+  padding: clamp(24px, 3vw, 40px);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: var(--sf-radius, 12px);
+  background: color-mix(in srgb, var(--sf-background) 88%, white);
+}
+.page .card svg {
+  color: var(--sf-accent, currentColor);
+}
+.page h2 {
+  margin: 24px 0 12px;
+  font-size: clamp(22px, 2.5vw, 30px);
+  line-height: 1.2;
+}
+.page .card p,
+.page .card a {
+  margin: 0;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.page .card a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page .whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 30px;
+  padding: 12px 20px;
+  border-radius: var(--sf-radius, 12px);
+  color: var(--sf-background);
+  background: var(--sf-accent, var(--sf-ink));
+  font-size: 14px;
+  text-decoration: none;
+}
+.page .whatsapp:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.page a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+@media (max-width: 700px) {
+  .page.page {
+    padding: 24px 0 48px;
+  }
+  .page .header {
+    padding: 28px 0 36px;
+  }
+  .page .grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

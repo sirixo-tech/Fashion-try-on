@@ -32,7 +32,7 @@ function StateCard({
           <Icon size={22} aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           <p className="text-sm leading-6 text-muted-foreground">
             {description}
           </p>

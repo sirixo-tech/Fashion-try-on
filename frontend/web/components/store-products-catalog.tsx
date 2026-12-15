@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircleIcon,
@@ -108,6 +109,7 @@ export function StoreProductsCatalog({
   defaultVertical?: ProductVertical;
   merchantWorkspace?: boolean;
 }) {
+  const router = useRouter();
   const session = useSession();
   const accessToken =
     session.status === "authenticated" ? session.accessToken : null;
@@ -258,7 +260,7 @@ export function StoreProductsCatalog({
   const verticalItemLabel =
     productVertical === "JEWELLERY" ? "jewellery items" : "garments";
   const productBase = merchantWorkspace
-    ? `/app/products/${productVertical === "JEWELLERY" ? "jewellery" : "garments"}`
+    ? `/app/online-store/products/${productVertical === "JEWELLERY" ? "jewellery" : "garments"}`
     : `/app/stores/${storeId}/products`;
 
   function revokeProductAccess() {
@@ -488,7 +490,15 @@ export function StoreProductsCatalog({
                   aria-pressed={productVertical === option.value}
                   onClick={() => {
                     setPage(1);
-                    setProductVertical(option.value);
+                    if (merchantWorkspace) {
+                      if (productVertical !== option.value) {
+                        router.push(
+                          `/app/online-store/products/${option.value === "JEWELLERY" ? "jewellery" : "garments"}`,
+                        );
+                      }
+                    } else {
+                      setProductVertical(option.value);
+                    }
                   }}
                 >
                   {option.label}

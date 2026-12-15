@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import ProductsPage from "../app/app/products/page";
+import ProductsPage from "./merchant-products-page";
 import { getCurrentMerchantStoreAccess } from "@/lib/current-store";
 import {
   getStore,
@@ -24,8 +24,14 @@ import {
 import { getPlatformVirtualTryOnSettings } from "@/lib/platform-settings";
 import { SafeApiError } from "@/lib/api";
 
-const state = vi.hoisted(() => ({ pathname: "/app/products/garments" }));
-vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
+const state = vi.hoisted(() => ({
+  pathname: "/app/online-store/products/garments",
+  push: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => state.pathname,
+  useRouter: () => ({ push: state.push }),
+}));
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ status: "authenticated", accessToken: "identity" }),
 }));
@@ -86,7 +92,7 @@ const product: StoreProduct = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
-  state.pathname = "/app/products/garments";
+  state.pathname = "/app/online-store/products/garments";
   vi.mocked(getCurrentMerchantStoreAccess).mockResolvedValue({
     store: { id: "store-a", name: "Avinash stores", status: "ACTIVE" },
     permissions,
@@ -302,6 +308,9 @@ it("shows migrated Store products and editing controls without platform settings
       .disabled,
   ).toBe(undefined);
   expect(
+    screen.getByRole("link", { name: "Add Garment" }).getAttribute("href"),
+  ).toBe("/app/online-store/products/garments/new");
+  expect(
     screen.getByRole("link", { name: "Dashboard" }).getAttribute("href"),
   ).toBe("/app/dashboard");
   expect(getPlatformVirtualTryOnSettings).not.toHaveBeenCalled();
@@ -340,7 +349,7 @@ it("keeps an empty catalog usable so the Store can add its first product", async
   ).toBe(undefined);
 });
 it("opens the jewellery sidebar destination with the jewellery filter", async () => {
-  state.pathname = "/app/products/jewellery";
+  state.pathname = "/app/online-store/products/jewellery";
   render(<ProductsPage />);
   await waitFor(() =>
     expect(listStoreProducts).toHaveBeenCalledWith(
@@ -350,6 +359,18 @@ it("opens the jewellery sidebar destination with the jewellery filter", async ()
     ),
   );
   expect(screen.getByRole("link", { name: "Add Jewellery" })).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Add Jewellery" }).getAttribute("href"),
+  ).toBe("/app/online-store/products/jewellery/new");
+});
+
+it("switches catalog categories within Online Store", async () => {
+  render(<ProductsPage />);
+  await screen.findByText("Migrated shirt");
+  fireEvent.click(screen.getByRole("button", { name: "Jewellery" }));
+  expect(state.push).toHaveBeenCalledWith(
+    "/app/online-store/products/jewellery",
+  );
 });
 it("hides mutation controls while retaining product viewing when management is revoked", async () => {
   vi.mocked(getEffectiveStorePermissions).mockResolvedValue({
@@ -374,7 +395,7 @@ it("hides mutation controls while retaining product viewing when management is r
 });
 
 it("hides jewellery type editing with the same permission rule", async () => {
-  state.pathname = "/app/products/jewellery";
+  state.pathname = "/app/online-store/products/jewellery";
   vi.mocked(getEffectiveStorePermissions).mockResolvedValue({
     ...permissions,
     permissions: ["stores.view"],

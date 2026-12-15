@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indian Textiles — Handwoven Heirloom Sarees</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Roboto+Mono:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground: #230d29;
+      --ink: #f8f5e9;
+      --wordmark: #d2c9ce;
+      --hero-ground: #575955;
+      --field-bg: rgba(255, 255, 255, 0.19);
+      --field-rule: rgba(255, 255, 255, 0.67);
+      --gutter: 15px;
+      --font-mono: 'Roboto Mono', monospace;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--ground);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-weight: 400;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background-color: var(--ground);
+    }
+
+    /* Typography Helpers */
+    .mono-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       HERO & NAVIGATION
+       ========================================================================== */
+    .hero {
+      position: relative;
+      width: 100%;
+      min-height: 738px;
+      height: 100vh;
+      max-height: 920px;
+      background-color: var(--hero-ground);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hero-media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background-color: var(--hero-ground);
+    }
+
+    .hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 35%;
+      filter: grayscale(100%) contrast(0.95) brightness(0.88);
+      background-color: var(--hero-ground);
+      transform: scale(1);
+      will-change: transform;
+    }
+
+    .hero-media::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(35, 13, 41, 0.22) 0%,
+        rgba(35, 13, 41, 0.05) 35%,
+        rgba(35, 13, 41, 0.08) 65%,
+        rgba(35, 13, 41, 0.35) 100%
+      );
+      pointer-events: none;
+    }
+
+    .nav {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 15px 15px 14px;
+      width: 100%;
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+    }
+
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 4px 0;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 6px;
+      height: 1px;
+      background-color: var(--ink);
+      transform: scaleX(0);
+      transform-origin: right center;
+      transition: transform 200ms ease;
+    }
+
+    .nav-link:hover::after,
+    .nav-link:focus-visible::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+
+    /* Emblem */
+    .hero-emblem {
+      position: absolute;
+      top: 125px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      width: 80px;
+      height: 105px;
+      color: var(--ink);
+      pointer-events: none;
+    }
+
+    .hero-emblem svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Hero Headline */
+    .hero-headline-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      text-align: center;
+      padding: 0 var(--gutter) 12px;
+      margin-top: auto;
+    }
+
+    .hero-headline {
+      font-family: var(--font-serif);
+      font-size: 72px;
+      line-height: 78px;
+      font-weight: 400;
+      letter-spacing: -2.5px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .hero-headline .line-mask {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 4px;
+      margin-bottom: -4px;
+    }
+
+    .hero-headline .line-inner {
+      display: block;
+    }
+
+    .hero-headline em {
+      font-style: italic;
+    }
+
+    /* ==========================================================================
+       MONSOON FEATURE
+       ========================================================================== */
+    .feature-section {
+      margin-top: 15px;
+      padding: 0 var(--gutter);
+    }
+
+    .feature-frame {
+      position: relative;
+      width: 100%;
+      height: 800px;
+      background-color: var(--ground);
+      overflow: hidden;
+    }
+
+    .feature-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(35, 13, 41, 0.28) 0%,
+        rgba(35, 13, 41, 0) 22%,
+        rgba(35, 13, 41, 0) 75%,
+        rgba(35, 13, 41, 0.36) 100%
+      );
+      pointer-events: none;
+    }
+
+    .feature-label {
+      position: absolute;
+      top: 12px;
+      left: 18px;
+      z-index: 2;
+    }
+
+    .feature-caption {
+      position: absolute;
+      left: 15px;
+      bottom: 18px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stars-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .stars-row svg {
+      width: 12px;
+      height: 12px;
+      fill: var(--ink);
+      display: block;
+    }
+
+    /* ==========================================================================
+       COLLECTION & EDITORIAL PAIRS
+       ========================================================================== */
+    .pair-section {
+      margin-top: 60px;
+      padding: 0 var(--gutter);
+    }
+
+    .pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .card {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 790px;
+      border-radius: 22px;
+      overflow: hidden;
+      background-color: var(--ground);
+    }
+
+    .card-media {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 22px;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 250ms ease;
+      will-change: transform;
+    }
+
+    .card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(35, 13, 41, 0.3) 0%,
+        rgba(35, 13, 41, 0) 24%,
+        rgba(35, 13, 41, 0) 62%,
+        rgba(35, 13, 41, 0.45) 100%
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card:hover .card-media img,
+    .card:focus-visible .card-media img {
+      transform: scale(1.02);
+    }
+
+    .card-label {
+      position: absolute;
+      top: 12px;
+      left: 18px;
+      z-index: 2;
+    }
+
+    .card-cta {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 60px;
+      z-index: 2;
+      text-align: center;
+      padding-bottom: 5px;
+    }
+
+    .card-cta-rule {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: var(--ink);
+      transform-origin: left center;
+    }
+
+    @keyframes ruleSweep {
+      0% {
+        transform: scaleX(1);
+        transform-origin: right center;
+      }
+      45% {
+        transform: scaleX(0);
+        transform-origin: right center;
+      }
+      50% {
+        transform: scaleX(0);
+        transform-origin: left center;
+      }
+      100% {
+        transform: scaleX(1);
+        transform-origin: left center;
+      }
+    }
+
+    .card:hover .card-cta-rule,
+    .card:focus-visible .card-cta-rule {
+      animation: ruleSweep 250ms ease forwards;
+    }
+
+    .card-caption {
+      position: absolute;
+      left: 15px;
+      bottom: 18px;
+      z-index: 2;
+    }
+
+    /* ==========================================================================
+       STORY BAND (FULL-BLEED)
+       ========================================================================== */
+    .story-band {
+      position: relative;
+      width: 100%;
+      min-height: 740px;
+      margin-top: 60px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      background-color: var(--ground);
+    }
+
+    .story-half {
+      position: relative;
+      height: 740px;
+      overflow: hidden;
+      background-color: var(--ground);
+    }
+
+    .story-half img {
+      width: 100%;
+      height: 118%;
+      position: relative;
+      top: -9%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .story-band::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(35, 13, 41, 0.34) 0%,
+        rgba(35, 13, 41, 0.14) 55%,
+        rgba(35, 13, 41, 0.28) 100%
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .story-statement {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      width: 90%;
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 58px;
+      line-height: 64px;
+      font-weight: 400;
+      letter-spacing: -1.8px;
+      color: var(--ink);
+      pointer-events: none;
+    }
+
+    .story-statement em {
+      font-style: italic;
+    }
+
+    .story-link {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 4px 12px;
+    }
+
+    .story-link::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 4px;
+      height: 1px;
+      background-color: var(--ink);
+      transform: scaleX(0);
+      transform-origin: right center;
+      transition: transform 200ms ease;
+    }
+
+    .story-link:hover::after,
+    .story-link:focus-visible::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+
+    /* ==========================================================================
+       ARTISAN BAND (FULL-BLEED)
+       ========================================================================== */
+    .artisan-band {
+      position: relative;
+      width: 100%;
+      min-height: 738px;
+      height: 738px;
+      margin-top: 60px;
+      overflow: hidden;
+      background-color: var(--ground);
+    }
+
+    .artisan-band img {
+      width: 100%;
+      height: 124%;
+      position: relative;
+      top: -12%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .artisan-band::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(35, 13, 41, 0.1) 0%,
+        rgba(35, 13, 41, 0.12) 55%,
+        rgba(35, 13, 41, 0.52) 100%
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .artisan-statement {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 65px;
+      z-index: 2;
+      padding: 0 var(--gutter);
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 50px;
+      line-height: 56px;
+      font-weight: 400;
+      letter-spacing: -1.3px;
+      color: var(--ink);
+    }
+
+    .artisan-statement .line-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+
+    .artisan-statement .line-inner {
+      display: inline-block;
+    }
+
+    .artisan-statement em {
+      font-style: italic;
+    }
+
+    /* ==========================================================================
+       FOOTER
+       ========================================================================== */
+    .footer {
+      padding: 100px var(--gutter) 20px;
+      background-color: var(--ground);
+      color: var(--ink);
+    }
+
+    .footer-columns {
+      display: grid;
+      grid-template-columns: 1.35fr 0.75fr 0.75fr 1.6fr;
+      gap: 35px;
+      align-items: start;
+    }
+
+    .footer-head {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 400;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .footer-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .footer-item,
+    .footer-link {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 20px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+    }
+
+    .footer-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .footer-link:hover {
+      opacity: 0.8;
+    }
+
+    .instagram-icon {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .address-block + .address-block {
+      margin-top: 16px;
+    }
+
+    .newsletter-heading {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 400;
+      letter-spacing: -0.6px;
+      color: var(--ink);
+      margin-bottom: 38px;
+    }
+
+    .newsletter-heading em {
+      font-style: italic;
+    }
+
+    .newsletter-form {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background-color: var(--field-bg);
+      border-bottom: 1px solid var(--field-rule);
+      padding: 15px 12px;
+      transition: border-color 200ms ease;
+    }
+
+    .newsletter-form:focus-within {
+      border-bottom-color: var(--ink);
+    }
+
+    .newsletter-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 20px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+    }
+
+    .newsletter-input::placeholder {
+      color: rgba(248, 245, 233, 0.78);
+      opacity: 1;
+    }
+
+    .newsletter-submit {
+      background: transparent;
+      border: none;
+      color: var(--ink);
+      cursor: pointer;
+      padding: 0 4px 0 12px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 180ms ease;
+    }
+
+    .newsletter-submit:hover,
+    .newsletter-submit:focus-visible {
+      transform: translateX(4px);
+    }
+
+    .newsletter-status {
+      margin-top: 8px;
+      min-height: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--wordmark);
+    }
+
+    /* Oversized Pale Wordmark */
+    .footer-wordmark-wrap {
+      margin-top: 70px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .footer-wordmark-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .footer-copyright {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 16px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       MOTION STATES (APPLIED WHEN JS IS READY)
+       ========================================================================== */
+    .js-motion .hero-media img {
+      transform: scale(1.06);
+      transition: transform 1400ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion.is-loaded .hero-media img {
+      transform: scale(1);
+    }
+
+    .js-motion .emblem-oval {
+      stroke-dasharray: 400;
+      stroke-dashoffset: 400;
+      transition: stroke-dashoffset 900ms ease-in-out 300ms;
+    }
+
+    .js-motion.is-loaded .emblem-oval {
+      stroke-dashoffset: 0;
+    }
+
+    .js-motion .emblem-figure {
+      opacity: 0;
+      transition: opacity 400ms ease 1200ms;
+    }
+
+    .js-motion.is-loaded .emblem-figure {
+      opacity: 1;
+    }
+
+    .js-motion .hero-headline .line-1 {
+      transform: translateY(108%);
+      transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1) 700ms;
+    }
+
+    .js-motion .hero-headline .line-2 {
+      transform: translateY(108%);
+      transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1) 850ms;
+    }
+
+    .js-motion.is-loaded .hero-headline .line-1,
+    .js-motion.is-loaded .hero-headline .line-2 {
+      transform: translateY(0);
+    }
+
+    .js-motion .nav {
+      opacity: 0;
+      transition: opacity 400ms ease 1000ms;
+    }
+
+    .js-motion.is-loaded .nav {
+      opacity: 1;
+    }
+
+    /* Scroll Uncover: Monsoon Feature */
+    .js-motion .feature-frame .reveal-img {
+      clip-path: inset(100% 0 0 0);
+      transition: clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .feature-frame.is-visible .reveal-img {
+      clip-path: inset(0 0 0 0);
+    }
+
+    .js-motion .feature-frame .feature-label,
+    .js-motion .feature-frame .feature-caption {
+      opacity: 0;
+      transition: opacity 450ms ease 200ms;
+    }
+
+    .js-motion .feature-frame.is-visible .feature-label,
+    .js-motion .feature-frame.is-visible .feature-caption {
+      opacity: 1;
+    }
+
+    /* Scroll Uncover: Pairs */
+    .js-motion .card .card-media {
+      clip-path: inset(100% 0 0 0 round 22px);
+      transition: clip-path 800ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .card[data-delay="120"] .card-media {
+      transition-delay: 120ms;
+    }
+
+    .js-motion .card.is-visible .card-media {
+      clip-path: inset(0 0 0 0 round 22px);
+    }
+
+    /* Scroll Uncover: Artisan Statement */
+    .js-motion .artisan-statement .line-inner {
+      transform: translateY(110%);
+      transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-motion .artisan-band.is-visible .artisan-statement .line-inner {
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE
+       ========================================================================== */
+    @media (max-width: 800px) {
+      .nav {
+        justify-content: flex-end;
+      }
+
+      .nav-brand {
+        display: none;
+      }
+
+      .nav-links {
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .nav-link {
+        font-size: 10px;
+        line-height: 14px;
+      }
+
+      .hero {
+        min-height: 620px;
+        height: 620px;
+      }
+
+      .hero-emblem {
+        top: 90px;
+      }
+
+      .hero-headline {
+        font-size: 48px;
+        line-height: 52px;
+        letter-spacing: -1.6px;
+      }
+
+      .feature-frame {
+        height: 550px;
+      }
+
+      .pair-section {
+        margin-top: 25px;
+      }
+
+      .pair-grid {
+        gap: 10px;
+      }
+
+      .card {
+        height: 500px;
+        border-radius: 16px;
+      }
+
+      .card-media {
+        border-radius: 16px;
+      }
+
+      .js-motion .card .card-media {
+        clip-path: inset(100% 0 0 0 round 16px);
+      }
+
+      .js-motion .card.is-visible .card-media {
+        clip-path: inset(0 0 0 0 round 16px);
+      }
+
+      .card-label,
+      .card-caption,
+      .card-cta {
+        font-size: 10px;
+        line-height: 14px;
+      }
+
+      .story-band {
+        min-height: 550px;
+        margin-top: 25px;
+      }
+
+      .story-half {
+        height: 550px;
+      }
+
+      .story-statement {
+        font-size: 36px;
+        line-height: 40px;
+        letter-spacing: -1.1px;
+      }
+
+      .artisan-band {
+        min-height: 550px;
+        height: 550px;
+        margin-top: 25px;
+      }
+
+      .artisan-statement {
+        font-size: 36px;
+        line-height: 42px;
+        letter-spacing: -0.9px;
+      }
+
+      .footer {
+        padding-top: 70px;
+      }
+
+      .footer-columns {
+        grid-template-columns: 1fr 1fr;
+        gap: 32px 20px;
+      }
+
+      .footer-col-newsletter {
+        grid-column: 1 / -1;
+      }
+
+      .footer-copyright {
+        font-size: 8px;
+        line-height: 12px;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .hero-headline {
+        font-size: 42px;
+        line-height: 46px;
+        letter-spacing: -1.4px;
+      }
+
+      .feature-frame {
+        height: 450px;
+      }
+
+      .card {
+        height: 360px;
+      }
+
+      .card-label,
+      .card-caption,
+      .card-cta {
+        font-size: 9px;
+        line-height: 12px;
+      }
+
+      .card-cta {
+        bottom: 44px;
+      }
+
+      .story-statement {
+        font-size: 29px;
+        line-height: 33px;
+        letter-spacing: -0.8px;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      .js-motion .hero-media img,
+      .js-motion .emblem-oval,
+      .js-motion .emblem-figure,
+      .js-motion .hero-headline .line-1,
+      .js-motion .hero-headline .line-2,
+      .js-motion .nav,
+      .js-motion .feature-frame .reveal-img,
+      .js-motion .feature-frame .feature-label,
+      .js-motion .feature-frame .feature-caption,
+      .js-motion .card .card-media,
+      .js-motion .artisan-statement .line-inner {
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+        clip-path: none !important;
+        stroke-dashoffset: 0 !important;
+      }
+
+      .card:hover .card-media img {
+        transform: none;
+      }
+
+      .card:hover .card-cta-rule {
+        animation: none;
+      }
+
+      .nav-link::after,
+      .story-link::after,
+      .newsletter-form {
+        transition-duration: 150ms;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- HERO -->
+  <header class="hero" id="top">
+    <div class="hero-media">
+      <img
+        src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/0.jpg"
+        data-img="0"
+        alt="Black-and-white close-up of a woman's face, eye, nose and plaited hair with a small flower at the temple beside a softly blurred patterned textile"
+      >
+    </div>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="#top" class="nav-brand mono-label">INDIAN TEXTILES</a>
+      <ul class="nav-links">
+        <li><a href="#collections" class="nav-link mono-label">SHOP</a></li>
+        <li><a href="#story" class="nav-link mono-label">ABOUT</a></li>
+        <li><a href="#footer" class="nav-link mono-label">CONTACT</a></li>
+        <li><a href="#collections" class="nav-link mono-label">SEARCH</a></li>
+        <li><a href="#footer" class="nav-link mono-label">BAG (0)</a></li>
+      </ul>
+    </nav>
+
+    <!-- Shop Emblem (#11 Vector) -->
+    <div class="hero-emblem" role="img" aria-label="Indian Textiles seated bride emblem">
+      <svg viewBox="0 0 80 105" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse class="emblem-oval" cx="40" cy="52.5" rx="37.5" ry="50" stroke="#f8f5e9" stroke-width="1"/>
+        <ellipse class="emblem-oval" cx="40" cy="52.5" rx="33.5" ry="46" stroke="#f8f5e9" stroke-width="0.75"/>
+        <g class="emblem-figure" stroke="#f8f5e9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Head & bun -->
+          <circle cx="41" cy="30" r="4.5"/>
+          <circle cx="35.5" cy="28.5" r="2.2"/>
+          <!-- Raised arm -->
+          <path d="M44 38 C49 36 53 31 54 25"/>
+          <path d="M54 25 C55 24 56.5 24.5 56 26"/>
+          <!-- Torso & draped saree -->
+          <path d="M39 35 C37 42 36 49 35 56"/>
+          <path d="M44 38 C45 45 47 52 49 58"/>
+          <!-- Seated fold & pallu -->
+          <path d="M35 56 C27 60 22 68 24 75 C26 81 36 82 47 80 C55 78 58 72 54 66 C51 61 44 60 36 62"/>
+          <path d="M37 42 C41 48 45 55 51 63"/>
+          <path d="M32 68 C39 69 47 68 53 65"/>
+          <path d="M27 74 C35 76 45 75 53 72"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hero-headline-wrap">
+      <h1 class="hero-headline">
+        <span class="line-mask"><span class="line-inner line-1"><em>To The</em> Wedding</span></span>
+        <span class="line-mask"><span class="line-inner line-2">That Was You</span></span>
+      </h1>
+    </div>
+  </header>
+
+  <main>
+    <!-- MONSOON FEATURE -->
+    <section class="feature-section" aria-label="Monsoon Muse Feature">
+      <div class="feature-frame" data-reveal>
+        <img
+          class="reveal-img"
+          src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/1.jpg"
+          data-img="1"
+          alt="Woman in a pale yellow and pink floral kanjivaram saree with a broad gold and red border standing in profile on wet grey stone pavement holding a dark green embroidered umbrella in the rain"
+        >
+        <span class="feature-label mono-label">MONSOON MUSE</span>
+        <div class="feature-caption">
+          <span class="stars-row" aria-label="Five stars">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+          </span>
+          <span class="mono-label">KANJIVARAM</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIRST COLLECTION PAIR -->
+    <section class="pair-section" id="collections" aria-label="Featured Collections">
+      <div class="pair-grid">
+        <a href="#collections" class="card" data-reveal>
+          <div class="card-media">
+            <img
+              src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/2.jpg"
+              data-img="2"
+              alt="Smiling woman in a purple and gold brocade saree with pearl necklace and flower garland holding a brass lamp before an ornate carved stone temple doorway with a young boy in a pink vest"
+            >
+          </div>
+          <span class="card-label mono-label">FESTIVE TRADITIONS</span>
+          <span class="card-cta mono-label">
+            VIEW COLLECTION
+            <span class="card-cta-rule" aria-hidden="true"></span>
+          </span>
+          <span class="card-caption mono-label">BROCADE</span>
+        </a>
+
+        <a href="#collections" class="card" data-reveal data-delay="120">
+          <div class="card-media">
+            <img
+              src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/3.jpg"
+              data-img="3"
+              alt="Woman in a cream and red zari saree with gold choker and long earrings standing against a dark teal carved panel, raising the end of her pallu"
+            >
+          </div>
+          <span class="card-label mono-label">HEIRLOOM LUXURY</span>
+          <span class="card-cta mono-label">
+            VIEW COLLECTION
+            <span class="card-cta-rule" aria-hidden="true"></span>
+          </span>
+          <span class="card-caption mono-label">ZARI SILK</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- STORY BAND -->
+    <section class="story-band" id="story" aria-label="In Praise of the Monsoon Goddess">
+      <div class="story-half">
+        <img
+          class="parallax-story"
+          src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/4.jpg"
+          data-img="4"
+          alt="Woman in a vivid blue and gold patola-style saree holding up its long gold-trimmed end against a dark carved wooden backdrop"
+        >
+      </div>
+      <div class="story-half">
+        <img
+          class="parallax-story"
+          src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/5.jpg"
+          data-img="5"
+          alt="Woman in a pale pink and gold banarasi saree in a dark leafy outdoor setting with arms lifted and sheer gold-edged pallu spread wide"
+        >
+      </div>
+      <h2 class="story-statement">
+        In Praise <em>of the</em><br>Monsoon Goddess
+      </h2>
+      <a href="#story" class="story-link mono-label">VIEW STORY</a>
+    </section>
+
+    <!-- SECOND COLLECTION PAIR -->
+    <section class="pair-section" aria-label="Festive Collections">
+      <div class="pair-grid">
+        <a href="#collections" class="card" data-reveal>
+          <div class="card-media">
+            <img
+              src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/6.jpg"
+              data-img="6"
+              alt="Woman in a maroon and gold silk saree with red border and flowers in her hair standing before a carved stone arch with a small child in red and a brass pot"
+            >
+          </div>
+          <span class="card-label mono-label">TIMELESS FESTIVITIES</span>
+          <span class="card-cta mono-label">
+            VIEW COLLECTION
+            <span class="card-cta-rule" aria-hidden="true"></span>
+          </span>
+          <span class="card-caption mono-label">SILK</span>
+        </a>
+
+        <a href="#collections" class="card" data-reveal data-delay="120">
+          <div class="card-media">
+            <img
+              src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/7.jpg"
+              data-img="7"
+              alt="Woman in a cream and rust-gold brocade saree with a long gold border standing in a dim carved interior framed by a dark arch"
+            >
+          </div>
+          <span class="card-label mono-label">LUNAR LUXE</span>
+          <span class="card-cta mono-label">
+            VIEW COLLECTION
+            <span class="card-cta-rule" aria-hidden="true"></span>
+          </span>
+          <span class="card-caption mono-label">BROCADE</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ARTISAN BAND -->
+    <section class="artisan-band" data-reveal aria-label="Woven Into Every Thread">
+      <img
+        class="parallax-artisan"
+        src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/8.jpg"
+        data-img="8"
+        alt="Overhead view of two handlooms with red and cream stripes and multicoloured warp threads running diagonally, two weavers working with wooden shuttles"
+      >
+      <h2 class="artisan-statement">
+        <span class="line-mask"><span class="line-inner"><em>Woven</em> Into Every Thread</span></span>
+      </h2>
+    </section>
+
+    <!-- EDITORIAL PAIR -->
+    <section class="pair-section" aria-label="Lookbooks">
+      <div class="pair-grid">
+        <a href="#lookbooks" class="card" data-reveal>
+          <div class="card-media">
+            <img
+              src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/9.jpg"
+              data-img="9"
+              alt="Bride in a deep red and gold saree with veiled face standing in a dark arched alcove with a carved lamp behind her"
+            >
+          </div>
+          <span class="card-label mono-label">THE BRIDAL EDIT</span>
+          <span class="card-cta mono-label">
+            VIEW LOOKBOOK
+            <span class="card-cta-rule" aria-hidden="true"></span>
+          </span>
+          <span class="card-caption mono-label">SILK</span>
+        </a>
+
+        <a href="#lookbooks" class="card" data-reveal data-delay="120">
+          <div class="card-media">
+            <img
+              src="https://tryjuice.ai/api/photos/a02a9a93-97b6-4e48-a742-a2ea33f066e2/10.jpg"
+              data-img="10"
+              alt="Young woman in a grey, blue and pink checked woven saree over a white blouse standing before a pale blue sky and green mountain with a small boy beside her"
+            >
+          </div>
+          <span class="card-label mono-label">THE FESTIVE EDIT</span>
+          <span class="card-cta mono-label">
+            VIEW LOOKBOOK
+            <span class="card-cta-rule" aria-hidden="true"></span>
+          </span>
+          <span class="card-caption mono-label">CHINAT</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer" id="footer">
+    <div class="footer-columns">
+      <!-- Column 1 -->
+      <div>
+        <h3 class="footer-head">Indians, for Indians.</h3>
+        <ul class="footer-list">
+          <li><a href="#story" class="footer-link">ABOUT</a></li>
+          <li><a href="#footer" class="footer-link">CONTACT</a></li>
+          <li><a href="#footer" class="footer-link">FAQS</a></li>
+          <li><a href="#footer" class="footer-link">SHIPPING &amp; RETURNS</a></li>
+          <li><a href="#footer" class="footer-link">PRIVACY POLICY</a></li>
+        </ul>
+      </div>
+
+      <!-- Column 2 -->
+      <div>
+        <h3 class="footer-head">Follow Us</h3>
+        <ul class="footer-list">
+          <li>
+            <a href="#footer" class="footer-link">
+              <span>INSTAGRAM</span>
+              <svg class="instagram-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" ry="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" stroke="none"/>
+              </svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Column 3 -->
+      <div>
+        <h3 class="footer-head">Visit Us</h3>
+        <div class="address-block">
+          <div class="footer-item">KOLKATA</div>
+          <div class="footer-item">13, BETHELEN ROAD</div>
+        </div>
+        <div class="address-block">
+          <div class="footer-item">JAIPUR</div>
+          <div class="footer-item">83, C-SCHS MARKET</div>
+        </div>
+      </div>
+
+      <!-- Column 4 -->
+      <div class="footer-col-newsletter">
+        <p class="newsletter-heading">
+          <em>be the first</em> to know about new arrivals,<br>
+          sales and exclusive offers
+        </p>
+        <form class="newsletter-form" id="newsletterForm" novalidate>
+          <input
+            type="email"
+            class="newsletter-input"
+            id="newsletterEmail"
+            placeholder="YOUR EMAIL ADDRESS"
+            aria-label="Your email address"
+            required
+          >
+          <button type="submit" class="newsletter-submit" aria-label="Subscribe">&rarr;</button>
+        </form>
+        <div class="newsletter-status" id="newsletterStatus" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Oversized Pale Wordmark (#11 Vector) -->
+    <div class="footer-wordmark-wrap" aria-hidden="true">
+      <svg class="footer-wordmark-svg" viewBox="0 0 1410 170" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <text
+          x="0"
+          y="142"
+          textLength="1410"
+          lengthAdjust="spacingAndGlyphs"
+          fill="#d2c9ce"
+          font-family="'Roboto Mono', monospace"
+          font-weight="400"
+          font-size="148"
+        >indian textiles</text>
+      </svg>
+    </div>
+
+    <div class="footer-copyright">
+      <span>&copy; 2025 INDIAN TEXTILES</span>
+      <span>SITE BY FORMO</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var root = document.documentElement;
+
+      if (!prefersReduced) {
+        root.classList.add('js-motion');
+      }
+
+      // Trigger load entrance immediately on next frame
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          root.classList.add('is-loaded');
+        });
+      });
+
+      // Scroll reveal for Monsoon feature, Collection/Editorial pairs, and Artisan statement
+      var revealEls = document.querySelectorAll('[data-reveal]');
+      if (!prefersReduced && 'IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.14 });
+
+        revealEls.forEach(function (el) {
+          observer.observe(el);
+        });
+      } else {
+        revealEls.forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+      }
+
+      // Subtle scroll-linked parallax for Story band (0.9x) and Artisan band (0.8x)
+      if (!prefersReduced) {
+        var storyBand = document.querySelector('.story-band');
+        var storyImgs = document.querySelectorAll('.parallax-story');
+        var artisanBand = document.querySelector('.artisan-band');
+        var artisanImg = document.querySelector('.parallax-artisan');
+        var ticking = false;
+
+        function updateParallax() {
+          var vh = window.innerHeight || 800;
+
+          if (storyBand && storyImgs.length) {
+            var rect = storyBand.getBoundingClientRect();
+            if (rect.bottom > 0 && rect.top < vh) {
+              var progress = (rect.top + rect.height / 2 - vh / 2) / vh;
+              var offset = progress * -52;
+              storyImgs.forEach(function (img) {
+                img.style.transform = 'translate3d(0, ' + offset.toFixed(2) + 'px, 0)';
+              });
+            }
+          }
+
+          if (artisanBand && artisanImg) {
+            var aRect = artisanBand.getBoundingClientRect();
+            if (aRect.bottom > 0 && aRect.top < vh) {
+              var aProgress = (aRect.top + aRect.height / 2 - vh / 2) / vh;
+              var aOffset = aProgress * -76;
+              artisanImg.style.transform = 'translate3d(0, ' + aOffset.toFixed(2) + 'px, 0)';
+            }
+          }
+
+          ticking = false;
+        }
+
+        window.addEventListener('scroll', function () {
+          if (!ticking) {
+            requestAnimationFrame(updateParallax);
+            ticking = true;
+          }
+        }, { passive: true });
+
+        updateParallax();
+      }
+
+      // Newsletter form interaction
+      var form = document.getElementById('newsletterForm');
+      var emailInput = document.getElementById('newsletterEmail');
+      var statusEl = document.getElementById('newsletterStatus');
+
+      if (form && emailInput && statusEl) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var val = emailInput.value.trim();
+          if (!val || val.indexOf('@') === -1) {
+            statusEl.textContent = 'PLEASE ENTER A VALID EMAIL ADDRESS';
+            emailInput.focus();
+            return;
+          }
+          statusEl.textContent = 'THANK YOU FOR JOINING INDIAN TEXTILES';
+          emailInput.value = '';
+        });
+      }
+    })();
+  </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"e137ffe545b34aeca1cf64fd0bc8923b","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

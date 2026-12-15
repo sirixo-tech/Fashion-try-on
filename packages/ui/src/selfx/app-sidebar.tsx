@@ -89,11 +89,9 @@ export function AppSidebar({
             : "justify-between gap-2 px-4",
         )}
       >
-        {collapsed ? (
-          compactBrand ?? <SelfxLogo compact />
-        ) : (
-          brand ?? <SelfxLogo />
-        )}
+        {collapsed
+          ? (compactBrand ?? <SelfxLogo compact />)
+          : (brand ?? <SelfxLogo />)}
         {onToggleCollapsed ? (
           <Button
             type="button"
@@ -243,7 +241,9 @@ export function AppSidebar({
             collapsed ? "p-2" : "p-3",
           )}
         >
-          {accountMenu ? <div className={footer ? "mb-3" : ""}>{accountMenu}</div> : null}
+          {accountMenu ? (
+            <div className={footer ? "mb-3" : ""}>{accountMenu}</div>
+          ) : null}
           {footer}
         </div>
       ) : null}
@@ -324,7 +324,7 @@ function NavLink({
       return;
     }
 
-    if (isPlainLeftClick(event) && onNavigateTo) {
+    if (isPlainLeftClick(event) && onNavigateTo && item.target !== "_blank") {
       event.preventDefault();
       onNavigateTo(item.href);
       onNavigate?.();
@@ -339,6 +339,8 @@ function NavLink({
       <a
         data-slot="sidebar-nav-item"
         href={item.disabled || !item.href ? undefined : item.href}
+        target={item.target}
+        rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
         aria-current={active ? "page" : undefined}
         aria-disabled={item.disabled ? true : undefined}
         onClick={handleClick}

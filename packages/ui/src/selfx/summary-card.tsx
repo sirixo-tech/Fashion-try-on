@@ -158,7 +158,7 @@ export function TableContainer({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             {title ? (
-              <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+              <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
             ) : null}
             {description ? (
               <div className="text-sm text-muted-foreground">{description}</div>

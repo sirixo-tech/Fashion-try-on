@@ -47,6 +47,15 @@ verify the email code, then sign in with email/password or Google. Forgot
 password uses an email reset code. No phone fields or phone-linking step are
 shown. Preserve existing customer IDs, credits, history and sessions.
 
+### ONLINE-STORE-2 — Merchant Homepage draft (2026-12-07)
+
+An authorized Store user opens Online Store for the selected Store, selects a
+Homepage section in the editor sidebar or live preview, edits its content and
+saves a draft. The user opens Private preview to inspect the saved version. A viewer
+without Store settings permission may inspect the draft but cannot save it.
+Concurrent edits require a reload before overwriting a newer version. No
+customer can visit this draft as a public website.
+
 ### CUSTOMER-MOBILE-32 — Scan a Store garment (2026-12-02)
 
 From the app scanner, a customer scans a product barcode and sees its image,

@@ -1,9 +1,9 @@
-import { StoreProductEditor } from "@/components/store-product-editor";
+import { redirect } from "next/navigation";
 export default async function Page({
   params,
 }: {
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
-  return <StoreProductEditor productId={productId} />;
+  redirect(`/app/online-store/products/garments/${encodeURIComponent(productId)}/edit`);
 }

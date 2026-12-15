@@ -11,6 +11,10 @@ import {
 } from "../payments/store-payment-tests.controller.js";
 import { StorePurgeController } from "./store-purge.controller.js";
 import { StorePurgeService } from "./store-purge.service.js";
+import { StorefrontHomepageController } from "./storefront-homepage.controller.js";
+import { StorefrontHomepageService } from "./storefront-homepage.service.js";
+import { StorefrontContentController } from "./storefront-content.controller.js";
+import { StorefrontContentService } from "./storefront-content.service.js";
 
 import { AuthModule } from "../auth/auth.module.js";
 import { DatabaseModule } from "../database/database.module.js";
@@ -71,6 +75,8 @@ import {
     StorePaymentTestCallbacksController,
     StoreKiosksController,
     StorePurgeController,
+    StorefrontHomepageController,
+    StorefrontContentController,
     AdminStoresController,
     StoreImpersonationController,
     ProductStockController,
@@ -87,6 +93,8 @@ import {
   ],
   providers: [
     StorePurgeService,
+    StorefrontHomepageService,
+    StorefrontContentService,
     AdminStoresService,
     ProductStockService,
     CommerceService,

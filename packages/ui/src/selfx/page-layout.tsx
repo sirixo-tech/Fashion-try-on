@@ -80,7 +80,7 @@ export function SectionHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 space-y-1">
-        <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+        <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
           {title}
         </h2>
         {description ? (
@@ -136,7 +136,7 @@ export function PageHeader({
               {eyebrow}
             </p>
           ) : null}
-          <h1 data-page-heading="true" className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 data-page-heading="true" className="font-heading text-2xl font-bold tracking-tight text-foreground">
             {title}
           </h1>
           {description ? (

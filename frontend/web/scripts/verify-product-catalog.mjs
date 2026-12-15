@@ -386,7 +386,7 @@ try {
   ]) {
     const f = await fixture(browser, width, theme),
       { page } = f;
-    await page.goto(`${base}/app/products/garments`);
+    await page.goto(`${base}/app/online-store/products/garments`);
     await expect(page.getByText("Studio Shirt", { exact: true })).toBeVisible();
     await settled(page);
     await fits(page, "garments");
@@ -410,12 +410,12 @@ try {
         .getByRole("img", { name: "Studio Shirt", exact: true }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.goto(`${base}/app/products/jewellery`);
+    await page.goto(`${base}/app/online-store/products/jewellery`);
     await expect(page.getByText("Studio Ring", { exact: true })).toBeVisible();
     await settled(page);
     await fits(page, "jewellery");
     if (width === 1440) await scan(page, `jewellery-${theme}`);
-    await page.goto(`${base}/app/products/garments/shirt/edit`);
+    await page.goto(`${base}/app/online-store/products/garments/shirt/edit`);
     await settled(page);
     clean(f);
     await expect(
@@ -424,7 +424,7 @@ try {
     await settled(page);
     await fits(page, "editor");
     if (width === 1440) await scan(page, `editor-${theme}`);
-    await page.goto(`${base}/app/products/garments/new`);
+    await page.goto(`${base}/app/online-store/products/garments/new`);
     const type = page.getByRole("combobox", {
       name: "Product type",
       exact: true,
@@ -444,7 +444,7 @@ try {
     );
     await expect(page.getByLabel("Image URL", { exact: true })).toBeVisible();
     await fits(page, "add garment");
-    await page.goto(`${base}/app/products/jewellery/new`);
+    await page.goto(`${base}/app/online-store/products/jewellery/new`);
     await expect(
       page.getByRole("heading", { name: "Add Jewellery", exact: true }),
     ).toBeVisible();
@@ -456,7 +456,7 @@ try {
   }
   const f = await fixture(browser, 1440, "light"),
     { page } = f;
-  await page.goto(`${base}/app/products/garments`);
+  await page.goto(`${base}/app/online-store/products/garments`);
   await expect(page.getByText("Studio Shirt", { exact: true })).toBeVisible();
   await page.getByLabel("Search products", { exact: true }).fill("unmatched");
   await expect(page.getByText("No garments match this view.")).toBeVisible();
@@ -468,7 +468,7 @@ try {
   await page.getByRole("option", { name: "Inactive", exact: true }).click();
   await expect(page.getByText("No garments match this view.")).toBeVisible();
   assert(f.calls.some((c) => c.query.status === "INACTIVE"));
-  await page.goto(`${base}/app/products/garments`);
+  await page.goto(`${base}/app/online-store/products/garments`);
   await expect(page.getByText("Studio Shirt", { exact: true })).toBeVisible();
   f.state.failBulk = true;
   await page
@@ -506,7 +506,7 @@ try {
   await expect(
     page.getByRole("status").filter({ hasText: "2 active kiosks" }),
   ).toBeVisible();
-  await page.goto(`${base}/app/products/garments/new`);
+  await page.goto(`${base}/app/online-store/products/garments/new`);
   await expect(
     page.getByRole("heading", { name: "Add Garment", exact: true }),
   ).toBeVisible();
@@ -572,7 +572,7 @@ try {
   await expect(
     page.getByRole("button", { name: "Saving…", exact: true }),
   ).toBeDisabled();
-  await expect(page).toHaveURL(`${base}/app/products/garments`);
+  await expect(page).toHaveURL(`${base}/app/online-store/products/garments`);
   assert(
     f.calls.some(
       (c) =>
@@ -589,13 +589,13 @@ try {
   assert.equal(created.productUrl, null);
   assert.equal(created.image.storageKey, "synthetic/catalog.png");
   assert.equal(created.image.width, 640);
-  await page.goto(`${base}/app/products/jewellery/new`);
+  await page.goto(`${base}/app/online-store/products/jewellery/new`);
   await page.getByLabel("Name *", { exact: true }).fill("Uploaded Jewellery");
   await page
     .getByLabel("Upload main image", { exact: true })
     .setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page).toHaveURL(`${base}/app/products/jewellery`);
+  await expect(page).toHaveURL(`${base}/app/online-store/products/jewellery`);
   const jewellery = f.calls
     .filter(
       (c) =>
@@ -604,19 +604,19 @@ try {
     .at(-1).body;
   assert.equal(jewellery.productVertical, "JEWELLERY");
   assert.equal(jewellery.jewelleryType, "RING");
-  await page.goto(`${base}/app/products/garments/shirt/edit`);
+  await page.goto(`${base}/app/online-store/products/garments/shirt/edit`);
   await expect(
     page.getByRole("heading", { name: "Edit Studio Shirt", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Stock 1", { exact: true }).fill("7");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page).toHaveURL(`${base}/app/products/garments`);
+  await expect(page).toHaveURL(`${base}/app/online-store/products/garments`);
   const updatedStock = f.calls.find(
     (c) => c.path.endsWith("/shirt/stock") && c.method === "PUT",
   ).body;
   assert.equal(updatedStock.expectedVersion, 2);
   assert.equal(updatedStock.variants[0].stockQuantity, 7);
-  await page.goto(`${base}/app/products/garments/online-shirt/edit`);
+  await page.goto(`${base}/app/online-store/products/garments/online-shirt/edit`);
   await expect(
     page.getByText("This product is managed on its original commerce website."),
   ).toBeVisible();
@@ -628,7 +628,7 @@ try {
     result: "passed",
   });
   const viewer = await fixture(browser, 1440, "dark", true);
-  await viewer.page.goto(`${base}/app/products/garments`);
+  await viewer.page.goto(`${base}/app/online-store/products/garments`);
   await expect(
     viewer.page.getByText("Studio Shirt", { exact: true }),
   ).toBeVisible();

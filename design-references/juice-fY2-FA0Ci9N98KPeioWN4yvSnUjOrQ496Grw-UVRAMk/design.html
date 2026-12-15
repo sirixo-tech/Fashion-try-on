@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VASTRAA — Indian Textiles &amp; Apparel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Cormorant+Garamond:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-ivory: #faf7f0;
+      --bg-taupe: #8f8272;
+      --ink-black: #111111;
+      --ink-charcoal: #242424;
+      --burgundy-ann: #6f2333;
+      --burgundy-btn: #641c2c;
+      --burgundy-footer: #651d2d;
+      --muted-desc: #9b9b8e;
+      --muted-star: #aaa99e;
+      --muted-benefit: #999999;
+      --muted-icon: #8f8f82;
+      --rule-header: #eeece5;
+      --rule-search: #e5e3d9;
+      --rule-email: #e6e3dc;
+      --rule-benefit: #eeeeee;
+      --rule-footer: #777777;
+      --gold: #b99a61;
+      --swatch-beige: #c8b98f;
+      --swatch-cream: #f5f2e9;
+      --swatch-ring: #dddddd;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Arimo', Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-ivory);
+      color: var(--ink-black);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 20px;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-radius: 0;
+    }
+
+    input {
+      font-family: inherit;
+      border-radius: 0;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background-color: var(--bg-taupe);
+    }
+
+    /* 1. Announcement Bar */
+    .announcement-bar {
+      width: 100%;
+      background-color: var(--burgundy-ann);
+      padding: 14px 30px;
+      text-align: center;
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1.4;
+      font-weight: 400;
+    }
+
+    /* 2. Header & Navigation */
+    .site-header {
+      background-color: var(--bg-ivory);
+      border-bottom: 1px solid var(--rule-header);
+      padding: 16px 30px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-list {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+      list-style: none;
+    }
+
+    .nav-link {
+      font-size: 13px;
+      line-height: 28px;
+      color: var(--ink-black);
+      position: relative;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 3px;
+      width: 100%;
+      height: 1px;
+      background-color: var(--ink-black);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 180ms ease;
+    }
+
+    .nav-link:hover::after {
+      transform: scaleX(1);
+    }
+
+    .wordmark {
+      font-family: var(--font-serif);
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 400;
+      letter-spacing: 4px;
+      color: var(--ink-black);
+      text-transform: uppercase;
+      text-align: center;
+      justify-self: center;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 22px;
+    }
+
+    .search-box {
+      width: 210px;
+      border: 1px solid var(--rule-search);
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-ivory);
+    }
+
+    .search-box svg {
+      width: 20px;
+      height: 20px;
+      color: var(--ink-charcoal);
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 12px;
+      color: var(--ink-black);
+    }
+
+    .search-input::placeholder {
+      color: var(--muted-desc);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-charcoal);
+      padding: 0;
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .bag-wrap {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .bag-count {
+      font-size: 13px;
+      color: var(--ink-black);
+      margin-left: 5px;
+    }
+
+    /* 3. Hero Carousel */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 690px;
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+    }
+
+    .hero-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.04);
+      animation: heroZoom 1400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes heroZoom {
+      to {
+        transform: scale(1);
+      }
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.25) 50%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: absolute;
+      left: 70px;
+      bottom: 85px;
+      z-index: 2;
+      color: #ffffff;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: 72px;
+      line-height: 78px;
+      font-weight: 400;
+      letter-spacing: -2px;
+      max-width: 850px;
+    }
+
+    .line-mask {
+      display: block;
+      overflow: hidden;
+    }
+
+    .line-inner {
+      display: block;
+      transform: translateY(105%);
+      animation: riseLine 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .line-inner.delay-1 {
+      animation-delay: 250ms;
+    }
+
+    .line-inner.delay-2 {
+      animation-delay: 400ms;
+    }
+
+    @keyframes riseLine {
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    .hero-sub {
+      margin-top: 28px;
+      max-width: 560px;
+      font-size: 13px;
+      line-height: 20px;
+      opacity: 0;
+      animation: fadeIn 400ms ease 900ms forwards;
+    }
+
+    @keyframes fadeIn {
+      to {
+        opacity: 1;
+      }
+    }
+
+    .hero-actions {
+      margin-top: 42px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: riseFade 400ms ease 1000ms forwards;
+    }
+
+    @keyframes riseFade {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .btn-burgundy {
+      background-color: var(--burgundy-btn);
+      color: #ffffff;
+      font-size: 13px;
+      line-height: 1;
+      padding: 16px 28px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 160ms ease, transform 120ms ease;
+    }
+
+    .btn-burgundy:hover {
+      background-color: var(--burgundy-footer);
+    }
+
+    .btn-burgundy:active,
+    .btn-ghost:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: #ffffff;
+      font-size: 13px;
+      line-height: 1;
+      padding: 16px 28px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 160ms ease, transform 120ms ease;
+    }
+
+    .btn-ghost:hover {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Section Headings */
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: 40px;
+      line-height: 46px;
+      font-weight: 400;
+      letter-spacing: -1px;
+      color: var(--ink-black);
+      margin-bottom: 35px;
+    }
+
+    /* 4. Shop by Category */
+    .category-section {
+      padding: 70px 30px;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .category-card {
+      display: block;
+    }
+
+    .category-img-wrap {
+      aspect-ratio: 1 / 1.05;
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+    }
+
+    .category-img-wrap img {
+      transition: transform 250ms ease, filter 250ms ease;
+    }
+
+    .category-card:hover .category-img-wrap img {
+      transform: scale(1.02);
+      filter: brightness(1.04);
+    }
+
+    .reveal-clip-up {
+      clip-path: inset(100% 0 0 0);
+      transition: clip-path 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-clip-up.is-visible {
+      clip-path: inset(0 0 0 0);
+    }
+
+    .category-caption {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-black);
+    }
+
+    /* 5 & 7. Product Rows (New Arrivals & Best Sellers) */
+    .product-row-section {
+      padding: 80px 0 80px 30px;
+      overflow: hidden;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(268px, 1fr));
+      gap: 16px;
+    }
+
+    .product-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-img-wrap {
+      position: relative;
+      height: 450px;
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+    }
+
+    .product-img-wrap img {
+      transition: transform 250ms ease;
+    }
+
+    .product-card:hover .product-img-wrap img {
+      transform: scale(1.03);
+    }
+
+    .wishlist-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 26px;
+      height: 26px;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-charcoal);
+      z-index: 2;
+    }
+
+    .wishlist-btn svg {
+      width: 20px;
+      height: 20px;
+      transition: fill 150ms ease;
+    }
+
+    .wishlist-btn.is-active svg {
+      fill: var(--ink-charcoal);
+    }
+
+    .product-info {
+      padding: 16px 0 0;
+    }
+
+    .product-name {
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+      color: var(--ink-black);
+    }
+
+    .product-desc {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--muted-desc);
+    }
+
+    .product-meta {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .star-icon {
+      width: 13px;
+      height: 13px;
+      color: var(--ink-charcoal);
+    }
+
+    .star-icon.muted {
+      color: var(--muted-star);
+    }
+
+    .product-price {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--ink-black);
+      margin-left: 4px;
+    }
+
+    .swatch-row {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid var(--swatch-ring);
+      display: inline-block;
+    }
+
+    .color-more {
+      margin-left: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ink-black);
+    }
+
+    .plus-circle {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid var(--ink-black);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    .quick-view {
+      margin-top: 20px;
+      display: inline-block;
+      font-size: 13px;
+      color: var(--ink-black);
+      border-bottom: 1px solid var(--ink-black);
+      padding-bottom: 4px;
+    }
+
+    /* 6. Featured Collections Banner */
+    .collection-banner {
+      position: relative;
+      width: 100%;
+      height: 850px;
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+    }
+
+    .collection-banner-img {
+      position: absolute;
+      left: 0;
+      top: -6%;
+      width: 100%;
+      height: 112%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .collection-banner-content {
+      position: absolute;
+      left: 65px;
+      bottom: 110px;
+      z-index: 2;
+      color: #ffffff;
+    }
+
+    .collection-title {
+      font-family: var(--font-serif);
+      font-size: 64px;
+      line-height: 72px;
+      font-weight: 400;
+      letter-spacing: -1px;
+    }
+
+    .collection-title .line-inner {
+      animation: none;
+      transform: translateY(105%);
+      transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .collection-banner.is-visible .collection-title .line-inner {
+      transform: translateY(0);
+    }
+
+    .collection-banner-content .btn-burgundy {
+      margin-top: 40px;
+    }
+
+    /* 8. Shop by Fabric */
+    .fabric-section {
+      padding: 70px 30px;
+    }
+
+    .fabric-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 16px;
+    }
+
+    .fabric-card {
+      display: block;
+    }
+
+    .fabric-img-wrap {
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+    }
+
+    .fabric-img-wrap img {
+      transition: transform 250ms ease, filter 250ms ease;
+    }
+
+    .fabric-card:hover .fabric-img-wrap img {
+      transform: scale(1.02);
+      filter: brightness(1.04);
+    }
+
+    .fabric-caption {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-black);
+    }
+
+    /* 9. Shop by Occasion */
+    .occasion-section {
+      padding: 0 30px 70px;
+    }
+
+    .occasion-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+    }
+
+    .occasion-card {
+      position: relative;
+      height: 550px;
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .occasion-card img {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 600ms ease, transform 250ms ease, filter 250ms ease;
+    }
+
+    .occasion-card.is-visible img {
+      opacity: 1;
+    }
+
+    .occasion-card:hover img {
+      transform: scale(1.02);
+      filter: brightness(1.04);
+    }
+
+    .occasion-veil {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.2);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .occasion-label {
+      position: relative;
+      z-index: 2;
+      padding: 0 10%;
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 40px;
+      line-height: 46px;
+      font-weight: 400;
+      color: #ffffff;
+    }
+
+    /* 10. Brand Story */
+    .brand-story {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 1000px;
+      width: 100%;
+    }
+
+    .brand-story-media {
+      overflow: hidden;
+      background-color: var(--bg-taupe);
+    }
+
+    .reveal-clip-left {
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-clip-left.is-visible {
+      clip-path: inset(0 0 0 0);
+    }
+
+    .brand-story-copy {
+      background-color: var(--bg-ivory);
+      padding: 100px 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .brand-story-heading {
+      font-family: var(--font-serif);
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      color: var(--ink-black);
+    }
+
+    .brand-story-text {
+      margin-top: 26px;
+      max-width: 450px;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--ink-black);
+    }
+
+    .brand-story-copy .btn-burgundy {
+      margin-top: 32px;
+    }
+
+    /* 11. Trust Benefits */
+    .benefits-section {
+      border-top: 1px solid var(--rule-header);
+      border-bottom: 1px solid var(--rule-header);
+      padding: 70px 30px;
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 30px;
+    }
+
+    .benefit-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .benefit-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: -15px;
+      top: 10%;
+      height: 80%;
+      width: 1px;
+      background-color: var(--rule-benefit);
+    }
+
+    .benefit-icon {
+      width: 35px;
+      height: 35px;
+      color: var(--muted-icon);
+    }
+
+    .benefit-title {
+      margin-top: 18px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ink-charcoal);
+    }
+
+    .benefit-desc {
+      margin-top: 10px;
+      max-width: 160px;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--muted-benefit);
+    }
+
+    /* 12. Footer */
+    .site-footer {
+      background-color: var(--burgundy-footer);
+      color: #ffffff;
+      padding: 75px 30px 35px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2.5fr 0.8fr 0.9fr 0.9fr;
+      gap: 60px;
+    }
+
+    .footer-wordmark {
+      font-family: var(--font-serif);
+      font-size: 52px;
+      line-height: 1;
+      font-weight: 400;
+      letter-spacing: 6px;
+      color: #ffffff;
+    }
+
+    .footer-desc {
+      margin-top: 25px;
+      max-width: 340px;
+      font-size: 13px;
+      line-height: 20px;
+      color: #ffffff;
+    }
+
+    .footer-socials {
+      margin-top: 30px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .footer-socials a {
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .footer-socials svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .footer-heading {
+      font-size: 18px;
+      font-weight: 400;
+      color: #ffffff;
+    }
+
+    .footer-links {
+      margin-top: 25px;
+      list-style: none;
+      font-size: 13px;
+      line-height: 26px;
+    }
+
+    .footer-links a:hover {
+      text-decoration: underline;
+    }
+
+    .newsletter-title {
+      margin-top: 35px;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 400;
+      color: var(--gold);
+    }
+
+    .newsletter-form {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .newsletter-input {
+      width: 290px;
+      max-width: 100%;
+      border: 1px solid var(--rule-email);
+      background: transparent;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--gold);
+      outline: none;
+    }
+
+    .newsletter-input::placeholder {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .newsletter-btn {
+      width: 290px;
+      max-width: 100%;
+      background-color: var(--gold);
+      color: var(--ink-black);
+      font-size: 13px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .footer-bottom {
+      margin-top: 30px;
+      border-top: 1px solid var(--rule-footer);
+      padding-top: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #ffffff;
+    }
+
+    /* Responsive: Tablet (~1100px) */
+    @media (max-width: 1100px) {
+      .brand-story-copy {
+        padding: 60px;
+      }
+      .footer-grid {
+        gap: 32px;
+      }
+    }
+
+    /* Responsive: Mobile (<= 750px) */
+    @media (max-width: 750px) {
+      .site-header {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 16px 20px;
+      }
+      .wordmark {
+        order: -2;
+        font-size: 28px;
+      }
+      .nav-list {
+        order: -1;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+      }
+      .nav-link {
+        font-size: 12px;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .search-box {
+        flex: 1;
+        width: auto;
+      }
+
+      .hero {
+        height: 580px;
+      }
+      .hero-content {
+        left: 25px;
+        right: 25px;
+        bottom: 50px;
+      }
+      .hero-title {
+        font-size: 48px;
+        line-height: 52px;
+        letter-spacing: -1px;
+      }
+      .hero-actions {
+        flex-wrap: wrap;
+      }
+
+      .section-heading {
+        font-size: 32px;
+        line-height: 38px;
+      }
+
+      .category-section,
+      .fabric-section {
+        padding: 50px 20px;
+      }
+      .category-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .product-row-section {
+        padding: 50px 0 50px 20px;
+      }
+      .product-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-right: 20px;
+      }
+      .product-card {
+        flex: 0 0 240px;
+        scroll-snap-align: start;
+      }
+      .product-img-wrap {
+        height: 320px;
+      }
+
+      .collection-banner {
+        height: 600px;
+      }
+      .collection-banner-content {
+        left: 25px;
+        right: 25px;
+        bottom: 60px;
+      }
+      .collection-title {
+        font-size: 45px;
+        line-height: 50px;
+      }
+
+      .fabric-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .occasion-section {
+        padding: 0 20px 50px;
+      }
+      .occasion-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .occasion-card {
+        height: 320px;
+      }
+      .occasion-label {
+        font-size: 28px;
+        line-height: 32px;
+      }
+
+      .brand-story {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .brand-story-media {
+        height: 450px;
+      }
+      .brand-story-copy {
+        padding: 50px 25px;
+      }
+
+      .benefits-section {
+        padding: 50px 20px;
+      }
+      .benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .benefit-item::after {
+        display: none;
+      }
+
+      .site-footer {
+        padding: 50px 20px 30px;
+      }
+      .footer-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 30px 16px;
+      }
+      .footer-brand {
+        grid-column: 1 / -1;
+      }
+      .footer-bottom {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      .hero-img,
+      .line-inner,
+      .hero-sub,
+      .hero-actions {
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+      }
+      .reveal-clip-up,
+      .reveal-clip-left,
+      .occasion-card img {
+        clip-path: none !important;
+        opacity: 1 !important;
+        transition: opacity 200ms ease !important;
+      }
+      .category-card:hover .category-img-wrap img,
+      .product-card:hover .product-img-wrap img,
+      .fabric-card:hover .fabric-img-wrap img,
+      .occasion-card:hover img {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Announcement Bar -->
+  <div class="announcement-bar">
+    Explore Our Festive Collection — Free Shipping on Orders Above ₹1000
+  </div>
+
+  <!-- 2. Header & Navigation -->
+  <header class="site-header">
+    <nav aria-label="Main navigation">
+      <ul class="nav-list">
+        <li><a href="#categories" class="nav-link">Women</a></li>
+        <li><a href="#categories" class="nav-link">Men</a></li>
+        <li><a href="#categories" class="nav-link">Kids</a></li>
+        <li><a href="#categories" class="nav-link">Sarees</a></li>
+        <li><a href="#fabrics" class="nav-link">Fabrics</a></li>
+        <li><a href="#collections" class="nav-link">Collections</a></li>
+      </ul>
+    </nav>
+
+    <a href="#" class="wordmark">VASTRAA</a>
+
+    <div class="header-actions">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16" y2="16"></line>
+        </svg>
+        <input type="search" class="search-input" placeholder="What are you looking for?" aria-label="Search">
+      </div>
+      <button type="button" class="icon-btn" aria-label="Account">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" aria-label="Wishlist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path>
+        </svg>
+      </button>
+      <div class="bag-wrap">
+        <button type="button" class="icon-btn" aria-label="Shopping Bag">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="8" width="16" height="13"></rect>
+            <path d="M8 8V6a4 4 0 0 1 8 0v2"></path>
+          </svg>
+        </button>
+        <span class="bag-count">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 3. Hero Carousel -->
+    <section class="hero" aria-label="Hero Campaign">
+      <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/0.jpg" data-img="0" alt="Seated dark-haired woman in a burgundy dress holding up luminous cream striped fabric" class="hero-img">
+      <div class="hero-scrim"></div>
+      <div class="hero-content">
+        <h1 class="hero-title">
+          <span class="line-mask"><span class="line-inner delay-1">Woven with Heritage.</span></span>
+          <span class="line-mask"><span class="line-inner delay-2">Designed for Today.</span></span>
+        </h1>
+        <p class="hero-sub">Discover timeless craftsmanship, exquisite fabrics and elegant styles for every occasion.</p>
+        <div class="hero-actions">
+          <a href="#collections" class="btn-burgundy">Explore Collections</a>
+          <a href="#new-arrivals" class="btn-ghost">Discover New Arrivals</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Shop by Category -->
+    <section id="categories" class="category-section">
+      <h2 class="section-heading">Shop by Category</h2>
+      <div class="category-grid">
+        <a href="#new-arrivals" class="category-card">
+          <div class="category-img-wrap reveal-clip-up">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/1.jpg" data-img="1" alt="Woman in a warm mustard outfit against carved wooden panels">
+          </div>
+          <p class="category-caption">Women's Wear</p>
+        </a>
+        <a href="#new-arrivals" class="category-card">
+          <div class="category-img-wrap reveal-clip-up">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/2.jpg" data-img="2" alt="Man in a dark jacket and waistcoat with a pale patterned scarf">
+          </div>
+          <p class="category-caption">Men's Wear</p>
+        </a>
+        <a href="#new-arrivals" class="category-card">
+          <div class="category-img-wrap reveal-clip-up">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/3.jpg" data-img="3" alt="Young girl in a pale pink outfit with a trailing dupatta">
+          </div>
+          <p class="category-caption">Kids' Wear</p>
+        </a>
+        <a href="#new-arrivals" class="category-card">
+          <div class="category-img-wrap reveal-clip-up">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/4.jpg" data-img="4" alt="Woman in a pale lavender saree with a dark patterned border">
+          </div>
+          <p class="category-caption">Sarees</p>
+        </a>
+        <a href="#new-arrivals" class="category-card">
+          <div class="category-img-wrap reveal-clip-up">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/5.jpg" data-img="5" alt="Woman in a deep maroon anarkali with a contrasting patterned border">
+          </div>
+          <p class="category-caption">Ethnic Wear</p>
+        </a>
+        <a href="#fabrics" class="category-card">
+          <div class="category-img-wrap reveal-clip-up">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/6.jpg" data-img="6" alt="Hand holding folded cream-and-burgundy striped cloth">
+          </div>
+          <p class="category-caption">Fabrics &amp; Textiles</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 5. New Arrivals -->
+    <section id="new-arrivals" class="product-row-section" aria-label="New Arrivals">
+      <div class="product-grid">
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/7.jpg" data-img="7" alt="Mustard-yellow kurta with fine contrasting embroidery">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Mustard Yellow Embroidered Kurta</h3>
+            <p class="product-desc">Premium embroidered cotton kurta</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹1,999</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #111111;"></span>
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 2 colors</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/8.jpg" data-img="8" alt="Black floral-embroidered anarkali with pleated skirt">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Black Floral Embroidered Anarkali</h3>
+            <p class="product-desc">Silky anarkali with intricate embroidery</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹4,500</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="swatch" style="background-color: #c8b98f;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 3 colors</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/9.jpg" data-img="9" alt="Woman in a short black fringed ethnic top and fitted trousers">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Black Ethnic Fusion Dress</h3>
+            <p class="product-desc">Ethnic fusion dress with fringe detailing</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹3,800</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #111111;"></span>
+              <span class="swatch" style="background-color: #c8b98f;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 2 colors</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/10.jpg" data-img="10" alt="Beige embroidered kurta with matching scarf">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Beige Embroidered Kurta with Scarf</h3>
+            <p class="product-desc">Premium cotton kurta with matching scarf</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹2,800</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="swatch" style="background-color: #f5f2e9;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 3 colors</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/11.jpg" data-img="11" alt="Cream short kurta with subtle embroidery and dark piping">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Cream Embroidered Short Kurta</h3>
+            <p class="product-desc">Elegant embroidered short kurta</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹2,400</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="swatch" style="background-color: #c8b98f;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 2 colors</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. Featured Collections -->
+    <section id="collections" class="collection-banner" aria-label="The Royal Heritage Collection">
+      <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/12.jpg" data-img="12" alt="Woman in a deep maroon outfit with patterned border and long flowing pallu" class="collection-banner-img">
+      <div class="hero-scrim"></div>
+      <div class="collection-banner-content">
+        <h2 class="collection-title">
+          <span class="line-mask"><span class="line-inner">The Royal Heritage</span></span>
+          <span class="line-mask"><span class="line-inner" style="transition-delay: 140ms;">Collection</span></span>
+        </h2>
+        <a href="#best-sellers" class="btn-burgundy">Explore Collection</a>
+      </div>
+    </section>
+
+    <!-- 7. Best Sellers -->
+    <section id="best-sellers" class="product-row-section" aria-label="Best Sellers">
+      <div class="product-grid">
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/13.jpg" data-img="13" alt="Woman in a deep burgundy outfit with patterned border">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Burgundy Embroidered Anarkali</h3>
+            <p class="product-desc">Luxurious silk anarkali with embroidery</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹5,200</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 1 color</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/14.jpg" data-img="14" alt="Woman in a black short ethnic top and wide black trousers">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Black Ethnic Fusion Dress</h3>
+            <p class="product-desc">Premium ethnic fusion dress</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹3,800</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 1 color</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/15.jpg" data-img="15" alt="Woman in a beige long kurta with matching scarf">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Beige Embroidered Kurta with Dupatta</h3>
+            <p class="product-desc">Traditional embroidered kurta set</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹3,200</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 1 color</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/16.jpg" data-img="16" alt="Woman in a cream long kurta with contrasting dark border and flowing dupatta">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Cream Border Kurta with Dupatta</h3>
+            <p class="product-desc">Classic kurta with contrasting border</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹2,600</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 1 color</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/17.jpg" data-img="17" alt="Woman in a mustard-yellow short kurta with matching scarf">
+            <button type="button" class="wishlist-btn" aria-label="Add to wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 8.8 6c1.5 0 2.7.8 3.2 2 .5-1.2 1.7-2 3.2-2a4.3 4.3 0 0 1 4.3 4.3c0 5.4-7.5 10.2-7.5 10.2z"></path></svg>
+            </button>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">Mustard Yellow Kurta with Dupatta</h3>
+            <p class="product-desc">Festive kurta with matching dupatta</p>
+            <div class="product-meta">
+              <div class="stars" aria-label="4 out of 5 stars">
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+                <svg class="star-icon muted" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+              </div>
+              <span class="product-price">₹2,900</span>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch" style="background-color: #641c2c;"></span>
+              <span class="color-more"><span class="plus-circle">+</span> 1 color</span>
+            </div>
+            <a href="#" class="quick-view">Quick View</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 8. Shop by Fabric -->
+    <section id="fabrics" class="fabric-section">
+      <h2 class="section-heading">Shop by Fabric</h2>
+      <div class="fabric-grid">
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/18.jpg" data-img="18" alt="Folded cream silk with burgundy stripes">
+          </div>
+          <p class="fabric-caption">Silk</p>
+        </a>
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/19.jpg" data-img="19" alt="Softly rumpled natural off-white cotton">
+          </div>
+          <p class="fabric-caption">Cotton</p>
+        </a>
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/20.jpg" data-img="20" alt="Beige linen with crisp crossing folds">
+          </div>
+          <p class="fabric-caption">Linen</p>
+        </a>
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/21.jpg" data-img="21" alt="Sheer pale cream georgette gathered into soft vertical drapes">
+          </div>
+          <p class="fabric-caption">Georgette</p>
+        </a>
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/22.jpg" data-img="22" alt="Translucent cream organza in broad fluid folds">
+          </div>
+          <p class="fabric-caption">Organza</p>
+        </a>
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/23.jpg" data-img="23" alt="Cream chanderi with fine burgundy checked border">
+          </div>
+          <p class="fabric-caption">Chanderi</p>
+        </a>
+        <a href="#" class="fabric-card">
+          <div class="fabric-img-wrap">
+            <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/24.jpg" data-img="24" alt="Overhead close-up of a wooden loom with cream warp threads">
+          </div>
+          <p class="fabric-caption">Handloom</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- 9. Shop by Occasion -->
+    <section id="occasions" class="occasion-section">
+      <h2 class="section-heading">Shop by Occasion</h2>
+      <div class="occasion-grid">
+        <a href="#" class="occasion-card">
+          <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/25.jpg" data-img="25" alt="Couple in festive red and cream attire dancing in a warm ornate room">
+          <div class="occasion-veil"></div>
+          <span class="occasion-label">Wedding</span>
+        </a>
+        <a href="#" class="occasion-card">
+          <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/26.jpg" data-img="26" alt="Woman in a deep purple embroidered festive outfit with heavy jewellery">
+          <div class="occasion-veil"></div>
+          <span class="occasion-label">Festive<br>Celebrations</span>
+        </a>
+        <a href="#" class="occasion-card">
+          <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/27.jpg" data-img="27" alt="Woman in a flowing pale grey draped ensemble in a minimal interior">
+          <div class="occasion-veil"></div>
+          <span class="occasion-label">Everyday<br>Elegance</span>
+        </a>
+        <a href="#" class="occasion-card">
+          <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/28.jpg" data-img="28" alt="Woman in a pale blue casual ethnic dress against a muted wall">
+          <div class="occasion-veil"></div>
+          <span class="occasion-label">Casual Wear</span>
+        </a>
+        <a href="#" class="occasion-card">
+          <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/29.jpg" data-img="29" alt="Woman in a cream-and-burgundy striped traditional drape">
+          <div class="occasion-veil"></div>
+          <span class="occasion-label">Traditional<br>Wear</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 10. Brand Story -->
+    <section id="brand-story" class="brand-story">
+      <div class="brand-story-media reveal-clip-left">
+        <img src="https://tryjuice.ai/api/photos/2aa922e2-6ac8-4b21-87e1-5f4886ab3c25/30.jpg" data-img="30" alt="Weaver's hands guiding cream woven cloth across a traditional wooden loom">
+      </div>
+      <div class="brand-story-copy">
+        <h2 class="brand-story-heading">Every Thread Tells a Story.</h2>
+        <p class="brand-story-text">Vastraas represents the finest in Indian textiles and apparel. From handwoven fabrics to contemporary ethnic wear, we bring you the perfect fusion of tradition and modern elegance.</p>
+        <a href="#" class="btn-burgundy">Discover Our Story</a>
+      </div>
+    </section>
+
+    <!-- 11. Trust Benefits -->
+    <section class="benefits-section" aria-label="Customer Benefits">
+      <div class="benefits-grid">
+        <div class="benefit-item">
+          <svg class="benefit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 3 20 9 12 21 4 9"></polygon>
+            <line x1="4" y1="9" x2="20" y2="9"></line>
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+          </svg>
+          <h3 class="benefit-title">Premium Quality</h3>
+          <p class="benefit-desc">Authentic Indian craftsmanship</p>
+        </div>
+
+        <div class="benefit-item">
+          <svg class="benefit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="7" width="13" height="10"></rect>
+            <polygon points="15 10 20 10 22 13 22 17 15 17"></polygon>
+            <circle cx="6.5" cy="18.5" r="1.5"></circle>
+            <circle cx="18.5" cy="18.5" r="1.5"></circle>
+          </svg>
+          <h3 class="benefit-title">Fast Shipping</h3>
+          <p class="benefit-desc">Quick and secure delivery</p>
+        </div>
+
+        <div class="benefit-item">
+          <svg class="benefit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+          <h3 class="benefit-title">Secure Payment</h3>
+          <p class="benefit-desc">100% safe transactions</p>
+        </div>
+
+        <div class="benefit-item">
+          <svg class="benefit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 14 4 9 9 4"></polyline>
+            <path d="M4 9h11a5 5 0 0 1 0 10h-3"></path>
+          </svg>
+          <h3 class="benefit-title">Easy Returns</h3>
+          <p class="benefit-desc">7-day return policy</p>
+        </div>
+
+        <div class="benefit-item">
+          <svg class="benefit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 13v-1a8 8 0 0 1 16 0v1"></path>
+            <rect x="3" y="13" width="4" height="6"></rect>
+            <rect x="17" y="13" width="4" height="6"></rect>
+          </svg>
+          <h3 class="benefit-title">Customer Support</h3>
+          <p class="benefit-desc">We're here to help</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 12. Premium Footer -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-wordmark">VASTRAA</div>
+        <p class="footer-desc">Vastraas — where timeless Indian craftsmanship meets contemporary elegance. Discover our exclusive collection of premium textiles and ethnic wear.</p>
+        <div class="footer-socials">
+          <a href="#" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+          </a>
+          <a href="#" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.5"></circle></svg>
+          </a>
+          <a href="#" aria-label="X">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="20" y2="20"></line><line x1="20" y1="4" x2="4" y2="20"></line></svg>
+          </a>
+          <a href="#" aria-label="YouTube">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"></rect><polygon points="10 9 16 12 10 15"></polygon></svg>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="footer-heading">Shop</h3>
+        <ul class="footer-links">
+          <li><a href="#categories">Women</a></li>
+          <li><a href="#categories">Men</a></li>
+          <li><a href="#categories">Kids</a></li>
+          <li><a href="#categories">Sarees</a></li>
+          <li><a href="#fabrics">Fabrics</a></li>
+          <li><a href="#collections">Collections</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-heading">Quick Links</h3>
+        <ul class="footer-links">
+          <li><a href="#brand-story">About Us</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a href="#">FAQs</a></li>
+          <li><a href="#">Shipping &amp; Returns</a></li>
+          <li><a href="#">Track Order</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-heading">Get in Touch</h3>
+        <ul class="footer-links">
+          <li><a href="/cdn-cgi/l/email-protection#7d0e080d0d120f093d0b1c0e090f1c1c0e531e1210"><span class="__cf_email__" data-cfemail="e4979194948b9690a49285979096858597ca878b89">[email&#160;protected]</span></a></li>
+          <li><a href="tel:+919876543210">+91 98765 43210</a></li>
+        </ul>
+        <h4 class="newsletter-title">Newsletter</h4>
+        <form class="newsletter-form" onsubmit="event.preventDefault();">
+          <input type="email" class="newsletter-input" placeholder="Enter your email" aria-label="Email address" required>
+          <button type="submit" class="newsletter-btn">Subscribe</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2025 Vastraas. All rights reserved.</span>
+      <span>Crafted with passion for Indian craftsmanship</span>
+    </div>
+  </footer>
+
+  <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Wishlist heart toggle
+      document.querySelectorAll('.wishlist-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btn.classList.toggle('is-active');
+        });
+      });
+
+      if (reducedMotion) {
+        document.querySelectorAll('.reveal-clip-up, .reveal-clip-left, .collection-banner, .occasion-card').forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+        return;
+      }
+
+      // IntersectionObserver for scroll reveals
+      if ('IntersectionObserver' in window) {
+        const catItems = document.querySelectorAll('.category-img-wrap.reveal-clip-up');
+        const catObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Array.prototype.indexOf.call(catItems, entry.target);
+              entry.target.style.transitionDelay = (idx * 70) + 'ms';
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.15 });
+        catItems.forEach(function (el) { catObserver.observe(el); });
+
+        const banner = document.querySelector('.collection-banner');
+        if (banner) {
+          const bannerObserver = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                banner.classList.add('is-visible');
+                obs.unobserve(banner);
+              }
+            });
+          }, { threshold: 0.5 });
+          bannerObserver.observe(banner);
+        }
+
+        const occItems = document.querySelectorAll('.occasion-card');
+        const occObserver = new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Array.prototype.indexOf.call(occItems, entry.target);
+              const img = entry.target.querySelector('img');
+              if (img) img.style.transitionDelay = (idx * 80) + 'ms';
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.15 });
+        occItems.forEach(function (el) { occObserver.observe(el); });
+
+        const storyMedia = document.querySelector('.brand-story-media.reveal-clip-left');
+        if (storyMedia) {
+          const storyObserver = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                storyMedia.classList.add('is-visible');
+                obs.unobserve(storyMedia);
+              }
+            });
+          }, { threshold: 0.2 });
+          storyObserver.observe(storyMedia);
+        }
+      } else {
+        document.querySelectorAll('.reveal-clip-up, .reveal-clip-left, .collection-banner, .occasion-card').forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+      }
+
+      // Collection banner parallax at ~85% scroll speed
+      const bannerEl = document.querySelector('.collection-banner');
+      const bannerImg = document.querySelector('.collection-banner-img');
+      if (bannerEl && bannerImg) {
+        let ticking = false;
+        window.addEventListener('scroll', function () {
+          if (!ticking) {
+            window.requestAnimationFrame(function () {
+              const rect = bannerEl.getBoundingClientRect();
+              const vh = window.innerHeight;
+              if (rect.bottom > 0 && rect.top < vh) {
+                const progress = (vh - rect.top) / (vh + rect.height);
+                const offset = (progress - 0.5) * 80;
+                bannerImg.style.transform = 'translateY(' + offset.toFixed(1) + 'px)';
+              }
+              ticking = false;
+            });
+            ticking = true;
+          }
+        }, { passive: true });
+      }
+    })();
+  </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"e137ffe545b34aeca1cf64fd0bc8923b","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

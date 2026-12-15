@@ -31,6 +31,7 @@ export function AppShell({
   sidebarFooter,
   brand,
   compactBrand,
+  fullscreen = false,
 }: {
   children: ReactNode;
   navItems: SelfxNavItem[];
@@ -48,6 +49,7 @@ export function AppShell({
   sidebarFooter?: ReactNode;
   brand?: ReactNode;
   compactBrand?: ReactNode;
+  fullscreen?: boolean;
 }) {
   const [mobileOpened, setMobileOpened] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
@@ -122,6 +124,19 @@ export function AppShell({
       {mobileNavigation}
     </>
   );
+
+  if (fullscreen) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <a className="selfx-admin-skip-link" href="#selfx-workspace-content">
+          Skip to content
+        </a>
+        <main id="selfx-workspace-content" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div

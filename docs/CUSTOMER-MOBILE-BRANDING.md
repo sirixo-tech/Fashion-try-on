@@ -1,10 +1,11 @@
 # Runtime branding and catalog image loading
 
 Superadmin General settings owns the platform default logo. Store General settings
-owns the merchant logo used by its dashboard and mobile Store page. Fallback order
-is Store logo, platform logo, bundled SelfX. Existing Storefront logos remain usable
-until General settings branding is explicitly configured. No schema migration or
-new dependency is required. App launch icons and native splash assets stay bundled.
+owns the merchant logo and Store name used across its dashboard, mobile Store page
+and online store. Fallback order is Store logo, platform logo, bundled SelfX.
+Existing Storefront logos remain usable until General settings branding is
+explicitly configured. No schema migration or new dependency is required. App
+launch icons and native splash assets stay bundled.
 
 The API accepts PNG/JPEG/WebP up to 2 MB, checks decoded type/dimensions, strips
 metadata and normalizes to WebP (inside 1024 x 512). Store view/update permission and

@@ -280,9 +280,12 @@ class CustomerDiscoveryProductScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: CustomerStoreFollowButton(
-                        experience: experience,
-                        storeId: store['id'] as String,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: CustomerStoreFollowButton(
+                          experience: experience,
+                          storeId: store['id'] as String,
+                        ),
                       ),
                     ),
                   ],

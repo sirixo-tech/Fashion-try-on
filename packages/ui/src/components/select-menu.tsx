@@ -60,7 +60,7 @@ export function SelectMenu<T extends string>({
         aria-label={ariaLabel}
         className={cn(
           buttonVariants({ variant: "outline" }),
-          "h-10 w-full justify-between rounded-lg border-input bg-background px-3 font-normal text-base md:text-sm",
+          "h-10 w-full justify-between rounded-lg border-input bg-background px-3 font-normal text-base shadow-xs transition-[color,box-shadow,border-color] hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm",
           className,
         )}
       >

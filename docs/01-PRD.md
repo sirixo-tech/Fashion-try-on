@@ -40,6 +40,50 @@ acceptance recorded when the customer continues. Verify email before password ac
 Google. Phone fields, SMS login/linking and the proposed Superadmin toggle are
 not offered; the existing OTP implementation stays dormant.
 
+### ONLINE-STORE-11 — Enabled starter pages (2026-12-10)
+
+Stores without saved page settings start with About Us and Contact Us visible,
+using the existing sample content in every theme. A Store's saved visibility
+choice, including a hidden page, remains authoritative.
+
+### ONLINE-STORE-10 — Default theme homepage sections (2026-12-09)
+
+All four private Store homepage themes show the same twelve section slots in a
+shared order: announcement, header, hero carousel, categories, new arrivals,
+featured collections, best sellers, fabrics, occasions, brand story, Store
+benefits and footer. Existing Store content takes precedence. Missing homepage
+products and collections use clearly identified demonstration content and local
+theme imagery until the Store adds its own. Best Sellers remains a labelled
+sample selection until a reliable popularity source exists. Sample cards link
+to the homepage product area rather than unavailable product or collection pages.
+Theme specific layout, typography and colors remain distinct. An explicit Store
+visibility setting may still hide its corresponding content.
+
+### ONLINE-STORE-2 — Private Homepage draft (2026-12-07)
+
+Each Store may save an unpublished Homepage draft with hero text/image, one
+editorial banner and up to six active SelfX-native featured products. The draft
+is visible only to authorized Store staff through the full-page Store view. Product
+names, prices and available images are read from the current Store catalog when
+viewed. When no featured products are selected, the Homepage displays up to
+six recently added active native Store products. No public storefront,
+publishing, checkout or payment flow is enabled in this step.
+Store staff manage Garments and Jewellery through Online Store > Products;
+Homepage products in Settings only chooses which catalog items are featured.
+The first theme keeps the former SelfX landing hero layout and carousel motion.
+Each Store can save its own logo, three hero colors, badge and headline copy,
+button text, and replacements for any of the ten carousel images. Store staff
+may upload images or use HTTPS URLs. Theme navigation leads to available Store
+Homepage sections rather than SelfX account pages.
+The first theme also offers curated font pairings and color palettes, saved per
+Store and applied across the hero, product sections, editorial banner and footer.
+Vastra is the second private Homepage theme for Indian garments and textiles.
+Stores select it in Store theme; it uses the same Store draft, catalog products,
+branding, contact details and image uploads with a distinct editorial layout.
+Theme selection is Store scoped. Campaign images are demonstration assets until
+replaced by Store owned photography. Shopping features without supporting APIs
+are not shown as functional controls.
+
 ### CUSTOMER-MOBILE-32 — Store product barcode details and Try-On (2026-12-02)
 
 Scanning a SelfX Store garment barcode opens public product details with its
