@@ -1,4 +1,5 @@
 "use client";
+import { RuntimeBranding } from "@/components/runtime-branding";
 
 import type { ReactNode } from "react";
 
@@ -12,7 +13,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <SelfxUiProvider>
       <ToastProvider>
         <SessionProvider>
-          <RegionalSettingsProvider>{children}</RegionalSettingsProvider>
+          <RegionalSettingsProvider>
+            <RuntimeBranding>{children}</RuntimeBranding>
+          </RegionalSettingsProvider>
         </SessionProvider>
       </ToastProvider>
     </SelfxUiProvider>

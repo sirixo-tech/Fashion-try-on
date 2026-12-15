@@ -17,6 +17,22 @@ import UIKit
       binaryMessenger: engineBridge.applicationRegistrar.binaryMessenger
     )
     sharing.setMethodCallHandler { [weak self] call, result in
+      if call.method == "shareStore" {
+        guard let arguments = call.arguments as? [String: Any],
+              let raw = arguments["url"] as? String, let url = URL(string: raw),
+              url.scheme == "selfx", url.host == "app", url.query == nil, url.fragment == nil,
+              url.path.range(of: "^/stores/[0-9a-fA-F-]{36}$", options: .regularExpression) != nil,
+              let self = self, let presenter = self.window?.rootViewController else {
+          result(FlutterError(code: "STORE_SHARE_INVALID", message: "This Store cannot be shared.", details: nil)); return
+        }
+        let sheet = UIActivityViewController(activityItems: [arguments["name"] as? String ?? "SelfX", url], applicationActivities: nil)
+        if let popover = sheet.popoverPresentationController {
+          popover.sourceView = presenter.view
+          popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
+          popover.permittedArrowDirections = []
+        }
+        presenter.present(sheet, animated: true); result(nil); return
+      }
       guard call.method == "shareLook" else {
         result(FlutterMethodNotImplemented)
         return

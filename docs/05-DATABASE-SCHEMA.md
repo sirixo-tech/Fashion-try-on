@@ -1,5 +1,9 @@
 ## Document Evolution
 
+### SHARED-BRANDING — Store header and catalog image loading (2026-12-15)
+
+No migration. Existing PlatformSetting key platform.branding holds a logoKey, while Organization.settings.branding holds a Store-owned logoKey. Existing JSON settings remain intact. Replaced and purged logo objects enter the existing DeletedStoreObject queue; active branding references prevent shared-object deletion. See `CUSTOMER-MOBILE-BRANDING.md`.
+
 ### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
 
 No migration is required. Eligibility uses existing Store, Product, Category, media and external mapping fields. Preserve saved garment identities while unavailable; hiding does not delete inventory, photos or preferences. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.

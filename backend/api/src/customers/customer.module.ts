@@ -1,3 +1,4 @@
+import { BrandingModule } from "../platform/branding.module.js";
 import { CustomerOutfitSchedulesController } from "./customer-outfit-schedules.controller.js";
 import { CustomerOutfitSchedulesService } from "./customer-outfit-schedules.service.js";
 import { CustomerWardrobeService } from "./customer-wardrobe.service.js";
@@ -55,6 +56,7 @@ import {
 } from "./customer-mobile-payments.controller.js";
 @Module({
   imports: [
+    BrandingModule,
     DatabaseModule,
     MailModule,
     AuthModule,

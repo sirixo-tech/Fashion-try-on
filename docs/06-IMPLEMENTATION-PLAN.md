@@ -1,5 +1,13 @@
 ## Document Evolution
 
+### SHARED-BRANDING — Store header and catalog image loading (2026-12-15)
+
+Shared branding, Store header and catalog image loading are implemented together across backend, dashboard and mobile. Check logo normalization, permission boundaries, multipart uploads, fallback rendering, image-cache identity and prior product-model behavior. Native app sharing requires device checks; no deployment or Git push is included. See `CUSTOMER-MOBILE-BRANDING.md`.
+
+### CUSTOMER-DISCOVERY — Shared product Try-On controls (2026-12-14)
+
+The approved mobile details correction is implemented using the existing sample-product screen as the shared layout. Restore Store models/upload controls, filtered swipe/arrow browsing, model compatibility and safe generation/upload handoff. Verify existing demo behavior, late responses, unavailable targets, following, additional pages and personal-credit preparation. No API or migration change is required. See `CUSTOMER-MOBILE-PRODUCT-DETAILS.md`.
+
 ### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
 
 Implement eligible-only discovery with shared detail/favourite/launch checks and reference-style card actions. Verify disabled products, imported categories, media ownership, full cursor pages, global sample fallback and normal/narrow RTL layouts. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.

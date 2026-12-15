@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../experience/customer_experience.dart';
 import '../l10n/customer_copy.dart';
+import 'customer_theme.dart' show CustomerColors;
 
 class CustomerStoreFollowButton extends StatefulWidget {
   final CustomerExperience experience;
@@ -69,10 +70,15 @@ class _CustomerStoreFollowButtonState extends State<CustomerStoreFollowButton> {
       return Semantics(
         button: true,
         toggled: following,
-        child: OutlinedButton(
+        child: OutlinedButton.icon(
           onPressed: busy ? null : action,
-          style: OutlinedButton.styleFrom(minimumSize: const Size(96, 48)),
-          child: label,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(96, 48),
+            foregroundColor: CustomerColors.orange,
+            side: const BorderSide(color: CustomerColors.orange),
+          ),
+          icon: Icon(following ? Icons.check : Icons.add, size: 18),
+          label: label,
         ),
       );
     },

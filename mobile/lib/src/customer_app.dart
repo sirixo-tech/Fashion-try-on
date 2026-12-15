@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'services/customer_branding.dart';
+import 'services/customer_store_links.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:country_picker/country_picker.dart';
@@ -29,6 +32,10 @@ class _CustomerAppState extends State<CustomerApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    unawaited(CustomerBranding.refresh(controller.api));
+    CustomerStoreLinks.accept(
+      WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+    );
     wasReady = controller.stage == CustomerStage.ready;
     controller.addListener(syncRoutes);
     HardwareKeyboard.instance.addHandler(onKeyActivity);
@@ -64,7 +71,18 @@ class _CustomerAppState extends State<CustomerApp> with WidgetsBindingObserver {
   }
 
   @override
+  Future<bool> didPushRoute(String route) async =>
+      CustomerStoreLinks.accept(route);
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation info) async =>
+      CustomerStoreLinks.accept(info.uri.toString());
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(CustomerBranding.refresh(controller.api));
+    }
     if (state == AppLifecycleState.resumed &&
         controller.stage == CustomerStage.ready) {
       controller
@@ -93,6 +111,7 @@ class _CustomerAppState extends State<CustomerApp> with WidgetsBindingObserver {
     listenable: controller,
     builder: (context, _) => MaterialApp(
       navigatorKey: navigator,
+      initialRoute: '/',
       title: 'SelfX Tryon',
       navigatorObservers: [routes],
       debugShowCheckedModeBanner: false,

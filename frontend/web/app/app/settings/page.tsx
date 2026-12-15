@@ -38,12 +38,28 @@ import {
   type PlatformVirtualTryOnSettings,
 } from "@/lib/platform-settings";
 import { useSession } from "@/lib/session";
+import { getCurrentPlatformAccess } from "@/lib/access-control";
+import { BrandingLogoEditor } from "@/components/branding-logo-editor";
 import styles from "./settings.module.css";
 
 export default function SettingsPage() {
   const session = useSession();
   const accessToken =
     session.status === "authenticated" ? session.accessToken : null;
+  const [canBrand, setCanBrand] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setCanBrand(false);
+    if (accessToken)
+      void getCurrentPlatformAccess(accessToken)
+        .then((access) => {
+          if (active) setCanBrand(access.isSuperadmin);
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
   const [settings, setSettings] = useState<PlatformVirtualTryOnSettings | null>(
     null,
   );
@@ -244,6 +260,9 @@ export default function SettingsPage() {
           </PageSection>
         ) : null}
 
+        {accessToken && canBrand && (
+          <BrandingLogoEditor accessToken={accessToken} />
+        )}
         {loading ? (
           <PageSection>
             <LoadingState label="Loading Platform settings" />

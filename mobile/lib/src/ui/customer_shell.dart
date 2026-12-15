@@ -1,3 +1,4 @@
+import '../services/customer_store_links.dart';
 import 'customer_credit_badge.dart';
 import '../l10n/customer_copy.dart';
 import 'dart:async';
@@ -69,6 +70,16 @@ class _CustomerShellState extends State<CustomerShell>
     unawaited(preloadRecentLooks());
     unawaited(picker.discardLost());
     WidgetsBinding.instance.addObserver(this);
+    CustomerStoreLinks.pending.addListener(openPendingStore);
+    WidgetsBinding.instance.addPostFrameCallback((_) => openPendingStore());
+  }
+
+  void openPendingStore() {
+    if (!mounted || auth.stage != CustomerStage.ready) return;
+    final id = CustomerStoreLinks.pending.value;
+    if (id == null) return;
+    CustomerStoreLinks.pending.value = null;
+    unawaited(openLaunchTarget({'type': 'STORE', 'storeId': id}));
   }
 
   void showHome() {
@@ -98,6 +109,7 @@ class _CustomerShellState extends State<CustomerShell>
 
   @override
   void dispose() {
+    CustomerStoreLinks.pending.removeListener(openPendingStore);
     WidgetsBinding.instance.removeObserver(this);
     experience.dispose();
     profilePhoto.dispose();
@@ -173,6 +185,13 @@ class _CustomerShellState extends State<CustomerShell>
             experience: experience,
             productId: target['productId'] as String,
             onTryOn: discoveryProduct,
+            onTryOnWithModel: (product, model) => discoveryProduct(
+              product,
+              modelId: model,
+              useModelSelection: true,
+            ),
+            onUploadPerson: (product) =>
+                discoveryProduct(product, uploadPerson: true),
             onStore: (store) => unawaited(
               openLaunchTarget({
                 'type': 'STORE',
@@ -192,6 +211,13 @@ class _CustomerShellState extends State<CustomerShell>
             storeId: target['storeId'] as String,
             name: target['storeName'] as String? ?? 'SelfX',
             onTryOn: discoveryProduct,
+            onTryStoreModel: (product, model) => discoveryProduct(
+              product,
+              modelId: model,
+              useModelSelection: true,
+            ),
+            onUploadStorePerson: (product) =>
+                discoveryProduct(product, uploadPerson: true),
             onTryDemo: discoveryDemo,
             onUploadPerson: (product, model) =>
                 discoveryDemo(product, model, uploadPerson: true),
@@ -490,7 +516,12 @@ class _CustomerShellState extends State<CustomerShell>
     });
   }
 
-  Future<void> discoveryProduct(Json selected) => run(() async {
+  Future<void> discoveryProduct(
+    Json selected, {
+    String? modelId,
+    bool useModelSelection = false,
+    bool uploadPerson = false,
+  }) => run(() async {
     final current = await auth.authorized(
       '/discovery/products/${Uri.encodeComponent(selected['id'] as String)}',
     );
@@ -505,18 +536,43 @@ class _CustomerShellState extends State<CustomerShell>
     }
     Navigator.of(context).popUntil((route) => route.isFirst);
     // Discovery always uses personal credits, independently of QR visits.
-    await prepareDiscoveryStudio(current);
+    await prepareDiscoveryStudio(
+      current,
+      modelId: modelId,
+      useModelSelection: useModelSelection,
+      uploadPerson: uploadPerson,
+    );
   });
 
-  Future<void> prepareDiscoveryStudio(Json product) async {
+  Future<void> prepareDiscoveryStudio(
+    Json product, {
+    String? modelId,
+    bool useModelSelection = false,
+    bool uploadPerson = false,
+  }) async {
     final ready = await prepareCustomerStudio(
       context,
       experience,
       product: product,
-      demoModelId: experience.demoModelId,
+      demoModelId: uploadPerson
+          ? null
+          : useModelSelection
+          ? modelId
+          : experience.demoModelId,
       storeSponsored: false,
     );
-    if (ready && mounted) setState(() => tab = 1);
+    if (!ready || !mounted) return;
+    setState(() => tab = 1);
+    if (uploadPerson) {
+      final sessionId = experience.session?['id'];
+      final photo = await picker.pick(CustomerPhotoSource.gallery);
+      if (photo != null &&
+          mounted &&
+          sessionId != null &&
+          experience.session?['id'] == sessionId) {
+        await experience.upload('PERSON', photo.bytes, photo.mime);
+      }
+    }
   }
 
   Future<void> discoveryDemo(
@@ -774,6 +830,10 @@ class _CustomerShellState extends State<CustomerShell>
     return CustomerDiscoveryCatalog(
       experience: experience,
       onTryOn: discoveryProduct,
+      onTryStoreModel: (product, model) =>
+          discoveryProduct(product, modelId: model, useModelSelection: true),
+      onUploadStorePerson: (product) =>
+          discoveryProduct(product, uploadPerson: true),
       onTryDemo: discoveryDemo,
       onUploadPerson: (product, modelId) =>
           discoveryDemo(product, modelId, uploadPerson: true),

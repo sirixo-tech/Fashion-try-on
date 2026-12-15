@@ -1,3 +1,8 @@
+import { BrandingModule } from "../platform/branding.module.js";
+import {
+  BrandingController,
+  PublicBrandingController,
+} from "../platform/branding.controller.js";
 import { Module } from "@nestjs/common";
 import { RolesWorkspaceController } from "./roles-workspace.controller.js";
 import { MailModule } from "../mail/mail.module.js";
@@ -23,6 +28,7 @@ import { StoreRbacService } from "./store-rbac.service.js";
 
 @Module({
   imports: [
+    BrandingModule,
     AuthModule,
     DatabaseModule,
     EntitlementsModule,
@@ -30,6 +36,8 @@ import { StoreRbacService } from "./store-rbac.service.js";
     MailModule,
   ],
   controllers: [
+    BrandingController,
+    PublicBrandingController,
     RolesWorkspaceController,
     StoreUserDeletionController,
     UsersController,

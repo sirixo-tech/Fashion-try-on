@@ -12,7 +12,8 @@ import {
 import { platformCurrencyOptions } from "@/components/product-form-controls";
 import { selfxApi } from "@/lib/api";
 import { clearApiReadCache } from "@/lib/api-read-cache";
-import { getCurrentMerchantStore } from "@/lib/current-store";
+import { getCurrentMerchantStoreAccess, hasStoreResourcePermission } from "@/lib/current-store";
+import { BrandingLogoEditor } from "@/components/branding-logo-editor";
 import {
   formatRegionalDate,
   storeDisplaySettings,
@@ -35,6 +36,7 @@ export default function StoreSettingsPage() {
   const { settings: personal } = useRegionalSettings();
   const token = useRef(session.accessToken);
   token.current = session.accessToken;
+  const [brandingStore, setBrandingStore] = useState<{id:string;canEdit:boolean}|null>(null);
   const [url, setUrl] = useState("");
   const [saved, setSaved] = useState<StorePreferences | null>(null);
   const [draft, setDraft] = useState<StorePreferences | null>(null);
@@ -46,15 +48,18 @@ export default function StoreSettingsPage() {
   const actor = session.user?.id;
   useEffect(() => {
     let active = true;
+    setBrandingStore(null);
     const accessToken = token.current;
     if (!accessToken) return;
     setError("");
     void (async () => {
-      const store = await getCurrentMerchantStore(accessToken);
+      const access = await getCurrentMerchantStoreAccess(accessToken);
+      const store = access.store;
       if (!store) throw new Error("Store access required.");
       const endpoint = `/api/v1/admin/stores/${store.id}/regional-settings`;
       const prefs = await selfxApi<StorePreferences>(endpoint, { accessToken });
       if (active) {
+        setBrandingStore({id:store.id,canEdit:hasStoreResourcePermission(access.permissions,"stores.update")});
         setUrl(endpoint);
         setSaved(prefs);
         setDraft(prefs);
@@ -111,6 +116,7 @@ export default function StoreSettingsPage() {
     <AdminUiScope>
       <PageContainer width="wide">
         <PageHeader eyebrow="Store Settings" title="General Settings" />
+        {brandingStore && session.accessToken && <BrandingLogoEditor accessToken={session.accessToken} storeId={brandingStore.id} canEdit={brandingStore.canEdit} />}
         {error && (
           <p role="alert">
             {error}{" "}

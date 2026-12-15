@@ -21,7 +21,7 @@
 	<string>$(SELFX_GOOGLE_IOS_CLIENT_ID)</string>
 	<key>CFBundleURLTypes</key>
 	<array><dict><key>CFBundleURLSchemes</key><array><string>$(SELFX_GOOGLE_REVERSED_CLIENT_ID)</string></array>
-</dict></array>
+</dict><dict><key>CFBundleURLSchemes</key><array><string>selfx</string></array></dict></array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

@@ -149,6 +149,32 @@ void main() {
     });
   }
 
+  testWidgets('sample product paging can extend the filtered fallback list', (
+    tester,
+  ) async {
+    var hasMore = true;
+    await mount(
+      tester,
+      CustomerDemoProductScreen(
+        experience: experience,
+        product: garments[0],
+        products: [garments[0]],
+        models: models,
+        onTryOn: (_, _) async {},
+        onUploadPerson: (_, _) async {},
+        hasMoreProducts: () => hasMore,
+        loadMoreProducts: () async {
+          hasMore = false;
+          return garments.take(2).toList();
+        },
+      ),
+    );
+    expect(find.text('1 / 2'), findsOneWidget);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Charcoal Blazer'), findsOneWidget);
+    expect(tester.widget<IconButton>(next).onPressed, isNull);
+  });
   testWidgets(
     'starts on the opened garment and swipes through the bounded product list',
     (tester) async {

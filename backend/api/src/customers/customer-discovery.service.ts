@@ -1,10 +1,11 @@
+import { BrandingService } from "../platform/branding.service.js";
 import {
   randomBytes,
   createHash,
   createHmac,
   timingSafeEqual,
 } from "node:crypto";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service.js";
 import { ObjectStorageService } from "../storage/object-storage.js";
@@ -42,6 +43,7 @@ interface ProductRow {
   category_active: boolean;
   image_url: string | null;
   image_storage_key: string | null;
+  image_updated_at?: Date;
   price_currency: string | null;
   price_amount_cents: number | null;
   minimum_price: number | null;
@@ -66,7 +68,7 @@ export interface DiscoveryProduct {
   audience: string;
   productVertical: string;
   store: { id: string; name: string } | null;
-  image: { url: string | null };
+  image: { url: string | null; version?: string };
   tryOnAvailable: boolean;
   price: {
     amountCents: number;
@@ -85,7 +87,7 @@ const visible = Prisma.sql`p.scope = 'STORE' AND p.active = true
   AND p.vto_enabled = true AND p.product_vertical = 'GARMENT'`;
 const columns = Prisma.sql`p.id, p.name, p.description, p.audience,
   o.id AS store_id, o.name AS store_name, p.product_vertical,
-  p.vto_enabled, c.active AS category_active, p.image_url, p.image_storage_key,
+  p.vto_enabled, c.active AS category_active, p.image_url, p.image_storage_key, p.updated_at AS image_updated_at,
   p.price_amount_cents, p.price_currency,
   (SELECT jsonb_build_object('count', COUNT(*), 'valid', COUNT(amount),
     'currencies', COUNT(DISTINCT currency), 'currency', MIN(currency),
@@ -115,6 +117,7 @@ export class CustomerDiscoveryService {
   constructor(
     private readonly db: PrismaService,
     private readonly storage: ObjectStorageService,
+    @Optional() private readonly branding?: BrandingService,
   ) {}
 
   async list(input: DiscoveryQuery) {
@@ -342,6 +345,15 @@ export class CustomerDiscoveryService {
       select: { id: true, name: true },
     });
     if (!row) throw unavailable();
+    if (this.branding) {
+      const brand = await this.branding.read(id);
+      return {
+        ...row,
+        logoUrl: brand.logoUrl,
+        platformLogoUrl: brand.platformLogoUrl,
+        logoVersion: brand.version,
+      };
+    }
     const draft = await this.db.storefrontHomepageDraft.findUnique({
       where: { storeId: id },
       select: { heroSettings: true },
@@ -423,7 +435,16 @@ export class CustomerDiscoveryService {
       audience: normalizedAudience(row.audience),
       productVertical: row.product_vertical,
       store: { id: row.store_id, name: row.store_name },
-      image: { url: imageUrl },
+      image: {
+        url: imageUrl,
+        version: createHash("sha256")
+          .update(
+            row.image_storage_key ??
+              `${row.image_url ?? ""}|${row.image_updated_at?.toISOString() ?? ""}`,
+          )
+          .digest("hex")
+          .slice(0, 24),
+      },
       price,
       tryOnAvailable,
     };

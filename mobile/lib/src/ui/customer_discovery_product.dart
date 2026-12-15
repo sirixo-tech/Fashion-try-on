@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:async';
+import '../services/customer_catalog_images.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import '../experience/customer_experience.dart';
@@ -20,9 +23,39 @@ String? discoveryPrice(Json product) {
       : '${format.format(amount / 100)} – ${format.format(maximum / 100)}';
 }
 
-class CustomerDiscoveryImage extends StatelessWidget {
+class CustomerDiscoveryImage extends StatefulWidget {
   final Json product;
   const CustomerDiscoveryImage({super.key, required this.product});
+  @override
+  State<CustomerDiscoveryImage> createState() => _CustomerDiscoveryImageState();
+}
+
+class _CustomerDiscoveryImageState extends State<CustomerDiscoveryImage> {
+  Future<Uint8List>? image;
+  Json get product => widget.product;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  void load() {
+    image = CustomerCatalogImages.key(product) == null
+        ? null
+        : CustomerCatalogImages.instance.load(product);
+  }
+
+  @override
+  void didUpdateWidget(CustomerDiscoveryImage old) {
+    super.didUpdateWidget(old);
+    if (CustomerCatalogImages.key(old.product) !=
+            CustomerCatalogImages.key(product) ||
+        (old.product['image'] as Json?)?['url'] !=
+            (product['image'] as Json?)?['url']) {
+      load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final fallback = ColoredBox(
@@ -46,18 +79,47 @@ class CustomerDiscoveryImage extends StatelessWidget {
               semanticLabel: product['name'] as String,
             );
     }
-    final url = (product['image'] as Json?)?['url'] as String?;
-    return url == null
-        ? fallback
-        : Image.network(
-            url,
-            fit: BoxFit.cover,
-            semanticLabel: product['name'] as String,
-            errorBuilder: (_, _, _) => fallback,
-            loadingBuilder: (_, child, progress) => progress == null
-                ? child
-                : const Center(child: CircularProgressIndicator()),
-          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 400.0;
+        final pixels = (width * MediaQuery.devicePixelRatioOf(context))
+            .round()
+            .clamp(1, 1600);
+        return FutureBuilder<Uint8List>(
+          future: image,
+          initialData: CustomerCatalogImages.instance.peek(product),
+          builder: (context, snapshot) {
+            if (snapshot.hasError || image == null) return fallback;
+            final bytes = snapshot.data;
+            if (bytes == null) {
+              return const ColoredBox(
+                color: CustomerColors.canvas,
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            }
+            return Image.memory(
+              bytes,
+              fit: BoxFit.cover,
+              cacheWidth: pixels,
+              semanticLabel: product['name'] as String,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) {
+                unawaited(CustomerCatalogImages.instance.evict(product));
+                return fallback;
+              },
+            );
+          },
+        );
+      },
+    );
   }
 }
 
@@ -109,10 +171,15 @@ class CustomerDiscoveryFavourite extends StatelessWidget {
   );
 }
 
-class CustomerDiscoveryProductScreen extends StatefulWidget {
+class CustomerDiscoveryProductScreen extends StatelessWidget {
   final CustomerExperience experience;
   final String productId;
+  final List<Json> products;
   final Future<void> Function(Json product) onTryOn;
+  final Future<void> Function(Json product, String? modelId)? onTryOnWithModel;
+  final Future<void> Function(Json product)? onUploadPerson;
+  final Future<List<Json>> Function()? loadMoreProducts;
+  final bool Function()? hasMoreProducts;
   final void Function(Json store) onStore;
   const CustomerDiscoveryProductScreen({
     super.key,
@@ -120,27 +187,19 @@ class CustomerDiscoveryProductScreen extends StatefulWidget {
     required this.productId,
     required this.onTryOn,
     required this.onStore,
+    this.products = const [],
+    this.onTryOnWithModel,
+    this.onUploadPerson,
+    this.loadMoreProducts,
+    this.hasMoreProducts,
   });
-  @override
-  State<CustomerDiscoveryProductScreen> createState() =>
-      _CustomerDiscoveryProductScreenState();
-}
 
-class _CustomerDiscoveryProductScreenState
-    extends State<CustomerDiscoveryProductScreen> {
-  late Future<Json> detail;
-  bool busy = false;
-  @override
-  void initState() {
-    super.initState();
-    detail = load();
-  }
-
-  Future<Json> load() async {
-    final product = await widget.experience.auth.authorized(
-      '/discovery/products/${Uri.encodeComponent(widget.productId)}',
+  Future<Json> load(Json selected) async {
+    final auth = experience.auth, owner = experience.auth.profile?.id;
+    final product = await auth.authorized(
+      '/discovery/products/${Uri.encodeComponent(selected['id'] as String)}',
     );
-    if (product['tryOnAvailable'] != true) {
+    if (auth.profile?.id != owner || product['tryOnAvailable'] != true) {
       throw const CustomerApiException(
         'CUSTOMER_PRODUCT_NOT_FOUND',
         'This product is currently unavailable for Try-On.',
@@ -150,149 +209,111 @@ class _CustomerDiscoveryProductScreenState
     return product;
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const CustomerText('Product details'),
-      actions: [
-        IconButton(
-          tooltip: tr(context, 'Refresh'),
-          icon: const Icon(Icons.refresh_rounded),
-          onPressed: () => setState(() => detail = load()),
-        ),
-      ],
-    ),
-    body: FutureBuilder<Json>(
-      future: detail,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomerText(CustomerExperience.message(snapshot.error!)),
-                  TextButton(
-                    onPressed: () => setState(() => detail = load()),
-                    child: const CustomerText('Try again'),
-                  ),
-                ],
-              ),
+  Widget information(BuildContext context, Json product) {
+    final price = discoveryPrice(product), store = product['store'] as Json?;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (price != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              price,
+              textDirection: TextDirection.ltr,
+              textAlign: Directionality.of(context) == TextDirection.rtl
+                  ? TextAlign.right
+                  : TextAlign.left,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(color: CustomerColors.orange),
             ),
-          );
-        }
-        final product = snapshot.requireData, store = product['store'] as Json?;
-        final price = discoveryPrice(product);
-        return ListView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            28 + MediaQuery.paddingOf(context).bottom,
           ),
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: AspectRatio(
-                aspectRatio: .85,
-                child: CustomerDiscoveryImage(product: product),
+        if (product['description'] case final String description)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(description),
+          ),
+        if (store != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Card(
+              color: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: CustomerColors.line),
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                CustomerDiscoveryFavourite(
-                  experience: widget.experience,
-                  product: product,
-                ),
-              ],
-            ),
-            Text(
-              product['name'] as String,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            if (price != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  price,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            if (product['description'] case final String description)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(description),
-              ),
-            if (store != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => widget.onStore(store),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.storefront_outlined),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      store['name'] as String,
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => onStore(store),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: CustomerColors.tint,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.storefront_outlined),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  store['name'] as String,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: CustomerStoreFollowButton(
-                            experience: widget.experience,
-                            storeId: store['id'] as String,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: CustomerStoreFollowButton(
+                        experience: experience,
+                        storeId: store['id'] as String,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            if (product['tryOnAvailable'] != true)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: CustomerText(
-                  'This product is currently unavailable for Try-On.',
-                ),
-              ),
-            FilledButton.icon(
-              onPressed: busy || product['tryOnAvailable'] != true
-                  ? null
-                  : () async {
-                      setState(() => busy = true);
-                      try {
-                        await widget.onTryOn(product);
-                      } finally {
-                        if (mounted) setState(() => busy = false);
-                      }
-                    },
-              icon: const Icon(Icons.checkroom_outlined),
-              label: CustomerText(busy ? 'Loading…' : 'Try it on'),
             ),
-          ],
-        );
-      },
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: experience,
+    builder: (context, _) => CustomerDemoProductScreen(
+      experience: experience,
+      product:
+          products.where((product) => product['id'] == productId).firstOrNull ??
+          {'id': productId, 'source': 'STORE', 'name': ''},
+      products: products,
+      models: experience.demoModels,
+      resolveProduct: load,
+      productImageBuilder: (product) =>
+          CustomerDiscoveryImage(product: product),
+      productInformationBuilder: information,
+      loadMoreProducts: loadMoreProducts,
+      hasMoreProducts: hasMoreProducts,
+      onTryOn: (product, modelId) =>
+          onTryOnWithModel?.call(product, modelId) ?? onTryOn(product),
+      onUploadPerson: (product, _) =>
+          onUploadPerson?.call(product) ?? onTryOn(product),
     ),
   );
 }

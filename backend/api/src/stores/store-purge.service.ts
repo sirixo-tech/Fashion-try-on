@@ -222,6 +222,7 @@ export class StorePurgeService implements OnModuleInit, OnModuleDestroy {
             where: { organizationId: storeId },
             select: { id: true },
           });
+          await tx.$executeRaw`INSERT INTO deleted_store_objects(storage_key) SELECT settings#>>'{branding,logoKey}' FROM organizations WHERE id=${storeId}::uuid AND settings#>>'{branding,logoKey}' LIKE ${'branding/stores/'+storeId+'/%'} ON CONFLICT DO NOTHING`;
           const deviceIds = devices.map((d) => d.id);
           await tx.kioskDeviceSession.updateMany({
             where: { kioskDeviceId: { in: deviceIds }, revokedAt: null },
@@ -498,6 +499,12 @@ export class StorePurgeService implements OnModuleInit, OnModuleDestroy {
         try {
           // Shared catalog objects must never be removed while referenced.
           const shared =
+            (await this.db.organization.count({
+              where: { settings: { path: ['branding', 'logoKey'], equals: row.storageKey } },
+            })) ||
+            (await this.db.platformSetting.count({
+              where: { key: 'platform.branding', value: { path: ['logoKey'], equals: row.storageKey } },
+            })) ||
             (await this.db.product.count({
               where: { imageStorageKey: row.storageKey },
             })) ||

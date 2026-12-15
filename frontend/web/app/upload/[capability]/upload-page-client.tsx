@@ -1,7 +1,7 @@
 "use client";
+import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
 
 import { Button } from "@selfx/ui";
 
@@ -276,11 +276,7 @@ export function CustomerUploadPageClient({
             <UploadIcon name="back" />
             Back
           </Button>
-          <Image
-            src="/brand/selfx-logo.png"
-            alt="SelfX — Make your business standout"
-            width={1380}
-            height={513}
+          <SelfxBrandLogo
             className={styles.logo}
           />
         </header>

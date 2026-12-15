@@ -1,6 +1,10 @@
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import '../services/customer_catalog_images.dart';
+import '../services/customer_store_links.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../experience/customer_discovery.dart';
+import '../auth/customer_api.dart';
 import '../experience/customer_experience.dart';
 import '../l10n/customer_copy.dart';
 import 'customer_demo_catalog.dart';
@@ -12,17 +16,25 @@ import 'customer_store_follow.dart';
 class CustomerDiscoveryCatalog extends StatefulWidget {
   final CustomerExperience experience;
   final String? storeId;
+  final Future<Json>? storeDetails;
+  final Future<Json> Function()? reloadStore;
   final List<Widget> notices;
   final Future<void> Function(Json product) onTryOn;
+  final Future<void> Function(Json product, String? modelId)? onTryStoreModel;
+  final Future<void> Function(Json product)? onUploadStorePerson;
   final Future<void> Function(Json product, String? modelId) onTryDemo,
       onUploadPerson;
   const CustomerDiscoveryCatalog({
     super.key,
     required this.experience,
     required this.onTryOn,
+    this.onTryStoreModel,
+    this.onUploadStorePerson,
     required this.onTryDemo,
     required this.onUploadPerson,
     this.storeId,
+    this.storeDetails,
+    this.reloadStore,
     this.notices = const [],
   });
   @override
@@ -30,10 +42,12 @@ class CustomerDiscoveryCatalog extends StatefulWidget {
       _CustomerDiscoveryCatalogState();
 }
 
-class CustomerDiscoveryStoreScreen extends StatelessWidget {
+class CustomerDiscoveryStoreScreen extends StatefulWidget {
   final CustomerExperience experience;
   final String storeId, name;
   final Future<void> Function(Json product) onTryOn;
+  final Future<void> Function(Json product, String? modelId)? onTryStoreModel;
+  final Future<void> Function(Json product)? onUploadStorePerson;
   final Future<void> Function(Json product, String? modelId) onTryDemo,
       onUploadPerson;
   const CustomerDiscoveryStoreScreen({
@@ -42,18 +56,90 @@ class CustomerDiscoveryStoreScreen extends StatelessWidget {
     required this.storeId,
     required this.name,
     required this.onTryOn,
+    this.onTryStoreModel,
+    this.onUploadStorePerson,
     required this.onTryDemo,
     required this.onUploadPerson,
   });
   @override
+  State<CustomerDiscoveryStoreScreen> createState() =>
+      _CustomerDiscoveryStoreScreenState();
+}
+
+class _CustomerDiscoveryStoreScreenState
+    extends State<CustomerDiscoveryStoreScreen>
+    with WidgetsBindingObserver {
+  late Future<Json> details;
+  @override
+  void initState() {
+    super.initState();
+    details = load();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) reload();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<Json> load() =>
+      widget.experience.auth.authorized('/discovery/stores/${widget.storeId}');
+  Future<Json> reload() {
+    setState(() => details = load());
+    return details;
+  }
+
+  Future<void> share(Json store) async {
+    try {
+      await CustomerStoreLinks.share(widget.storeId, store['name'] as String);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: CustomerText(CustomerExperience.message(error))),
+        );
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(name)),
+    appBar: AppBar(
+      titleSpacing: 0,
+      title: FutureBuilder<Json>(
+        future: details,
+        builder: (context, snapshot) =>
+            CustomerBrand(logoUrl: snapshot.data?['logoUrl'] as String?),
+      ),
+      actions: [
+        FutureBuilder<Json>(
+          future: details,
+          builder: (context, snapshot) => IconButton(
+            tooltip: MaterialLocalizations.of(context).shareButtonLabel,
+            icon: const Icon(Icons.share_outlined),
+            onPressed: snapshot.data == null
+                ? null
+                : () => share(snapshot.data!),
+          ),
+        ),
+        const SizedBox(width: 8),
+      ],
+    ),
     body: CustomerDiscoveryCatalog(
-      experience: experience,
-      storeId: storeId,
-      onTryOn: onTryOn,
-      onTryDemo: onTryDemo,
-      onUploadPerson: onUploadPerson,
+      experience: widget.experience,
+      storeId: widget.storeId,
+      storeDetails: details,
+      reloadStore: reload,
+      onTryOn: widget.onTryOn,
+      onTryStoreModel: widget.onTryStoreModel,
+      onUploadStorePerson: widget.onUploadStorePerson,
+      onTryDemo: widget.onTryDemo,
+      onUploadPerson: widget.onUploadPerson,
     ),
   );
 }
@@ -93,15 +179,46 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
     preferredAudience = preference();
     catalog.audience = preferredAudience;
     widget.experience.auth.addListener(preferencesChanged);
-    store = widget.storeId == null ? null : loadStore();
+    store =
+        widget.storeDetails ?? (widget.storeId == null ? null : loadStore());
+    catalog.addListener(preloadImages);
+    scroll.addListener(preloadImages);
     unawaited(catalog.load());
+  }
+
+  @override
+  void didUpdateWidget(CustomerDiscoveryCatalog old) {
+    super.didUpdateWidget(old);
+    if (old.storeDetails != widget.storeDetails &&
+        widget.storeDetails != null) {
+      store = widget.storeDetails;
+    }
+  }
+
+  String? preloadedWindow;
+  void preloadImages() {
+    if (!mounted || catalog.products.isEmpty) return;
+    final width = MediaQuery.sizeOf(context).width;
+    final rowHeight = ((width - 30) / 2) / .75 + 116;
+    final offset = scroll.hasClients ? scroll.offset : 0.0;
+    final row = ((offset - 200).clamp(0, double.infinity) / rowHeight).floor();
+    final start = (row * 2).clamp(0, catalog.products.length);
+    final signature =
+        '${catalog.products.first['id']}:$start:${catalog.products.length}';
+    if (signature == preloadedWindow) return;
+    preloadedWindow = signature;
+    for (final product in catalog.products.skip(start).take(8)) {
+      unawaited(CustomerCatalogImages.instance.prefetch(product));
+    }
   }
 
   Future<Json> loadStore() =>
       widget.experience.auth.authorized('/discovery/stores/${widget.storeId}');
   Future<void> refresh() async {
     debounce?.cancel();
-    if (widget.storeId != null) setState(() => store = loadStore());
+    if (widget.storeId != null) {
+      setState(() => store = widget.reloadStore?.call() ?? loadStore());
+    }
     await Future.wait([
       catalog.load(search: search.text),
       widget.experience.refresh(),
@@ -118,6 +235,8 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
   void dispose() {
     debounce?.cancel();
     widget.experience.auth.removeListener(preferencesChanged);
+    catalog.removeListener(preloadImages);
+    scroll.removeListener(preloadImages);
     catalog.dispose();
     search.dispose();
     scroll.dispose();
@@ -132,24 +251,43 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
         experience: widget.experience,
         storeId: value['id'] as String,
         onTryOn: widget.onTryOn,
+        onTryStoreModel: widget.onTryStoreModel,
+        onUploadStorePerson: widget.onUploadStorePerson,
         onTryDemo: widget.onTryDemo,
         onUploadPerson: widget.onUploadPerson,
       ),
     ),
   );
+  Future<List<Json>> moreProducts() async {
+    await catalog.load(more: true);
+    if (catalog.error != null) {
+      throw CustomerApiException(
+        'CUSTOMER_CATALOG_UNAVAILABLE',
+        catalog.error!,
+      );
+    }
+    return List<Json>.of(catalog.products);
+  }
+
   void openProduct(Json product) {
     if (product['source'] == 'DEMO') {
       Json asDemo(Json p) => {...p, 'category': p['audience']};
       Navigator.push<void>(
         context,
         MaterialPageRoute(
-          builder: (_) => CustomerDemoProductScreen(
-            experience: widget.experience,
-            product: asDemo(product),
-            products: catalog.products.map(asDemo).toList(),
-            models: widget.experience.demoModels,
-            onTryOn: widget.onTryDemo,
-            onUploadPerson: widget.onUploadPerson,
+          builder: (_) => ListenableBuilder(
+            listenable: widget.experience,
+            builder: (context, _) => CustomerDemoProductScreen(
+              experience: widget.experience,
+              product: asDemo(product),
+              products: catalog.products.map(asDemo).toList(),
+              models: widget.experience.demoModels,
+              onTryOn: widget.onTryDemo,
+              onUploadPerson: widget.onUploadPerson,
+              hasMoreProducts: () => catalog.nextCursor != null,
+              loadMoreProducts: () async =>
+                  (await moreProducts()).map(asDemo).toList(),
+            ),
           ),
         ),
       );
@@ -162,6 +300,11 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
           experience: widget.experience,
           productId: product['id'] as String,
           onTryOn: widget.onTryOn,
+          onTryOnWithModel: widget.onTryStoreModel,
+          onUploadPerson: widget.onUploadStorePerson,
+          products: List<Json>.of(catalog.products),
+          hasMoreProducts: () => catalog.nextCursor != null,
+          loadMoreProducts: moreProducts,
           onStore: openStore,
         ),
       ),
@@ -176,22 +319,9 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
         FutureBuilder<Json>(
           future: store,
           builder: (context, snapshot) {
-            final url = snapshot.data?['logoUrl'] as String?;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  height: 70,
-                  child: url == null
-                      ? const CustomerBrand()
-                      : Image.network(
-                          url,
-                          fit: BoxFit.contain,
-                          semanticLabel: snapshot.data?['name'] as String?,
-                          errorBuilder: (_, _, _) => const CustomerBrand(),
-                        ),
-                ),
-                const SizedBox(height: 12),
                 if (snapshot.data != null)
                   Row(
                     children: [
@@ -311,55 +441,34 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
             children: [
               AspectRatio(
                 aspectRatio: .75,
-                child: Stack(
-                  fit: StackFit.expand,
+                child: CustomerDiscoveryImage(product: product),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                child: Row(
                   children: [
-                    CustomerDiscoveryImage(product: product),
-                    Align(
-                      alignment: AlignmentDirectional.topEnd,
-                      child: Material(
-                        color: CustomerColors.tint,
-                        shape: const CircleBorder(),
-                        child: CustomerDiscoveryFavourite(
-                          experience: widget.experience,
-                          product: product,
+                    Expanded(
+                      child: Text(
+                        product['name'] as String,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Material(
+                      color: CustomerColors.tint,
+                      shape: const CircleBorder(),
+                      child: CustomerDiscoveryFavourite(
+                        experience: widget.experience,
+                        product: product,
                       ),
                     ),
                   ],
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                child: Text(
-                  product['name'] as String,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 3, 8, 8),
-                child: product['store'] is Json
-                    ? Text(
-                        (product['store'] as Json)['name'] as String,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: CustomerColors.muted,
-                          fontSize: 11,
-                        ),
-                      )
-                    : const CustomerText(
-                        'SelfX Samples',
-                        style: TextStyle(
-                          color: CustomerColors.muted,
-                          fontSize: 11,
-                        ),
-                      ),
               ),
             ],
           ),
@@ -398,6 +507,7 @@ class _CustomerDiscoveryCatalogState extends State<CustomerDiscoveryCatalog> {
     builder: (context, _) => RefreshIndicator(
       onRefresh: refresh,
       child: CustomScrollView(
+        scrollCacheExtent: const ScrollCacheExtent.pixels(650),
         controller: scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [

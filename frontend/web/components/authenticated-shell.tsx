@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   ActivityIcon,
   BarChart3Icon,
@@ -57,6 +56,7 @@ import { StoreRegionalDisplay } from "@/lib/regional-settings";
 import { safeLoginNextPath } from "@/lib/login-next";
 import { WorkspaceLoading } from "@/components/workspace-loading";
 import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
+import { RuntimeBranding } from "@/components/runtime-branding";
 import { SidebarClock } from "@/components/sidebar-clock";
 import styles from "@/components/navigation-progress.module.css";
 import {
@@ -476,6 +476,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
   }
 
   return (
+    <RuntimeBranding storeId={(!session.user?.hasPlatformAccess || impersonation) ? currentStore?.id : null}>
     <AppShell
       appearance="admin"
       dashboardSwitch={
@@ -544,15 +545,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
           className="h-10 w-auto max-w-[12rem] object-contain"
         />
       }
-      compactBrand={
-        <Image
-          src="/brand/selfx-favicon-32.png"
-          alt="SelfX"
-          width={36}
-          height={36}
-          className="size-9 object-contain"
-        />
-      }
+      compactBrand={<SelfxBrandLogo className="size-10 object-contain" />}
       sidebarFooter={<SidebarClock regional={currentStore?.regional} />}
       organizations={currentStore ? [currentStore] : []}
       activeOrganizationId={currentStore?.id ?? null}
@@ -627,6 +620,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         </StoreRegionalDisplay>
       )}
     </AppShell>
+    </RuntimeBranding>
   );
 }
 

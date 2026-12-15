@@ -120,6 +120,23 @@ class MainActivity : FlutterActivity() {
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.selfx.customer/sharing").setMethodCallHandler { call, result ->
+            if (call.method == "shareStore") {
+                val raw = call.argument<String>("url") ?: ""
+                val uri = Uri.parse(raw)
+                if (uri.scheme != "selfx" || uri.host != "app" || !Regex("^/stores/[0-9a-fA-F-]{36}$").matches(uri.path ?: "") || uri.query != null || uri.fragment != null) {
+                    result.error("STORE_SHARE_INVALID", "This Store cannot be shared.", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "${call.argument<String>("name") ?: "SelfX"}\n$raw")
+                    }
+                    startActivity(Intent.createChooser(intent, "Share Store"))
+                    result.success(null)
+                } catch (_: Exception) { result.error("STORE_SHARE_FAILED", "This Store could not be shared.", null) }
+                return@setMethodCallHandler
+            }
             if (call.method != "shareLook") { result.notImplemented(); return@setMethodCallHandler }
             val bytes = call.argument<ByteArray>("image")
             val mime = call.argument<String>("mimeType")

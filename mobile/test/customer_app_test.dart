@@ -1,3 +1,5 @@
+import 'package:selfx_customer/src/services/customer_store_links.dart';
+import 'package:selfx_customer/src/ui/customer_discovery_catalog.dart';
 import 'dart:io';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -170,7 +172,7 @@ void main() {
       await initialization;
       await tester.pumpAndSettle();
       expect(find.byType(CustomerSkeleton), findsNothing);
-      expect(find.text('HELLO, AVA'), findsOneWidget);
+      expect(find.text('Explore outfits'), findsOneWidget);
     },
   );
 
@@ -473,11 +475,16 @@ void main() {
     (tester) async {
       await mount(tester);
       await login(tester);
-      expect(find.byTooltip('Scan Store QR'), findsOneWidget);
+      expect(
+        find.byTooltip('Scan Store QR or product barcode'),
+        findsOneWidget,
+      );
       expect(find.text('Plans'), findsNothing);
       expect(find.text('EN'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.byTooltip('Scan Store QR')).dx,
+        tester
+            .getTopLeft(find.byTooltip('Scan Store QR or product barcode'))
+            .dx,
         lessThan(tester.getTopLeft(find.text('EN')).dx),
       );
       expect(find.text('10'), findsOneWidget);
@@ -496,69 +503,115 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('Back returns tabs and pushed pages to Home', (tester) async {
-    await mount(tester);
-    expect(
-      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
-      'SelfX Tryon',
-    );
-    await login(tester);
-    await tap(tester, find.text('My Looks'));
-    expect(find.text('Your first look\nis yet to come.'), findsOneWidget);
+  testWidgets(
+    'shared Store links wait for sign-in and open the Store without a QR visit',
+    (tester) async {
+      const id = '12345678-1234-4234-8234-123456789abc';
+      final fallback = FakeCustomerApi();
+      api.handler = (path, method, body) async {
+        if (path == '/discovery/stores/$id') {
+          return {'id': id, 'name': 'Shared Store', 'logoUrl': null};
+        }
+        return fallback.request(path, method: method, body: body);
+      };
+      await mount(tester);
+      await tester.binding.handlePushRoute('selfx://app/stores/$id');
+      await tester.pumpAndSettle();
+      expect(CustomerStoreLinks.pending.value, id);
+      expect(find.byType(CustomerDiscoveryStoreScreen), findsNothing);
+      await login(tester);
+      expect(find.byType(CustomerDiscoveryStoreScreen), findsOneWidget);
+      expect(find.text('Shared Store'), findsOneWidget);
+      expect(CustomerStoreLinks.pending.value, isNull);
+      expect(
+        api.calls.where((call) => call.path.contains('store-visits')),
+        isEmpty,
+      );
+    },
+  );
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Scan Store QR'), findsOneWidget);
-    expect(find.text('Your first look\nis yet to come.'), findsNothing);
+  testWidgets(
+    'Back returns tabs to Home and pushed pages to the previous tab',
+    (tester) async {
+      await mount(tester);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+        'SelfX Tryon',
+      );
+      await login(tester);
+      await tap(tester, find.text('My Looks'));
+      expect(find.text('Your first look\nis yet to come.'), findsOneWidget);
 
-    await tap(tester, find.text('Me'));
-    await tap(tester, find.text('Profile'));
-    expect(find.text('Profile'), findsOneWidget);
-    await tap(tester, find.byType(BackButton));
-    expect(find.byTooltip('Scan Store QR'), findsOneWidget);
-    expect(find.text('Profile'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byTooltip('Scan Store QR or product barcode'),
+        findsOneWidget,
+      );
+      expect(find.text('Your first look\nis yet to come.'), findsNothing);
 
-    await tap(tester, find.text('Me'));
-    await tap(tester, find.text('Profile'));
-    expect(find.text('Phone number'), findsNothing);
-    await tap(tester, find.byType(BackButton));
+      await tap(tester, find.text('Me'));
+      await tap(tester, find.text('Profile'));
+      expect(find.text('Profile'), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      expect(find.text('Ava Morgan'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byTooltip('Scan Store QR or product barcode'),
+        findsOneWidget,
+      );
+      expect(find.text('Profile'), findsNothing);
 
-    await tap(tester, find.byKey(const ValueKey('header-credits')));
-    expect(find.byType(CustomerPlansScreen), findsOneWidget);
-    unawaited(
-      showDialog<void>(
-        context: tester.element(find.byType(CustomerPlansScreen)),
-        builder: (_) => const AlertDialog(title: Text('Open dialog')),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Open dialog'), findsNothing);
-    expect(find.byType(CustomerPlansScreen), findsOneWidget);
+      await tap(tester, find.text('Me'));
+      await tap(tester, find.text('Profile'));
+      expect(find.text('Phone number'), findsNothing);
+      await tap(tester, find.byType(BackButton));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
-    unawaited(
-      Navigator.of(tester.element(find.byType(CustomerPlansScreen))).push<void>(
-        MaterialPageRoute(
-          builder: (_) => const PopScope(
-            canPop: false,
-            child: Scaffold(body: Text('Protected page')),
+      await tap(tester, find.byKey(const ValueKey('header-credits')));
+      expect(find.byType(CustomerPlansScreen), findsOneWidget);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(CustomerPlansScreen)),
+          builder: (_) => const AlertDialog(title: Text('Open dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Open dialog'), findsNothing);
+      expect(find.byType(CustomerPlansScreen), findsOneWidget);
+
+      unawaited(
+        Navigator.of(
+          tester.element(find.byType(CustomerPlansScreen)),
+        ).push<void>(
+          MaterialPageRoute(
+            builder: (_) => const PopScope(
+              canPop: false,
+              child: Scaffold(body: Text('Protected page')),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Protected page'), findsOneWidget);
-    Navigator.of(tester.element(find.text('Protected page'))).pop();
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Protected page'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Protected page'))).pop();
+      await tester.pumpAndSettle();
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Scan Store QR'), findsOneWidget);
-    expect(find.byType(CustomerPlansScreen), findsNothing);
-  });
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byTooltip('Scan Store QR or product barcode'),
+        findsOneWidget,
+      );
+      expect(find.byType(CustomerPlansScreen), findsNothing);
+    },
+  );
   testWidgets('clears account routes and local credentials on logout', (
     tester,
   ) async {
@@ -599,7 +652,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(CustomerApp(controller: controller));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('Saved'));
+      await tap(tester, find.text('My Looks'));
       await tap(tester, find.text('Me'));
       expect(tester.takeException(), isNull);
     },
@@ -730,7 +783,7 @@ void main() {
       await capture('home-zero-credits');
       api.trialRemaining = 10;
       await creditsExperience.refresh();
-      await tap(tester, find.text('Saved'));
+      await tap(tester, find.text('My Looks'));
       await capture('saved');
       await tap(tester, find.text('Me'));
       await capture('account');

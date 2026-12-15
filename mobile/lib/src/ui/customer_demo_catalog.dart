@@ -626,6 +626,11 @@ class CustomerDemoProductScreen extends StatefulWidget {
   final Json product;
   final List<Json> products;
   final List<Json> models;
+  final Future<Json> Function(Json)? resolveProduct;
+  final Widget Function(Json)? productImageBuilder;
+  final Widget Function(BuildContext, Json)? productInformationBuilder;
+  final Future<List<Json>> Function()? loadMoreProducts;
+  final bool Function()? hasMoreProducts;
   final Future<void> Function(Json product, String? modelId) onTryOn;
   final Future<void> Function(Json product, String? modelId) onUploadPerson;
   const CustomerDemoProductScreen({
@@ -633,6 +638,11 @@ class CustomerDemoProductScreen extends StatefulWidget {
     required this.experience,
     required this.product,
     this.products = const [],
+    this.resolveProduct,
+    this.productImageBuilder,
+    this.productInformationBuilder,
+    this.loadMoreProducts,
+    this.hasMoreProducts,
     required this.models,
     required this.onTryOn,
     required this.onUploadPerson,
@@ -645,12 +655,17 @@ class CustomerDemoProductScreen extends StatefulWidget {
 
 class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
   String? modelId;
-  bool busy = false;
+  bool busy = false, resolving = false, loadingMore = false;
+  String? detailError, moreError;
+  int request = 0;
   late final List<Json> _products;
   late final PageController _productController;
   late int _productIndex;
 
   Json get _product => _products[_productIndex];
+  bool get _hasMore =>
+      widget.loadMoreProducts != null && widget.hasMoreProducts?.call() == true;
+  bool get _ready => !busy && !resolving && detailError == null;
 
   @override
   void initState() {
@@ -663,8 +678,13 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
       products.insert(0, widget.product);
       _productIndex = 0;
     }
-    _products = List<Json>.unmodifiable(products);
+    _products = products;
     _productController = PageController(initialPage: _productIndex);
+    if (widget.resolveProduct != null) {
+      unawaited(_resolveCurrent());
+    } else if (_productIndex >= _products.length - 2 && _hasMore) {
+      unawaited(_loadMore());
+    }
   }
 
   @override
@@ -675,12 +695,13 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
 
   @override
   void dispose() {
+    ++request;
     _productController.dispose();
     super.dispose();
   }
 
   List<Json> _modelsFor(Json product) => widget.models.where((item) {
-    final category = product['category'];
+    final category = product['audience'] ?? product['category'];
     return _modelImages.containsKey(item['id']) &&
         (category != 'WOMEN' && category != 'MEN' ||
             item['category'] == category);
@@ -699,17 +720,77 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
   void _changeProduct(int index) {
     setState(() {
       _productIndex = index;
-      if (modelId != null &&
+      if (widget.resolveProduct == null &&
+          modelId != null &&
           !_modelsFor(_product).any((model) => model['id'] == modelId)) {
         modelId = null;
       }
     });
+    if (widget.resolveProduct != null) {
+      unawaited(_resolveCurrent());
+    } else if (_productIndex >= _products.length - 2 && _hasMore) {
+      unawaited(_loadMore());
+    }
     _precacheNeighbours();
   }
 
-  void _browse(int offset) {
+  Future<void> _resolveCurrent() async {
+    final resolve = widget.resolveProduct;
+    if (resolve == null) return;
+    final token = ++request, index = _productIndex;
+    setState(() {
+      resolving = true;
+      detailError = null;
+    });
+    try {
+      final product = await resolve(_products[index]);
+      if (!mounted || request != token) return;
+      setState(() {
+        _products[index] = product;
+        if (modelId != null &&
+            !_modelsFor(product).any((model) => model['id'] == modelId)) {
+          modelId = null;
+        }
+      });
+      if (_productIndex >= _products.length - 2 && _hasMore) {
+        unawaited(_loadMore());
+      }
+    } catch (error) {
+      if (mounted && request == token) {
+        setState(() => detailError = CustomerExperience.message(error));
+      }
+    } finally {
+      if (mounted && request == token) setState(() => resolving = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (loadingMore || !_hasMore) return;
+    setState(() {
+      loadingMore = true;
+      moreError = null;
+    });
+    try {
+      final products = await widget.loadMoreProducts!();
+      if (!mounted) return;
+      setState(() {
+        final ids = _products.map((product) => product['id']).toSet();
+        _products.addAll(products.where((product) => ids.add(product['id'])));
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => moreError = CustomerExperience.message(error));
+      }
+    } finally {
+      if (mounted) setState(() => loadingMore = false);
+    }
+  }
+
+  Future<void> _browse(int offset) async {
     final index = _productIndex + offset;
-    if (busy || index < 0 || index >= _products.length) return;
+    if (busy || loadingMore || index < 0) return;
+    if (index >= _products.length && _hasMore) await _loadMore();
+    if (!mounted || index >= _products.length) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       _productController.jumpToPage(index);
     } else {
@@ -730,7 +811,7 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
       widget.experience.auth.language,
     );
     return AspectRatio(
-      aspectRatio: .75,
+      aspectRatio: detailError == null ? .75 : 2,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -743,7 +824,16 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
               itemCount: _products.length,
               onPageChanged: _changeProduct,
               itemBuilder: (context, index) {
+                if (index == _productIndex && resolving) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (index == _productIndex && detailError != null) {
+                  return const SizedBox();
+                }
                 final product = _products[index];
+                if (widget.productImageBuilder != null) {
+                  return widget.productImageBuilder!(product);
+                }
                 final path = _productImages[product['id']];
                 return path == null
                     ? const ColoredBox(
@@ -758,7 +848,7 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
               },
             ),
           ),
-          if (_products.length > 1) ...[
+          if (_products.length > 1 || _hasMore) ...[
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Padding(
@@ -771,7 +861,7 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
                     foregroundColor: CustomerColors.ink,
                     disabledBackgroundColor: Colors.white.withValues(alpha: .6),
                   ),
-                  onPressed: busy || _productIndex == 0
+                  onPressed: busy || loadingMore || _productIndex == 0
                       ? null
                       : () => _browse(-1),
                   icon: Icon(
@@ -794,7 +884,10 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
                     foregroundColor: CustomerColors.ink,
                     disabledBackgroundColor: Colors.white.withValues(alpha: .6),
                   ),
-                  onPressed: busy || _productIndex == _products.length - 1
+                  onPressed:
+                      busy ||
+                          loadingMore ||
+                          (_productIndex == _products.length - 1 && !_hasMore)
                       ? null
                       : () => _browse(1),
                   icon: Icon(
@@ -842,7 +935,7 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
   }
 
   Future<void> launch({bool upload = false}) async {
-    if (busy) return;
+    if (!_ready) return;
     _productController.jumpToPage(_productIndex);
     final product = _product;
     final selectedModelId = modelId;
@@ -864,41 +957,52 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: const CustomerHomeBackButton(),
-        title: const CustomerText('Try it on'),
+        title: CustomerText(
+          widget.resolveProduct == null ? 'Try it on' : 'Product details',
+        ),
         actions: [
+          if (widget.resolveProduct != null)
+            IconButton(
+              tooltip: tr(context, 'Refresh'),
+              onPressed: busy || resolving ? null : _resolveCurrent,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
           ListenableBuilder(
             listenable: widget.experience,
             builder: (context, _) => IconButton(
               tooltip: tr(
                 context,
                 widget.experience.isGarmentSaved(
-                      'DEMO',
+                      _product['source'] as String? ?? 'DEMO',
                       _product['id'] as String,
                     )
                     ? 'Remove from saved garments'
                     : 'Save garment',
               ),
-              onPressed: () async {
-                try {
-                  await widget.experience.toggleSavedGarment(
-                    'DEMO',
-                    _product['id'] as String,
-                  );
-                } catch (error) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: CustomerText(
-                          CustomerExperience.message(error),
-                        ),
-                      ),
-                    );
-                  }
-                }
-              },
+              onPressed: !_ready
+                  ? null
+                  : () async {
+                      try {
+                        await widget.experience.toggleSavedGarment(
+                          _product['source'] as String? ?? 'DEMO',
+                          _product['id'] as String,
+                          selectedProduct: _product,
+                        );
+                      } catch (error) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: CustomerText(
+                                CustomerExperience.message(error),
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
               icon: Icon(
                 widget.experience.isGarmentSaved(
-                      'DEMO',
+                      _product['source'] as String? ?? 'DEMO',
                       _product['id'] as String,
                     )
                     ? Icons.favorite_rounded
@@ -913,103 +1017,128 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
         children: [
           _productPager(context),
-          const SizedBox(height: 10),
-          Text(
-            _product['name'] as String,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          CustomerText(
-            'Choose a model',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 150,
-            child: ListView.separated(
-              key: ValueKey('demo-models-${_product['category']}'),
-              scrollDirection: Axis.horizontal,
-              itemCount: models.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final model = models[index], id = model['id'] as String;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: busy
-                      ? null
-                      : () =>
-                            setState(() => modelId = modelId == id ? null : id),
-                  child: Container(
-                    width: 105,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: modelId == id
-                            ? CustomerColors.orange
-                            : CustomerColors.line,
-                        width: modelId == id ? 2 : 1,
+          if (resolving) const LinearProgressIndicator(),
+          if (detailError != null) ...[
+            CustomerNotice(detailError!, error: true),
+            TextButton(
+              onPressed: _resolveCurrent,
+              child: const CustomerText('Try again'),
+            ),
+          ],
+          if (moreError != null) ...[
+            CustomerNotice(moreError!, error: true),
+            TextButton(
+              onPressed: loadingMore ? null : _loadMore,
+              child: const CustomerText('Try again'),
+            ),
+          ],
+          if (loadingMore) const LinearProgressIndicator(),
+          if (!resolving && detailError == null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _product['name'] as String,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (widget.productInformationBuilder != null)
+              widget.productInformationBuilder!(context, _product),
+            const SizedBox(height: 16),
+            CustomerText(
+              'Choose a model',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 150,
+              child: ListView.separated(
+                key: ValueKey(
+                  'demo-models-${_product['audience'] ?? _product['category']}',
+                ),
+                scrollDirection: Axis.horizontal,
+                itemCount: models.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (context, index) {
+                  final model = models[index], id = model['id'] as String;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: busy
+                        ? null
+                        : () => setState(
+                            () => modelId = modelId == id ? null : id,
+                          ),
+                    child: Container(
+                      width: 105,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: modelId == id
+                              ? CustomerColors.orange
+                              : CustomerColors.line,
+                          width: modelId == id ? 2 : 1,
+                        ),
                       ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                _modelImages[id]!,
-                                fit: BoxFit.cover,
-                                alignment: Alignment.topCenter,
-                              ),
-                              if (modelId == id)
-                                const Align(
-                                  alignment: Alignment.topRight,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(7),
-                                    child: Icon(
-                                      Icons.check_circle,
-                                      color: CustomerColors.orange,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  _modelImages[id]!,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.topCenter,
+                                ),
+                                if (modelId == id)
+                                  const Align(
+                                    alignment: Alignment.topRight,
+                                    child: Padding(
+                                      padding: EdgeInsets.all(7),
+                                      child: Icon(
+                                        Icons.check_circle,
+                                        color: CustomerColors.orange,
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(7),
-                          child: Text(
-                            model['name'] as String,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
+                              ],
                             ),
                           ),
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.all(7),
+                            child: Text(
+                              model['name'] as String,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: busy ? null : () => launch(upload: true),
-            icon: const Icon(Icons.add_a_photo_outlined),
-            label: const CustomerText('Upload my photo'),
-          ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: !_ready ? null : () => launch(upload: true),
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: const CustomerText('Upload my photo'),
+            ),
+          ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: FilledButton.icon(
-          onPressed: busy ? null : launch,
-          icon: const Icon(Icons.auto_awesome_rounded),
-          label: const CustomerText('Try it on'),
-        ),
-      ),
+      bottomNavigationBar: detailError != null
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton.icon(
+                onPressed: !_ready ? null : launch,
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: const CustomerText('Try it on'),
+              ),
+            ),
     );
   }
 }

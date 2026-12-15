@@ -1,3 +1,4 @@
+import 'package:selfx_customer/src/services/customer_catalog_images.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -124,16 +125,32 @@ void main() {
             .add(const Duration(hours: 1))
             .toIso8601String(),
       };
-      api.handler = (path, method, body) async => {
-        'id': 'session',
-        'payer': 'PERSONAL',
-      };
-      await exp.begin(storeProduct: product, storeSponsored: false);
-      final request = api.calls.last;
+      api.handler = (path, method, body) async => path.endsWith('/demo/PERSON')
+          ? {
+              'id': 'model-photo',
+              'expiresAt': DateTime.now()
+                  .add(const Duration(days: 1))
+                  .toIso8601String(),
+              'url': 'https://images.example.test/model.webp',
+            }
+          : {'id': 'session', 'payer': 'PERSONAL'};
+      await exp.begin(
+        storeProduct: product,
+        selectedDemoModelId: 'tailored',
+        storeSponsored: false,
+      );
+      final request = api.calls.firstWhere(
+        (call) => call.path == '/try-on/sessions',
+      );
       expect(request.path, '/try-on/sessions');
       expect(request.body, isEmpty);
       expect(exp.session?['payer'], 'PERSONAL');
       expect(exp.product?['id'], product['id']);
+      expect(exp.demoModelId, 'tailored');
+      expect(
+        api.calls.firstWhere((call) => call.path.endsWith('/demo/PERSON')).body,
+        {'id': 'tailored'},
+      );
     },
   );
   testWidgets(
@@ -175,8 +192,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Linen House'), findsOneWidget);
+      expect(find.text('Linen House'), findsNothing);
+      final titleRect = tester.getRect(find.text('Linen shirt'));
+      final heartRect = tester.getRect(find.byTooltip('Save garment'));
+      expect((titleRect.center.dy - heartRect.center.dy).abs(), lessThan(2));
       await tester.tap(find.text('Linen shirt').first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Soft linen'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('Soft linen'), findsOneWidget);
       expect(find.textContaining('1,200'), findsWidgets);
@@ -184,6 +210,13 @@ void main() {
       await tester.tap(find.text('Linen House').first);
       await tester.pumpAndSettle();
       expect(find.byType(CustomerBrand), findsOneWidget);
+      expect(find.text('Linen House'), findsOneWidget);
+      expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+      final appBar = tester.getRect(find.byType(AppBar));
+      final logo = tester.getRect(find.byType(CustomerBrand));
+      final share = tester.getRect(find.byIcon(Icons.share_outlined));
+      expect(logo.center.dy, inInclusiveRange(appBar.top, appBar.bottom));
+      expect((logo.center.dy - share.center.dy).abs(), lessThan(4));
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
@@ -367,12 +400,25 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final api = FakeCustomerApi();
-    final exp = CustomerExperience(await auth(api));
+    final exp = CustomerExperience(await auth(api))
+      ..demoModels = [
+        {'id': 'tailored', 'name': 'Arjun', 'category': 'MEN'},
+        {'id': 'kabir', 'name': 'Kabir', 'category': 'MEN'},
+      ];
     addTearDown(exp.dispose);
     final boundary = GlobalKey();
+    final reviewRtl = ValueNotifier(false);
+    addTearDown(reviewRtl.dispose);
     final imageBytes = File(
       'assets/editorial/navy-overshirt.webp',
     ).readAsBytesSync();
+    final originalImages = CustomerCatalogImages.instance;
+    CustomerCatalogImages.instance = CustomerCatalogImages(
+      download: (_) async => imageBytes,
+      read: (_) async => null,
+      write: (_, _) async {},
+    );
+    addTearDown(() => CustomerCatalogImages.instance = originalImages);
     debugNetworkImageHttpClientProvider = () => _ImageClient(imageBytes);
     addTearDown(() => debugNetworkImageHttpClientProvider = null);
     final reviewProduct = {
@@ -380,12 +426,9 @@ void main() {
       'image': {'url': 'https://images.example.com/shirt.webp'},
     };
     Future<void> capture(String name) async {
-      await tester.runAsync(
-        () => precacheImage(
-          const NetworkImage('https://images.example.com/shirt.webp'),
-          boundary.currentContext!,
-        ),
-      );
+      await tester.runAsync(() async {
+        await CustomerCatalogImages.instance.load(reviewProduct);
+      });
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         final result =
@@ -436,8 +479,18 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: customerTheme(),
-          builder: (_, child) =>
-              ColoredBox(color: CustomerColors.canvas, child: child!),
+          builder: (context, child) => ValueListenableBuilder<bool>(
+            valueListenable: reviewRtl,
+            builder: (_, rtl, _) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(rtl ? 1.8 : 1)),
+              child: Directionality(
+                textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                child: ColoredBox(color: CustomerColors.canvas, child: child!),
+              ),
+            ),
+          ),
           home: Scaffold(
             appBar: AppBar(title: const CustomerBrand(compact: true)),
             body: CustomerDiscoveryCatalog(
@@ -453,8 +506,26 @@ void main() {
     await capture('feed');
     await tester.tap(find.text('Linen shirt'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -220));
+    await tester.drag(
+      find.byKey(const ValueKey('demo-product-details')),
+      const Offset(0, -220),
+    );
     await capture('product');
+    await tester.scrollUntilVisible(
+      find.text('Choose a model'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await capture('product-models');
+    tester.view.physicalSize = const Size(320, 844);
+    reviewRtl.value = true;
+    await tester.pumpAndSettle();
+    await capture('product-models-rtl');
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = const Size(390, 844);
+    reviewRtl.value = false;
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Follow'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Follow'));

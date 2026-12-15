@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },
 }));
 
+vi.mock("@/components/runtime-branding",()=>({RuntimeBranding:({children}:{children:ReactNode})=><>{children}</>}));
+vi.mock("@/components/selfx-brand-logo",()=>({SelfxBrandLogo:()=> <span>Logo</span>}));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => mocks.router,
@@ -161,7 +164,7 @@ describe("merchant-only shell routes", () => {
       </AuthenticatedShell>,
     );
     expect(await screen.findByText("Impersonating Store")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Leave impersonation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "End impersonation" })).toBeTruthy();
     expect(screen.queryByText("Toggle mobile")).toBeNull();
     expect(mocks.pageMounted).not.toHaveBeenCalled();
   });
@@ -240,7 +243,7 @@ describe("merchant-only shell routes", () => {
     );
     expect(await screen.findByText("Merchant page")).toBeTruthy();
     expect(screen.getByText("Impersonating Test Store")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Leave impersonation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "End impersonation" })).toBeTruthy();
   });
 
   it("ends impersonation from the shared header and confirms it with a toast", async () => {
@@ -264,7 +267,7 @@ describe("merchant-only shell routes", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Leave impersonation" }),
+      await screen.findByRole("button", { name: "End impersonation" }),
     );
 
     await waitFor(() =>
@@ -274,7 +277,8 @@ describe("merchant-only shell routes", () => {
       ),
     );
     expect(mocks.showToast).toHaveBeenCalledWith({
-      title: "Left impersonation.",
+      title: "Impersonation ended",
+      description: "You left Test Store.",
       variant: "success",
     });
     expect(mocks.router.replace).toHaveBeenCalledWith("/app/stores");

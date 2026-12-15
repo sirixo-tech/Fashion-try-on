@@ -1,7 +1,7 @@
 "use client";
+import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -111,14 +111,7 @@ export function SignupForm() {
         <div className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#12c8a4,#38bdf8,#111827)]" />
         <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[32rem] flex-col justify-center py-4">
           <div className="mb-4 flex flex-col items-center gap-2.5">
-            <Image
-              src="/brand/selfx-logo.png"
-              alt="SelfX"
-              width={278}
-              height={105}
-              priority
-              className="h-auto w-36 sm:w-44"
-            />
+            <SelfxBrandLogo className="h-auto w-36 sm:w-44" />
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-normal text-primary">
               <span className="size-2 rounded-full bg-primary" />
               SelfX Dashboard

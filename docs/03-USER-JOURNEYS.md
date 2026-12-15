@@ -1,5 +1,13 @@
 ## Document Evolution
 
+### SHARED-BRANDING — Store header and catalog image loading (2026-12-15)
+
+Store owners upload a logo in General settings. Superadmin sets the platform default. Customers see Store branding on Store pages, with the platform and bundled SelfX fallbacks; shared Store app links keep normal sign-in and profile setup gates. See `CUSTOMER-MOBILE-BRANDING.md`.
+
+### CUSTOMER-DISCOVERY — Shared product Try-On controls (2026-12-14)
+
+Store product details retain the existing sample-model chooser, Upload my photo and primary Try it on flow. Product name/price/description precede the Store/Follow row. Swipe or arrows browse the current filtered products, with compatible model selection retained and additional pages loaded when available. Discovery continues to use personal credits. See `CUSTOMER-MOBILE-PRODUCT-DETAILS.md`.
+
 ### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
 
 Home, search and Store pages show only eligible Try-On products. Saved products disappear while unavailable without deleting saved identities. Existing SelfX garments remain the global empty eligible-catalog fallback; sample people remain available. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.

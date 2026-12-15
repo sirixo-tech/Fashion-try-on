@@ -1,4 +1,5 @@
 "use client";
+import { SelfxBrandLogo } from "@/components/selfx-brand-logo";
 
 import { useEffect, useState } from "react";
 
@@ -109,9 +110,7 @@ export function LooksSharePageClient({ capability }: { capability: string }) {
     <main className="min-h-screen bg-background px-4 py-6">
       <div className="mx-auto max-w-md">
         <div className="mb-6 flex justify-center">
-          <img
-            src="/brand/selfx-logo.png"
-            alt="SelfX"
+          <SelfxBrandLogo
             className="h-14 w-auto max-w-48 object-contain"
           />
         </div>

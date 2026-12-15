@@ -1,5 +1,13 @@
 ## Document Evolution
 
+### SHARED-BRANDING — Store header and catalog image loading (2026-12-15)
+
+Store pages use Back / logo / Share in one header row and Store name / Follow below it. Home and Store cards retain the approved product controls. Catalog images use nearby preloading, bounded caching and display-sized decode; customer photographs and generated results use their existing separate privacy controls. See `CUSTOMER-MOBILE-BRANDING.md`.
+
+### CUSTOMER-DISCOVERY — Shared product Try-On controls (2026-12-14)
+
+Feed cards place Favourite beside the product name below the image and omit Store labels. Details reuse the sample-product pager, model strip, upload action and fixed primary Try it on button. Store products add current price/description and a tappable Store identity with orange Follow/Following. Sample garments have no Store row. Refresh, unavailable feedback, paging retry and narrow RTL/large text remain usable. See `CUSTOMER-MOBILE-PRODUCT-DETAILS.md`.
+
 ### CUSTOMER-DISCOVERY — Eligible product cards (2026-12-14)
 
 Use the reference rounded white cards, peach favourite control, compact product/Store identity and orange outlined hanger Try it on button. Hide unavailable products instead of showing disabled cards. Stale details show unavailable feedback without product content. See `CUSTOMER-MOBILE-ELIGIBLE-CARDS.md`.

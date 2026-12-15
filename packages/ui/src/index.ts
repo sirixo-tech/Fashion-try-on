@@ -179,3 +179,5 @@ export type {
   ShellAction,
   StateAction,
 } from "./selfx/types";
+
+export { SelfxBrandingProvider, useSelfxBranding, type SelfxBranding } from "./selfx/branding";
