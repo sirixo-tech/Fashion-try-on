@@ -9,21 +9,23 @@ import {
 import { RolesWorkspace } from "./roles-workspace";
 import {
   getRolesContext,
-  createPlatformRole,
   replaceGlobalStoreRolePermissions,
   type RolesContext,
 } from "@/lib/roles";
-import { replacePlatformRolePermissions } from "@/lib/access-control";
+import {
+  createPlatformRole,
+  replacePlatformRolePermissions,
+} from "@/lib/access-control";
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ status: "authenticated", accessToken: "token" }),
 }));
 vi.mock("@/lib/roles", () => ({
   getRolesContext: vi.fn(),
-  createPlatformRole: vi.fn(),
   replaceGlobalStoreRolePermissions: vi.fn(),
 }));
 vi.mock("@/lib/access-control", () => ({
+  createPlatformRole: vi.fn(),
   replacePlatformRolePermissions: vi.fn(),
 }));
 const timestamp = "2026-10-19T00:00:00.000Z";

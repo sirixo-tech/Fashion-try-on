@@ -13,9 +13,11 @@ import { SelfxBrandingProvider } from "@selfx/ui";
 const { api } = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock("@/lib/api", () => ({ selfxApi: api }));
 vi.mock("next/image", () => ({
-  default: ({ priority: _priority, ...props }: Record<string, unknown>) => (
-    <img {...props} />
-  ),
+  default: (props: Record<string, unknown>) => {
+    const imageProps = { ...props };
+    delete imageProps.priority;
+    return <img {...imageProps} />;
+  },
 }));
 afterEach(cleanup);
 beforeEach(() => api.mockReset());
