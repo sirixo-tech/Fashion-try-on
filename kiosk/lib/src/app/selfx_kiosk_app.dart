@@ -15,6 +15,7 @@ import '../device/kiosk_device_session_controller.dart';
 import '../device/kiosk_device_storage.dart';
 import '../live/person_analysis.dart';
 import '../operator/operator_access.dart';
+import '../photo_booth/kiosk_photo_booth_gateway.dart';
 import '../quality/image_quality.dart';
 import '../quality/opencv_kiosk_image_quality_analyzer.dart';
 import '../session/capture_session_controller.dart';
@@ -43,6 +44,7 @@ class SelfxKioskApp extends StatefulWidget {
     this.extractionService = const UnavailableGarmentExtractionService(),
     this.operatorAccessController,
     this.customerSessionIdleTimeoutOverride,
+    this.photoBoothGateway = const UnavailableKioskPhotoBoothGateway(),
   });
 
   factory SelfxKioskApp.production({
@@ -110,6 +112,10 @@ class SelfxKioskApp extends StatefulWidget {
         captureStore: captureStore,
       ),
       catalogGateway: catalogGateway,
+      photoBoothGateway: SelfxKioskPhotoBoothGateway(
+        apiBaseUrl: apiBaseUrl,
+        deviceController: deviceController,
+      ),
       extractionService: SelfxGarmentExtractionService(
         config: KioskGarmentExtractionApiConfig(apiBaseUrl: apiBaseUrl),
         deviceController: deviceController,
@@ -128,6 +134,7 @@ class SelfxKioskApp extends StatefulWidget {
   final KioskDeviceSessionController deviceController;
   final KioskCustomerUploadController uploadController;
   final KioskCatalogGateway catalogGateway;
+  final KioskPhotoBoothGateway photoBoothGateway;
   final GarmentExtractionService extractionService;
   final KioskRuntimeConfigurationController configurationController;
   final OperatorAccessController? operatorAccessController;
@@ -162,6 +169,7 @@ class _SelfxKioskAppState extends State<SelfxKioskApp> {
         tryOnController: widget.tryOnController,
         uploadController: widget.uploadController,
         catalogGateway: widget.catalogGateway,
+        photoBoothGateway: widget.photoBoothGateway,
         extractionService: widget.extractionService,
         configurationController: widget.configurationController,
         operatorAccessController:

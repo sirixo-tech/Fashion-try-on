@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import HomepageEditorPage from "../online-store/homepage/online-store-settings-client";
 
 export default function StoreSettingsPage() {
-  redirect("/app/online-store/settings");
+  return <HomepageEditorPage />;
 }

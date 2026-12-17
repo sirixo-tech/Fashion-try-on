@@ -36,6 +36,7 @@ import {
   PLATFORM_VIDEO_UPLOAD_HARD_MAX_BYTES,
 } from "../kiosk.constants.js";
 import { type StoreTryOnCapability } from "../../try-on/store-try-on-capabilities.js";
+import { type StoreKioskModule } from "../../stores/store-kiosk-modules.js";
 
 export class CreateKioskPairingSessionDto {
   @IsOptional()
@@ -178,6 +179,7 @@ export class KioskConfigurationDto {
     guidanceAudioEnabled: boolean;
   };
   experience!: {
+    selectedModules: StoreKioskModule[];
     enabledTryOnCapabilities: StoreTryOnCapability[];
     enabledGarmentIntents: KioskConfigurationGarmentIntent[];
     multiGarmentSelectionEnabled: boolean;

@@ -267,7 +267,7 @@ export default function HomepageEditorPage() {
       showToast({
         title: selectedSection === "theme" || draft.themeId !== saved?.themeId
           ? "Theme saved"
-          : "Online Store settings saved",
+          : "General settings saved",
         variant: "success",
       });
     } catch (caught) {
@@ -469,7 +469,7 @@ export default function HomepageEditorPage() {
             className="mx-auto grid w-full max-w-[1600px] items-start gap-5 p-4 pb-28 lg:p-8 lg:pb-28 xl:grid-cols-[17rem_minmax(0,1fr)]"
           >
             <nav
-                aria-label="Online Store settings"
+                aria-label="General settings sections"
                 className="rounded-xl border bg-card p-2 shadow-sm xl:sticky xl:top-6"
               >
                 <div className="flex flex-col gap-1">

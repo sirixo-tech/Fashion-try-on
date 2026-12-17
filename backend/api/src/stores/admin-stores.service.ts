@@ -59,6 +59,7 @@ import {
   type StoreCreditDiagnosticsDto,
   type StoreKioskDeviceResponseDto,
   type StoreKioskPairResponseDto,
+  type StoreKioskModulesResponseDto,
   type StoreProductDto,
   type StoreProductListQueryDto,
   type StoreProductListResponseDto,
@@ -74,6 +75,11 @@ import {
 } from "./dto/admin-store.dto.js";
 import { isValidEan13 } from "./ean13.js";
 import { allocateStoreProductBarcode } from "./store-product-barcode.js";
+import {
+  eligibleStoreKioskModules,
+  selectedStoreKioskModules,
+  type StoreKioskModule,
+} from "./store-kiosk-modules.js";
 
 export const STORE_ERROR_CODES = {
   storeNotFound: "STORE_NOT_FOUND",
@@ -467,6 +473,49 @@ export class AdminStoresService {
   ): Promise<StoreGarmentPreviewSettingsDto> {
     await this.findStoreOrThrow(storeId);
     return this.garmentPreviewSettings.storeSettings(storeId);
+  }
+
+  async getKioskModules(storeId: string): Promise<StoreKioskModulesResponseDto> {
+    const store = await this.findStoreOrThrow(storeId);
+    const featureKeys = this.entitlements
+      ? await this.entitlements.getStoreFeatureKeys(storeId)
+      : [];
+    const eligibleModules = eligibleStoreKioskModules(featureKeys);
+    return {
+      selectedModules: selectedStoreKioskModules(store.settings, eligibleModules),
+      eligibleModules,
+      maximumSelectable: 2,
+    };
+  }
+
+  async updateKioskModules(
+    storeId: string,
+    selectedModules: StoreKioskModule[],
+  ): Promise<StoreKioskModulesResponseDto> {
+    const current = await this.getKioskModules(storeId);
+    if (
+      !Array.isArray(selectedModules) ||
+      selectedModules.length !== 2 ||
+      new Set(selectedModules).size !== selectedModules.length ||
+      selectedModules.some((module) => !current.eligibleModules.includes(module))
+    ) {
+      throw new ApiErrorException(
+        HttpStatus.CONFLICT,
+        STORE_ERROR_CODES.storeFeatureUnavailable,
+        "Select exactly two modules included in this Store's current plan.",
+      );
+    }
+    await this.prisma.$executeRaw`
+      UPDATE organizations
+      SET settings = jsonb_set(
+        COALESCE(settings, '{}'::jsonb),
+        '{kioskModules}',
+        ${JSON.stringify({ selectedModules })}::jsonb,
+        true
+      ), updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${storeId}::uuid
+    `;
+    return this.getKioskModules(storeId);
   }
 
   async updateVirtualTryOnSettings(

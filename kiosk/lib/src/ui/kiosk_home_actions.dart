@@ -17,12 +17,15 @@ class KioskHomeActions extends StatelessWidget {
     required this.onUploadGarmentPhoto,
     required this.onBrowseJewellery,
     required this.onUploadJewelleryPhoto,
+    this.funnyImagesEnabled = false,
+    this.onPhotoBooth,
     this.busy = false,
   });
 
   final KioskTryOnVertical? selectedVertical;
   final bool garmentEnabled;
   final bool jewelleryEnabled;
+  final bool funnyImagesEnabled;
   final ValueChanged<KioskTryOnVertical> onSelectVertical;
   final VoidCallback onBack;
   final VoidCallback onBrowseGarments;
@@ -30,6 +33,7 @@ class KioskHomeActions extends StatelessWidget {
   final VoidCallback onUploadGarmentPhoto;
   final VoidCallback onBrowseJewellery;
   final VoidCallback onUploadJewelleryPhoto;
+  final VoidCallback? onPhotoBooth;
   final bool busy;
 
   @override
@@ -80,6 +84,13 @@ class KioskHomeActions extends StatelessWidget {
           onPressed: busy
               ? null
               : () => onSelectVertical(KioskTryOnVertical.jewellery),
+        ),
+      if (funnyImagesEnabled)
+        _CategoryCard(
+          key: const Key('home-photo-booth-category'),
+          jewellery: false,
+          photoBooth: true,
+          onPressed: busy ? null : onPhotoBooth,
         ),
     ];
     return Column(
@@ -275,17 +286,20 @@ class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     super.key,
     required this.jewellery,
+    this.photoBooth = false,
     required this.onPressed,
   });
 
   final bool jewellery;
+  final bool photoBooth;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     const accent = SelfxKioskTokens.homeOrange;
-    final iconColor = jewellery ? const Color(0xFF9A650A) : accent;
-    final foreground = jewellery ? SelfxKioskTokens.homeNavy : Colors.white;
+    final light = jewellery || photoBooth;
+    final iconColor = light ? const Color(0xFF9A650A) : accent;
+    final foreground = light ? SelfxKioskTokens.homeNavy : Colors.white;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact =
@@ -294,18 +308,18 @@ class _CategoryCard extends StatelessWidget {
         return _HomeTapSurface(
           onPressed: onPressed,
           radius: 28,
-          color: jewellery ? const Color(0xFFFFFCF8) : SelfxKioskTokens.primary,
+          color: light ? const Color(0xFFFFFCF8) : SelfxKioskTokens.primary,
           gradient: LinearGradient(
             begin: Alignment.bottomLeft,
             end: Alignment.topRight,
-            colors: jewellery
+            colors: light
                 ? const [Color(0xFFFFFCF8), Color(0xFFFFF0DF)]
                 : const [
                     SelfxKioskTokens.homeOrangeStart,
                     SelfxKioskTokens.homeOrangeEnd,
                   ],
           ),
-          borderColor: jewellery ? const Color(0xFFF1E5D8) : accent,
+          borderColor: light ? const Color(0xFFF1E5D8) : accent,
           glow: true,
           child: SizedBox(
             height: compact ? 80 : 100,
@@ -330,14 +344,20 @@ class _CategoryCard extends StatelessWidget {
                           child: DecoratedBox(
                             key: const Key('home-category-icon-circle'),
                             decoration: BoxDecoration(
-                              color: jewellery
+                              color: light
                                   ? const Color(0xFFFBE8D2)
                                   : Colors.white,
                               shape: BoxShape.circle,
                             ),
                           ),
                         ),
-                        if (jewellery)
+                        if (photoBooth)
+                          Icon(
+                            Icons.photo_camera_outlined,
+                            color: iconColor,
+                            size: compact ? 44 : 60,
+                          )
+                        else if (jewellery)
                           Icon(
                             Icons.diamond_outlined,
                             color: iconColor,
@@ -358,7 +378,11 @@ class _CategoryCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            jewellery ? 'Try On Jewellery' : 'Try On Garments',
+                            photoBooth
+                                ? 'Photo Booth'
+                                : jewellery
+                                ? 'Try On Jewellery'
+                                : 'Try On Garments',
                             maxLines: 1,
                             softWrap: false,
                             style: TextStyle(
@@ -375,13 +399,15 @@ class _CategoryCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            jewellery
+                            photoBooth
+                                ? 'Create fun photos'
+                                : jewellery
                                 ? 'Explore styles'
                                 : 'Explore our collection',
                             maxLines: 1,
                             softWrap: false,
                             style: TextStyle(
-                              color: jewellery
+                              color: light
                                   ? SelfxKioskTokens.textSecondary
                                   : foreground,
                               fontSize: compact ? 15 : 19,
@@ -395,14 +421,14 @@ class _CategoryCard extends StatelessWidget {
                   DecoratedBox(
                     key: const Key('home-category-arrow-circle'),
                     decoration: BoxDecoration(
-                      color: jewellery ? accent : Colors.white,
+                      color: light ? accent : Colors.white,
                       shape: BoxShape.circle,
                     ),
                     child: Padding(
                       padding: EdgeInsets.all(compact ? 10 : 14),
                       child: Icon(
                         Icons.arrow_forward,
-                        color: jewellery ? Colors.white : accent,
+                        color: light ? Colors.white : accent,
                         size: compact ? 24 : 30,
                       ),
                     ),

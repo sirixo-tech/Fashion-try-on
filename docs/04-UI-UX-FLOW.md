@@ -155,24 +155,27 @@ and View store continues to use the shared loading screen.
 ### ONLINE-STORE-2 — Homepage settings and Store view (2026-12-07)
 
 The Store dashboard keeps its main sidebar and header on Online Store routes.
-Online Store expands in that sidebar to Visit Online Store, Settings and
-Products. Visit Online Store opens the saved storefront as a full page in a new
+Online Store expands in that sidebar to Visit Online Store and Products.
+Visit Online Store opens the saved storefront as a full page in a new
 browser tab, without dashboard chrome or preview labels. The page remains
 private until publishing exists and shows saved Store content. The editor's
 View store link opens the same route. Products opens the Store catalog with
 Garments and Jewellery tabs, including the existing add and edit flows. The
 separate top-level Products menu is removed. Homepage products remains in
-Settings to select featured catalog items. Existing `/app/products` URLs
+General Settings to select featured catalog items. Existing `/app/products` URLs
 redirect to the catalog under Online Store. Collections, Pages and Navigation appear as
-disabled future entries until their workflows exist. Settings opens a second
+disabled future entries until their workflows exist. The Store sidebar has one
+General Settings entry at `/app/store-settings`; the older
+`/app/online-store`, `/app/online-store/homepage` and
+`/app/online-store/settings` URLs redirect there. General Settings opens a second
 category menu inside the dashboard, with the selected form on its right.
 Each category has an icon; the selected category uses a tinted background,
 accent-colored label and a left marker while retaining a visible keyboard focus.
-General settings edits the shared Store name, logo, contact details and regional
+General Settings edits the shared Store name, logo, contact details and regional
 preferences through the existing Store APIs. The Store name and logo are used
-across the dashboard, mobile Store page and online store. The former Store
-Settings route leads to this panel. Hero header, Store theme, Homepage products
-and Editorial banner open their website-only settings; there is no separate
+across the dashboard, mobile Store page and online store. Hero header, Store theme,
+Homepage products and Editorial banner are sections of General Settings;
+there is no separate storefront Settings entry or
 Branding & header section.
 Store theme offers curated font pairings and palettes, with color pickers for
 adjustments. Changes appear across the full storefront after saving the draft.
@@ -3987,3 +3990,23 @@ Plans distinguishes pending Store approval from a failed billing check, gives an
 ### STORE-CREDITS-2 — Credit and PAYG controls (2026-11-26)
 
 Merchant billing displays Buy credits, one-time pack price, non-expiring balance, the selected pack's configured entitlements and separate PAYG usage. A current pack remains purchasable. PAYG controls enable/update/disable approved usage billing; disabling does not claim prepaid access has ended. Purchase confirmation explains that the selected pack's features and limits apply after verified payment and that unused credits remain. Shopify and PhonePe approval/decline, pending/unknown payment, verification retry and legacy-retirement errors remain actionable. Remove monthly/renewal language from fixed-credit pricing and previews; leave monthly PAYG periods and kiosk rent labels intact.
+
+### KIOSK-MODULES — Store selection and Photo Booth (2026-12-17)
+
+Store General settings includes a Kiosk modules section. A Store must save exactly
+two modules from Garments, Jewellery and Funny Images when its active plan
+includes the corresponding feature. Garments and Jewellery use the existing
+kiosk plan entitlement; Funny Images uses the `FUNNY_IMAGES` plan feature.
+Live Try-On is shown as coming soon and cannot be selected yet. The API
+enforces Store authorization, plan eligibility and exactly two selected modules.
+Kiosk configuration sync carries the Store selection; the customer home screen
+shows exactly those two module buttons.
+
+Photo Booth follows the existing kiosk style. After customer consent, the
+customer chooses Funny Images, Background Change or Photo Frames, then a look
+from an illustrated thumbnail list. The existing camera countdown and capture
+review remain available, along with the existing QR mobile-photo upload path.
+The kiosk sends the accepted photo to the SelfX API for the selected look and
+shows generating, ready and retry states. The ready screen shows the generated
+image, a Get my photo QR action, Try another look and Home. The QR opens a
+private download page; the generated image and its link expire after 24 hours.

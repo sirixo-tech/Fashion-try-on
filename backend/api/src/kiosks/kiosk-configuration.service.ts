@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable, Optional } from "@nestjs/common";
 import {
   KioskConfigurationAssetType,
   KioskConfigurationGarmentIntent,
@@ -15,6 +15,8 @@ import { createSelfxId } from "@selfx/database";
 
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { EntitlementsService } from "../entitlements/entitlements.service.js";
+import { eligibleStoreKioskModules, selectedStoreKioskModules } from "../stores/store-kiosk-modules.js";
 import { MediaUploadSettingsService } from "../platform/media-upload-settings.service.js";
 import { ObjectStorageService } from "../storage/object-storage.js";
 import { GarmentPreviewSettingsService } from "../try-on/garment-preview-settings.service.js";
@@ -78,6 +80,7 @@ export class KioskConfigurationService {
     private readonly storage: ObjectStorageService,
     private readonly garmentPreviewSettings: GarmentPreviewSettingsService,
     private readonly mediaUploadSettings: MediaUploadSettingsService,
+    @Optional() private readonly entitlements?: EntitlementsService,
   ) {}
 
   async getAdminConfiguration(
@@ -315,6 +318,23 @@ export class KioskConfigurationService {
     return this.mapConfiguration(configuration, device.organizationId);
   }
 
+  async notifyStoreModulesChanged(storeId: string, actorUserId: string): Promise<void> {
+    const devices = await this.prisma.kioskDevice.findMany({
+      where: { organizationId: storeId, status: KioskDeviceStatus.ACTIVE },
+      select: { id: true },
+    });
+    for (const device of devices) {
+      await this.prisma.kioskDeviceConfiguration.upsert({
+        where: { kioskDeviceId: device.id },
+        create: {
+          id: createSelfxId(), kioskDeviceId: device.id, version: 2,
+          updatedByUserId: actorUserId,
+        },
+        update: { version: { increment: 1 }, updatedByUserId: actorUserId },
+      });
+    }
+  }
+
   private async requireManageableDevice(deviceId: string): Promise<void> {
     const device = await this.prisma.kioskDevice.findUnique({
       where: { id: deviceId },
@@ -348,12 +368,20 @@ export class KioskConfigurationService {
       enabledTryOnCapabilities,
       uploadLimits,
       captureUploadLimits,
+      store,
+      featureKeys,
     ] = await Promise.all([
       this.garmentPreviewSettings.resolveGarmentPreviewEnabled(storeId),
       this.garmentPreviewSettings.resolveStoreTryOnCapabilities(storeId),
       this.mediaUploadSettings.resolvePresentationUploadLimits(),
       this.mediaUploadSettings.resolveTryOnCaptureImageUploadLimits(),
+      storeId ? this.prisma.organization.findUnique({ where: { id: storeId }, select: { settings: true } }) : Promise.resolve(null),
+      storeId && this.entitlements ? this.entitlements.getStoreFeatureKeys(storeId) : Promise.resolve([]),
     ]);
+    const eligibleModules = eligibleStoreKioskModules(featureKeys);
+    const selectedModules = this.entitlements
+      ? selectedStoreKioskModules(store?.settings ?? null, eligibleModules)
+      : enabledTryOnCapabilities.map((capability) => capability === "GARMENT_TRY_ON" ? "GARMENTS" as const : "JEWELLERY" as const);
     return {
       version: source.version,
       display: {
@@ -382,6 +410,7 @@ export class KioskConfigurationService {
         guidanceAudioEnabled: source.guidanceAudioEnabled,
       },
       experience: {
+        selectedModules,
         enabledTryOnCapabilities,
         enabledGarmentIntents: [...source.enabledGarmentIntents],
         multiGarmentSelectionEnabled:

@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import OnlineStorePage from "./page";
+import StoreSettingsPage from "./page";
 import { getCurrentMerchantStoreAccess } from "@/lib/current-store";
 import { getStore } from "@/lib/stores";
 import { getStorefrontHomepageDraft } from "@/lib/storefront-homepage";
@@ -93,12 +93,12 @@ afterEach(() => {
 });
 
 it("opens the Store's settings workspace with a separate store view", async () => {
-  render(<OnlineStorePage />);
+  render(<StoreSettingsPage />);
   expect(
     await screen.findByRole("heading", { name: "General settings" }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("navigation", { name: "Online Store settings" }),
+    screen.getByRole("navigation", { name: "General settings sections" }),
   ).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "View store" }).getAttribute("href"),
@@ -116,7 +116,7 @@ it("does not show Store content or the view link without Store view permission",
     impersonation: null,
     hasMultipleStores: false,
   });
-  render(<OnlineStorePage />);
+  render(<StoreSettingsPage />);
   expect(await screen.findByText("Store access required")).toBeTruthy();
   expect(screen.queryByTitle("Storefront theme hero")).toBeNull();
   expect(screen.queryByRole("link", { name: "View store" })).toBeNull();

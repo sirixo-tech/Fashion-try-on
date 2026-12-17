@@ -33,6 +33,7 @@ import {
   PrinterIcon,
   QrCodeIcon,
   SettingsIcon,
+  SparklesIcon,
   ShieldIcon,
   StoreIcon,
   UsersIcon,
@@ -89,11 +90,6 @@ const navItems: SelfxNavItem[] = [
         target: "_blank",
       },
       {
-        href: "/app/online-store/settings",
-        label: "Settings",
-        icon: SettingsIcon,
-      },
-      {
         href: "/app/online-store/products",
         label: "Products",
         icon: PackageIcon,
@@ -129,6 +125,11 @@ const navItems: SelfxNavItem[] = [
         href: "/app/try-on-lab/jewellery",
         label: "Jewellery Lab",
         icon: GemIcon,
+      },
+      {
+        href: "/app/try-on-lab/funny-images",
+        label: "Funny Image Lab",
+        icon: SparklesIcon,
       },
     ],
   },
@@ -678,9 +679,10 @@ function activePathFor(pathname: string): string {
   if (pathname === "/app/dashboard/mobile") return "/app/dashboard";
   if (
     pathname === "/app/online-store" ||
-    pathname === "/app/online-store/homepage"
+    pathname === "/app/online-store/homepage" ||
+    pathname === "/app/online-store/settings"
   )
-    return "/app/online-store/settings";
+    return "/app/store-settings";
   if (pathname === "/app/try-on-lab") {
     return "/app/try-on-lab/garments";
   }

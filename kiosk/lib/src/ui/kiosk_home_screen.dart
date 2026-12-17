@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../config/kiosk_runtime_configuration_controller.dart';
+import '../config/kiosk_runtime_configuration.dart';
 import '../idle/kiosk_idle_presentation.dart';
 import '../operator/operator_access.dart';
+import '../photo_booth/kiosk_photo_booth_gateway.dart';
 import '../acquisition/photo_acquisition.dart';
 import '../catalog/kiosk_catalog_gateway.dart';
 import '../session/capture_session_controller.dart';
@@ -22,6 +24,7 @@ import 'camera_settings_screen.dart';
 import 'kiosk_home_actions.dart';
 import 'animated_home_headline.dart';
 import 'mobile_upload_screen.dart';
+import 'photo_booth_screen.dart';
 import 'responsive_kiosk_layout.dart';
 import 'selfx_kiosk_button.dart';
 import 'selfx_logo.dart';
@@ -38,6 +41,7 @@ class KioskHomeScreen extends StatefulWidget {
     this.extractionService = const UnavailableGarmentExtractionService(),
     this.configurationController,
     this.presentation = defaultIdlePresentation,
+    this.photoBoothGateway = const UnavailableKioskPhotoBoothGateway(),
   });
 
   final CaptureSessionController controller;
@@ -48,6 +52,7 @@ class KioskHomeScreen extends StatefulWidget {
   final OperatorAccessController operatorAccessController;
   final KioskRuntimeConfigurationController? configurationController;
   final KioskIdlePresentation presentation;
+  final KioskPhotoBoothGateway photoBoothGateway;
 
   @override
   State<KioskHomeScreen> createState() => _KioskHomeScreenState();
@@ -117,12 +122,19 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
     if (configuration == null) {
       return true;
     }
-    return configuration.garmentTryOnEnabled ||
-        !configuration.jewelleryTryOnEnabled;
+    return configuration.selectedModules.contains(RuntimeKioskModule.garments);
   }
 
   bool get _jewelleryTryOnEnabled =>
-      widget.configurationController?.configuration.jewelleryTryOnEnabled ??
+      widget.configurationController?.configuration.selectedModules.contains(
+        RuntimeKioskModule.jewellery,
+      ) ??
+      false;
+
+  bool get _funnyImagesEnabled =>
+      widget.configurationController?.configuration.selectedModules.contains(
+        RuntimeKioskModule.funnyImages,
+      ) ??
       false;
 
   void _configurationChanged() {
@@ -280,6 +292,45 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
     }
   }
 
+  Future<void> _openPhotoBooth() async {
+    if (_startingTryOn || _startingMobileUpload || _returningHome) return;
+    setState(() => _startingTryOn = true);
+    final consented = await _requestCustomerConsent(photoBooth: true);
+    if (!mounted) return;
+    if (!consented) {
+      setState(() => _startingTryOn = false);
+      return;
+    }
+    final consentAcceptedAt = DateTime.now().toUtc();
+    final previousCaptureScope = widget.controller.captureScope;
+    final previousCoverageValidation =
+        widget.controller.modelCoverageValidationEnabled;
+    await widget.tryOnController.finish(widget.controller);
+    await widget.controller.resetSession();
+    if (!mounted) return;
+    _customerRouteOpen = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'photo-booth'),
+        builder: (_) => PhotoBoothScreen(
+          consentAcceptedAt: consentAcceptedAt,
+          captureController: widget.controller,
+          tryOnController: widget.tryOnController,
+          uploadController: widget.uploadController,
+          gateway: widget.photoBoothGateway,
+          catalogGateway: widget.catalogGateway,
+          extractionService: widget.extractionService,
+        ),
+      ),
+    );
+    widget.controller.configureModelCapture(
+      validateModelCoverage: previousCoverageValidation,
+      scope: previousCaptureScope,
+    );
+    await _handleReturnedHome();
+    if (mounted) setState(() => _startingTryOn = false);
+  }
+
   Future<void> _openGarmentCatalog() async {
     if (_startingTryOn || _startingMobileUpload || _returningHome) {
       return;
@@ -366,7 +417,7 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
     }
   }
 
-  Future<bool> _requestCustomerConsent() async {
+  Future<bool> _requestCustomerConsent({bool photoBooth = false}) async {
     final accepted = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -374,7 +425,7 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.52),
       transitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (context, animation, secondaryAnimation) {
-        return const _CustomerConsentDialog();
+        return _CustomerConsentDialog(photoBooth: photoBooth);
       },
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(
@@ -630,6 +681,8 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
                                   selectedVertical: _selectedVertical,
                                   garmentEnabled: _garmentTryOnEnabled,
                                   jewelleryEnabled: _jewelleryTryOnEnabled,
+                                  funnyImagesEnabled: _funnyImagesEnabled,
+                                  onPhotoBooth: _openPhotoBooth,
                                   busy:
                                       _startingTryOn ||
                                       _startingMobileUpload ||
@@ -777,7 +830,9 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
 }
 
 class _CustomerConsentDialog extends StatelessWidget {
-  const _CustomerConsentDialog();
+  const _CustomerConsentDialog({this.photoBooth = false});
+
+  final bool photoBooth;
 
   @override
   Widget build(BuildContext context) {
@@ -825,7 +880,7 @@ class _CustomerConsentDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Ready to try on?',
+                  photoBooth ? 'Ready for Photo Booth?' : 'Ready to try on?',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: SelfxKioskTokens.homeNavy,
@@ -834,7 +889,9 @@ class _CustomerConsentDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Your photo and garment image are used only for this try-on session.',
+                  photoBooth
+                      ? 'Your photo will be used to create your selected look. The generated photo can be downloaded for 24 hours.'
+                      : 'Your photo and garment image are used only for this try-on session.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: SelfxKioskTokens.textSecondary,

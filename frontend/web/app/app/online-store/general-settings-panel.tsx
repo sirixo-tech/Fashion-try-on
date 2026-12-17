@@ -14,6 +14,7 @@ import {
   type RegionalSettings,
 } from "@/lib/regional-settings";
 import { getStore, updateStore } from "@/lib/stores";
+import StoreKioskModulesPanel from "./store-kiosk-modules-panel";
 
 type StorePreferences = RegionalSettings & {
   catalogCurrency: string | null;
@@ -359,6 +360,7 @@ export default function StoreGeneralSettingsPanel({
           {message && <p role="status">{message}</p>}
         </form>
       )}
+      <StoreKioskModulesPanel storeId={storeId} accessToken={accessToken} canEdit={canEdit} />
     </section>
   );
 }

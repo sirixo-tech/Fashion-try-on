@@ -36,6 +36,7 @@ class MobileUploadScreen extends StatefulWidget {
     this.purpose = PhotoAcquisitionPurpose.model,
     this.garmentIntent,
     this.extractionService = const UnavailableGarmentExtractionService(),
+    this.onPhotoBoothPhotoReady,
   });
 
   final CaptureSessionController captureController;
@@ -45,6 +46,8 @@ class MobileUploadScreen extends StatefulWidget {
   final PhotoAcquisitionPurpose purpose;
   final KioskGarmentIntent? garmentIntent;
   final GarmentExtractionService extractionService;
+  final Future<void> Function(BuildContext context, String path)?
+  onPhotoBoothPhotoReady;
 
   @override
   State<MobileUploadScreen> createState() => _MobileUploadScreenState();
@@ -141,13 +144,48 @@ class _MobileUploadScreenState extends State<MobileUploadScreen> {
         ]),
         builder: (context, _) {
           final session = widget.uploadController.session;
-          _scheduleModelAcceptance(session);
+          if (widget.onPhotoBoothPhotoReady == null) {
+            _scheduleModelAcceptance(session);
+          }
           final ready = _continuingSession?.photo != null
               ? _continuingSession
               : session?.status == KioskCustomerUploadStatus.ready &&
                     session?.photo != null
               ? session
               : null;
+          if (widget.onPhotoBoothPhotoReady != null) {
+            return KioskScaffold(
+              title: 'Photo Booth',
+              subtitle: 'Use your phone',
+              leading: IconButton(
+                onPressed: _continuing ? null : _cancelAndReturn,
+                icon: const Icon(Icons.arrow_back),
+              ),
+              child: ready != null
+                  ? _PhotoBoothUploadReady(
+                      session: ready,
+                      busy: _continuing || widget.uploadController.isBusy,
+                      onUse: _usePhotoBoothUpload,
+                      onAgain: _uploadAgain,
+                    )
+                  : widget.uploadController.flowState ==
+                        KioskCustomerUploadFlowState.failed
+                  ? _UploadFailurePanel(
+                      controller: widget.uploadController,
+                      onRetry: _createUploadSession,
+                      onCancel: _cancelAndReturn,
+                    )
+                  : _QrPanel(
+                      controller: widget.uploadController,
+                      session: session,
+                      message:
+                          widget.uploadController.message ??
+                          'Preparing secure upload...',
+                      purpose: widget.purpose,
+                      onCancel: _cancelAndReturn,
+                    ),
+            );
+          }
           final person = widget.captureController.activeAcceptedPersonPhoto;
           final jewelleryPreviewPath =
               person?.image.originalPath ??
@@ -282,6 +320,26 @@ class _MobileUploadScreenState extends State<MobileUploadScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _usePhotoBoothUpload() async {
+    if (_continuing || _leaving) return;
+    setState(() => _continuing = true);
+    try {
+      final accepted = await widget.uploadController.useReadyPhoto(
+        widget.captureController,
+      );
+      final path = widget
+          .captureController
+          .activeAcceptedPersonPhoto
+          ?.image
+          .originalPath;
+      if (accepted && path != null && mounted) {
+        await widget.onPhotoBoothPhotoReady!(context, path);
+      }
+    } finally {
+      if (mounted) setState(() => _continuing = false);
+    }
   }
 
   Future<void> _uploadAgain() async {
@@ -788,6 +846,59 @@ class _UploadFailurePanel extends StatelessWidget {
       },
     );
   }
+}
+
+class _PhotoBoothUploadReady extends StatelessWidget {
+  const _PhotoBoothUploadReady({
+    required this.session,
+    required this.busy,
+    required this.onUse,
+    required this.onAgain,
+  });
+
+  final KioskCustomerUploadSession session;
+  final bool busy;
+  final Future<void> Function() onUse;
+  final Future<void> Function() onAgain;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 700),
+      child: Column(
+        children: [
+          Expanded(
+            child: Image.network(session.photo!.readUrl, fit: BoxFit.contain),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Photo received',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: SelfxKioskButton(
+                  label: 'Upload Again',
+                  icon: Icons.refresh,
+                  onPressed: busy ? null : () => unawaited(onAgain()),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SelfxKioskButton(
+                  label: 'Use Photo',
+                  icon: Icons.check,
+                  onPressed: busy ? null : () => unawaited(onUse()),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ReadyPhotoPanel extends StatelessWidget {

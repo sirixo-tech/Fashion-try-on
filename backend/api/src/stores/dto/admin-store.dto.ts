@@ -42,6 +42,10 @@ import {
   STORE_TRY_ON_CAPABILITIES,
   type StoreTryOnCapability,
 } from "../../try-on/store-try-on-capabilities.js";
+import {
+  STORE_KIOSK_MODULES,
+  type StoreKioskModule,
+} from "../store-kiosk-modules.js";
 
 export enum AdminStoreStatus {
   ACTIVE = "ACTIVE",
@@ -966,6 +970,21 @@ export class StoreVirtualTryOnSettingsResponseDto {
   enabledTryOnCapabilities!: StoreTryOnCapability[];
   garmentTryOnEnabled!: boolean;
   jewelleryTryOnEnabled!: boolean;
+}
+
+export class UpdateStoreKioskModulesDto {
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(2)
+  @ArrayUnique()
+  @IsIn(STORE_KIOSK_MODULES, { each: true })
+  selectedModules!: StoreKioskModule[];
+}
+
+export class StoreKioskModulesResponseDto {
+  selectedModules!: StoreKioskModule[];
+  eligibleModules!: StoreKioskModule[];
+  maximumSelectable!: number;
 }
 
 export function pairStoreKioskToPairKioskDto(

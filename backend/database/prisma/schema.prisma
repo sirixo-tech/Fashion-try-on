@@ -807,6 +807,7 @@ model DeletedStoreObject {
 }
 
 model Organization {
+  photoBoothResults              KioskPhotoBoothResult[]
   creditReservations             StoreCreditReservation[]
   planPurchases                  StorePlanPurchase[]
   customerStoreQrs               CustomerStoreQr[]
@@ -1623,6 +1624,7 @@ model PlatformRoleAssignment {
 }
 
 model KioskDevice {
+  photoBoothResults      KioskPhotoBoothResult[]
   id                     String                       @id @db.Uuid
   displayName            String                       @map("display_name") @db.VarChar(160)
   status                 KioskDeviceStatus            @default(ACTIVE)
@@ -1659,6 +1661,26 @@ model KioskDevice {
   @@index([lastSeenAt])
   @@index([deletedAt])
   @@map("kiosk_devices")
+}
+
+model KioskPhotoBoothResult {
+  id               String       @id @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  kioskDeviceId    String       @map("kiosk_device_id") @db.Uuid
+  objectKey        String?      @unique @map("object_key") @db.VarChar(512)
+  contentType      String?      @map("content_type") @db.VarChar(40)
+  capabilityDigest String?      @unique @map("capability_digest") @db.Char(64)
+  consentVersion   String       @map("consent_version") @db.VarChar(40)
+  consentAcceptedAt DateTime    @map("consent_accepted_at") @db.Timestamptz(3)
+  expiresAt        DateTime     @map("expires_at") @db.Timestamptz(3)
+  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  kioskDevice      KioskDevice  @relation(fields: [kioskDeviceId], references: [id], onDelete: Restrict)
+
+  @@index([expiresAt])
+  @@index([organizationId, createdAt])
+  @@map("kiosk_photo_booth_results")
 }
 
 model KioskDeviceConfiguration {

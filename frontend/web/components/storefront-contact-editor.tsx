@@ -305,7 +305,7 @@ export function StorefrontContactEditor() {
                 </div>
               </dl>
               <a
-                href="/app/online-store/settings"
+                href="/app/store-settings"
                 className="w-fit text-sm text-primary underline underline-offset-4"
               >
                 Edit General settings

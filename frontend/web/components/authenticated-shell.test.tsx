@@ -82,6 +82,16 @@ vi.mock("@selfx/ui", () => ({
           .find((item) => item.label === "Online Store")
           ?.children?.find((item) => item.label === "Products")?.href
       }
+      data-general-settings-link={
+        navItems
+          .find((item) => item.label === "Settings")
+          ?.children?.find((item) => item.label === "General Settings")?.href
+      }
+      data-online-store-settings-link={
+        navItems
+          .find((item) => item.label === "Online Store")
+          ?.children?.find((item) => item.label === "Settings")?.href
+      }
     >
       <header>{headerAction}</header>
       {dashboardSwitch ? (
@@ -223,6 +233,7 @@ describe("merchant-only shell routes", () => {
     "/app/online-store",
     "/app/online-store/homepage",
     "/app/online-store/settings",
+    "/app/store-settings",
     "/app/online-store/products",
     "/app/online-store/products/garments",
     "/app/online-store/products/jewellery",
@@ -267,8 +278,8 @@ describe("merchant-only shell routes", () => {
     expect(await screen.findByText("Merchant page")).toBeTruthy();
   });
 
-  it("keeps the dashboard shell and Online Store submenu on Settings", async () => {
-    mocks.pathname = "/app/online-store/settings";
+  it("keeps one General Settings link in the dashboard shell", async () => {
+    mocks.pathname = "/app/store-settings";
     render(
       <AuthenticatedShell>
         <MerchantPage />
@@ -278,7 +289,9 @@ describe("merchant-only shell routes", () => {
     const shell = screen.getByTestId("app-shell");
     expect(shell.getAttribute("data-fullscreen")).toBe("false");
     expect(shell.getAttribute("data-online-store-link")).toBeNull();
-    expect(shell.getAttribute("data-online-store-submenu")).toBe("6");
+    expect(shell.getAttribute("data-online-store-submenu")).toBe("5");
+    expect(shell.getAttribute("data-general-settings-link")).toBe("/app/store-settings");
+    expect(shell.getAttribute("data-online-store-settings-link")).toBeNull();
     expect(shell.getAttribute("data-top-level-products")).toBe("0");
     expect(shell.getAttribute("data-online-store-products-link")).toBe(
       "/app/online-store/products",

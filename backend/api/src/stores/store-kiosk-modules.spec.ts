@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { ApiErrorException } from "../common/api-error.exception.js";
+import { AdminStoresService } from "./admin-stores.service.js";
+import {
+  eligibleStoreKioskModules,
+  selectedStoreKioskModules,
+} from "./store-kiosk-modules.js";
+
+const store = {
+  id: "store-1",
+  status: "ACTIVE",
+  settings: { storeProfile: { city: "Mysuru" } },
+};
+
+function serviceFor(featureKeys: string[]) {
+  const prisma = {
+    organization: { findUnique: vi.fn().mockResolvedValue(store) },
+    $executeRaw: vi.fn().mockResolvedValue(1),
+  };
+  const entitlements = {
+    getStoreFeatureKeys: vi.fn().mockResolvedValue(featureKeys),
+  };
+  const service = new AdminStoresService(
+    prisma as never, {} as never, {} as never, {} as never,
+    undefined, entitlements as never,
+  );
+  return { service, prisma, entitlements };
+}
+
+describe("Store kiosk module foundation", () => {
+  it("makes Funny Images eligible only through its plan feature and keeps Live Try-On unavailable", () => {
+    expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT"])).toEqual(["GARMENTS", "JEWELLERY"]);
+    expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT", "FUNNY_IMAGES"])).toEqual([
+      "GARMENTS", "JEWELLERY", "FUNNY_IMAGES",
+    ]);
+    expect(eligibleStoreKioskModules(["FUNNY_IMAGES", "LIVE_TRY_ON"])).toEqual(["FUNNY_IMAGES"]);
+  });
+
+  it("defaults legacy Stores to garment and jewellery and filters expired plan features", () => {
+    expect(selectedStoreKioskModules(store.settings, ["GARMENTS", "JEWELLERY"])).toEqual(["GARMENTS", "JEWELLERY"]);
+    expect(selectedStoreKioskModules({ kioskModules: { selectedModules: ["FUNNY_IMAGES", "GARMENTS"] } }, ["GARMENTS"])).toEqual(["GARMENTS"]);
+  });
+
+  it("rejects selections outside the active Store plan and more than two modules", async () => {
+    const { service, prisma } = serviceFor(["KIOSK_MANAGEMENT"]);
+    await expect(service.updateKioskModules("store-1", ["FUNNY_IMAGES"])).rejects.toBeInstanceOf(ApiErrorException);
+    await expect(service.updateKioskModules("store-1", ["GARMENTS", "JEWELLERY", "FUNNY_IMAGES"])).rejects.toBeDefined();
+    await expect(service.updateKioskModules("store-1", ["GARMENTS"])).rejects.toBeDefined();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it("saves a two-module preference in the requested Store's settings", async () => {
+    const { service, prisma, entitlements } = serviceFor(["KIOSK_MANAGEMENT", "FUNNY_IMAGES"]);
+    prisma.organization.findUnique
+      .mockResolvedValueOnce(store)
+      .mockResolvedValueOnce({ ...store, settings: { ...store.settings, kioskModules: { selectedModules: ["GARMENTS", "FUNNY_IMAGES"] } } });
+    await expect(service.updateKioskModules("store-1", ["GARMENTS", "FUNNY_IMAGES"])).resolves.toMatchObject({
+      selectedModules: ["GARMENTS", "FUNNY_IMAGES"],
+      maximumSelectable: 2,
+    });
+    expect(entitlements.getStoreFeatureKeys).toHaveBeenCalledWith("store-1");
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw.mock.calls[0]).toContain("store-1");
+    expect(prisma.$executeRaw.mock.calls[0]).toContain('{"selectedModules":["GARMENTS","FUNNY_IMAGES"]}');
+  });
+});

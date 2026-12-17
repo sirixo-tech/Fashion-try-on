@@ -51,6 +51,13 @@ const defaultPlanFeatures = [
     sortOrder: 50,
   },
   {
+    key: "FUNNY_IMAGES",
+    displayName: "Funny Images",
+    description: "Let Stores create playful AI photo transformations.",
+    group: "Kiosks",
+    sortOrder: 55,
+  },
+  {
     key: "PUBLIC_API",
     displayName: "Public API access",
     description: "Use SelfX Try-On through partner and developer APIs.",

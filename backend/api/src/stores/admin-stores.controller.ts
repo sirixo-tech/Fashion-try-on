@@ -63,6 +63,7 @@ import {
   StoreCreditDiagnosticsDto,
   StoreKioskDeviceResponseDto,
   StoreKioskPairResponseDto,
+  StoreKioskModulesResponseDto,
   StoreProductDto,
   StoreProductImageUploadIntentDto,
   StoreProductLabelSettingsDto,
@@ -74,6 +75,7 @@ import {
   UpdateStoreProductDto,
   UpdateStoreProductLabelSettingsDto,
   UpdateStoreVirtualTryOnSettingsDto,
+  UpdateStoreKioskModulesDto,
   UpdateAdminStoreDto,
 } from "./dto/admin-store.dto.js";
 
@@ -346,6 +348,35 @@ export class AdminStoresController {
       STORE_PERMISSION_CODES.storesUpdate,
     );
     return this.stores.updateVirtualTryOnSettings(storeId, dto);
+  }
+
+  @Get(":storeId/kiosk-modules")
+  @ApiOperation({ summary: "Read Store kiosk module selection" })
+  @ApiOkResponse({ type: StoreKioskModulesResponseDto })
+  async getKioskModules(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+  ): Promise<StoreKioskModulesResponseDto> {
+    await this.requirePlatformOrStorePermission(
+      request, storeId, PLATFORM_PERMISSIONS.storesView, STORE_PERMISSION_CODES.storesView,
+    );
+    return this.stores.getKioskModules(storeId);
+  }
+
+  @Put(":storeId/kiosk-modules")
+  @ApiOperation({ summary: "Update Store kiosk module selection" })
+  @ApiOkResponse({ type: StoreKioskModulesResponseDto })
+  async updateKioskModules(
+    @Req() request: FastifyRequest,
+    @Param("storeId", SelfxUuidParamPipe) storeId: string,
+    @Body() dto: UpdateStoreKioskModulesDto,
+  ): Promise<StoreKioskModulesResponseDto> {
+    const user = await this.requirePlatformOrStorePermission(
+      request, storeId, PLATFORM_PERMISSIONS.storesUpdate, STORE_PERMISSION_CODES.storesUpdate,
+    );
+    const updated = await this.stores.updateKioskModules(storeId, dto.selectedModules);
+    await this.configurations.notifyStoreModulesChanged(storeId, user.id);
+    return updated;
   }
 
   @Post(":storeId/deactivate")

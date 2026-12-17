@@ -77,15 +77,15 @@ it("limits the Online Store submenu to the selected Store viewer", () => {
       label: "Online Store",
       children: [
         { href: "/app/online-store/view", label: "Visit Online Store" },
-        { href: "/app/online-store/settings", label: "Settings" },
         { href: "/app/online-store/products", label: "Products" },
       ],
     },
+    { label: "Settings", children: [{ href: "/app/store-settings", label: "General Settings" }] },
   ];
   expect(filterNavigationItems(nav, merchant)).toEqual(nav);
   expect(isMerchantOnlyRoute("/app/online-store/view")).toBe(true);
   expect(canSeeHref("/app/online-store/view", merchant)).toBe(true);
-  expect(canSeeHref("/app/online-store/settings", merchant)).toBe(true);
+  expect(canSeeHref("/app/store-settings", merchant)).toBe(true);
   expect(canSeeHref("/app/online-store/products", merchant)).toBe(true);
   expect(canReturnToAppPath("/app/online-store/view", merchant)).toBe(true);
   for (const denied of [
@@ -96,6 +96,7 @@ it("limits the Online Store submenu to the selected Store viewer", () => {
     expect(filterNavigationItems(nav, denied)).toEqual([]);
     expect(canSeeHref("/app/online-store/view", denied)).toBe(false);
     expect(canSeeHref("/app/online-store/products", denied)).toBe(false);
+    expect(canSeeHref("/app/store-settings", denied)).toBe(false);
     expect(canReturnToAppPath("/app/online-store/view", denied)).toBe(false);
   }
 });

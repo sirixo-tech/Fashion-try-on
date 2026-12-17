@@ -22,6 +22,7 @@ import 'garment_review_screen.dart';
 import 'responsive_kiosk_layout.dart';
 import 'selfx_kiosk_button.dart';
 import 'mobile_upload_screen.dart';
+import 'photo_booth_review_screen.dart';
 import 'person_capture_guide_overlay.dart';
 import 'capture_guide_panel.dart';
 import 'kiosk_attention_animations.dart';
@@ -37,6 +38,8 @@ class CameraCaptureScreen extends StatefulWidget {
     this.purpose = PhotoAcquisitionPurpose.model,
     this.garmentIntent,
     this.extractionService = const UnavailableGarmentExtractionService(),
+    this.onPhotoBoothPhotoReady,
+    this.photoBoothLookLabel,
   });
 
   final CaptureSessionController controller;
@@ -46,6 +49,9 @@ class CameraCaptureScreen extends StatefulWidget {
   final PhotoAcquisitionPurpose purpose;
   final KioskGarmentIntent? garmentIntent;
   final GarmentExtractionService extractionService;
+  final Future<void> Function(BuildContext context, String path)?
+  onPhotoBoothPhotoReady;
+  final String? photoBoothLookLabel;
 
   @override
   State<CameraCaptureScreen> createState() => _CameraCaptureScreenState();
@@ -165,7 +171,8 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                 : null;
             final mobileUploadAvailable =
                 widget.purpose == PhotoAcquisitionPurpose.model &&
-                (jewelleryRequirements != null ||
+                (widget.onPhotoBoothPhotoReady != null ||
+                    jewelleryRequirements != null ||
                     widget.tryOnController.garmentInput?.isCatalogProduct ==
                         true);
             final canUploadPersonFromMobile =
@@ -229,6 +236,33 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                       child: Padding(
                         padding: EdgeInsets.all(layout.pagePadding),
                         child: back,
+                      ),
+                    ),
+                  ),
+                if (widget.photoBoothLookLabel != null)
+                  Positioned(
+                    top: layout.scaled(100, small: 80, large: 120),
+                    left: layout.pagePadding,
+                    right: layout.pagePadding,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            widget.photoBoothLookLabel!,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -319,6 +353,7 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
   Future<void> _capture() {
     return widget.controller.beginAssistedCapture(
       useLiveReadiness:
+          widget.onPhotoBoothPhotoReady == null &&
           widget.tryOnController.jewelleryCaptureRequirements == null,
     );
   }
@@ -335,6 +370,7 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
             uploadController: widget.uploadController,
             catalogGateway: widget.catalogGateway,
             extractionService: widget.extractionService,
+            onPhotoBoothPhotoReady: widget.onPhotoBoothPhotoReady,
           ),
         ),
       );
@@ -371,6 +407,14 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
   }
 
   MaterialPageRoute<void> _routeForCapturedPhoto(String capturePath) {
+    if (widget.onPhotoBoothPhotoReady != null) {
+      return MaterialPageRoute<void>(
+        builder: (_) => PhotoBoothReviewScreen(
+          controller: widget.controller,
+          onPhotoReady: widget.onPhotoBoothPhotoReady!,
+        ),
+      );
+    }
     if (widget.purpose != PhotoAcquisitionPurpose.garment) {
       return MaterialPageRoute<void>(
         builder: (_) => CaptureReviewScreen(

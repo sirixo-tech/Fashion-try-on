@@ -94,7 +94,7 @@ const storePermissionsByHref: Record<string, string[]> = {
   "/app/roles": ["roles.view"],
   "/app/products": ["stores.view"],
   "/app/online-store": ["stores.view"],
-  "/app/store-settings": ["stores.update"],
+  "/app/store-settings": ["stores.view"],
   "/app/labels-printing": ["stores.update"],
   "/app/locations": ["stores.view"],
   "/app/kiosks": ["kiosks.view", "kiosks.pair", "kiosks.configure"],
@@ -121,6 +121,7 @@ const platformOrStoreAccessHrefs = new Set([
   "/app/try-on-lab",
   "/app/try-on-lab/garments",
   "/app/try-on-lab/jewellery",
+  "/app/try-on-lab/funny-images",
 ]);
 
 const alwaysVisibleHrefs = new Set([
@@ -228,7 +229,9 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
       (access.storePlatformBypass ? [] : access.storePermissions);
     if (route === "/app/products" || route === "/app/online-store")
       return codes.includes("stores.view");
-    if (route === "/app/store-settings" || route === "/app/labels-printing")
+    if (route === "/app/store-settings")
+      return codes.includes("stores.view");
+    if (route === "/app/labels-printing")
       return codes.includes("stores.update");
     return (
       codes.some((code) =>

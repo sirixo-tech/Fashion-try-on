@@ -4,6 +4,10 @@ import { JwtModule } from "@nestjs/jwt";
 import { AuthModule } from "../auth/auth.module.js";
 import { CatalogService } from "../catalog/catalog.service.js";
 import { DatabaseModule } from "../database/database.module.js";
+import { EntitlementsModule } from "../entitlements/entitlements.module.js";
+import { FunnyImageLabService } from "../try-on-lab/funny-image-lab.service.js";
+import { KioskPhotoBoothController, PublicPhotoBoothController } from "./kiosk-photo-booth.controller.js";
+import { KioskPhotoBoothResultsService } from "./kiosk-photo-booth-results.service.js";
 import { MediaUploadSettingsService } from "../platform/media-upload-settings.service.js";
 import { TryOnModule } from "../try-on/try-on.module.js";
 import { GarmentPreviewProviderRegistry } from "../ai/garment-preview/garment-preview.registry.js";
@@ -47,6 +51,7 @@ import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.servic
   imports: [
     AuthModule,
     DatabaseModule,
+    EntitlementsModule,
     JwtModule.register({}),
     TryOnModule,
     UsageModule,
@@ -64,6 +69,8 @@ import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.servic
     KioskCustomerUploadDeviceController,
     CustomerUploadCapabilityController,
     KioskConfigurationController,
+    KioskPhotoBoothController,
+    PublicPhotoBoothController,
   ],
   providers: [
     KioskService,
@@ -77,6 +84,8 @@ import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.servic
     FashnGarmentPreviewProvider,
     OpenAiGarmentPreviewProvider,
     KioskConfigurationService,
+    FunnyImageLabService,
+    KioskPhotoBoothResultsService,
     MediaUploadSettingsService,
     ObjectStorageService,
     { provide: KIOSK_CONFIG, useFactory: () => loadKioskConfig() },

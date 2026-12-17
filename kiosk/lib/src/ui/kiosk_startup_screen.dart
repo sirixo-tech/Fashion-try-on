@@ -7,6 +7,7 @@ import '../catalog/kiosk_catalog_repository.dart';
 import '../config/kiosk_runtime_configuration_controller.dart';
 import '../device/kiosk_device_session_controller.dart';
 import '../operator/operator_access.dart';
+import '../photo_booth/kiosk_photo_booth_gateway.dart';
 import '../session/capture_session_controller.dart';
 import '../tryon/garment_extraction_service.dart';
 import '../tryon/kiosk_try_on_session_controller.dart';
@@ -25,6 +26,7 @@ class KioskStartupScreen extends StatefulWidget {
     required this.configurationController,
     required this.operatorAccessController,
     this.extractionService = const UnavailableGarmentExtractionService(),
+    this.photoBoothGateway = const UnavailableKioskPhotoBoothGateway(),
   });
 
   final KioskDeviceSessionController deviceController;
@@ -33,6 +35,7 @@ class KioskStartupScreen extends StatefulWidget {
   final KioskCustomerUploadController uploadController;
   final KioskCatalogGateway catalogGateway;
   final GarmentExtractionService extractionService;
+  final KioskPhotoBoothGateway photoBoothGateway;
   final KioskRuntimeConfigurationController configurationController;
   final OperatorAccessController operatorAccessController;
 
@@ -75,6 +78,7 @@ class _KioskStartupScreenState extends State<KioskStartupScreen> {
               tryOnController: widget.tryOnController,
               uploadController: widget.uploadController,
               catalogGateway: widget.catalogGateway,
+              photoBoothGateway: widget.photoBoothGateway,
               extractionService: widget.extractionService,
               configurationController: widget.configurationController,
               operatorAccessController: widget.operatorAccessController,

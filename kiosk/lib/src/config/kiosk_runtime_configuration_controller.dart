@@ -186,6 +186,7 @@ class KioskRuntimeConfigurationController extends ChangeNotifier {
       soundProfile: remote.soundProfile,
       guidanceAudioEnabled: remote.guidanceAudioEnabled,
       enabledTryOnCapabilities: remote.enabledTryOnCapabilities,
+      selectedModules: remote.selectedModules,
       enabledGarmentIntents: remote.enabledGarmentIntents,
       multiGarmentSelectionEnabled: remote.multiGarmentSelectionEnabled,
       maxTryOnPicks: remote.maxTryOnPicks,

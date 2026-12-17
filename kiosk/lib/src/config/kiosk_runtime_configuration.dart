@@ -17,6 +17,25 @@ enum RuntimeKioskAssetType {
 
 enum RuntimeTryOnCapability { garmentTryOn, jewelleryTryOn }
 
+enum RuntimeKioskModule { garments, jewellery, funnyImages, liveTryOn }
+
+extension RuntimeKioskModuleValue on RuntimeKioskModule {
+  String get apiValue => switch (this) {
+    RuntimeKioskModule.garments => 'GARMENTS',
+    RuntimeKioskModule.jewellery => 'JEWELLERY',
+    RuntimeKioskModule.funnyImages => 'FUNNY_IMAGES',
+    RuntimeKioskModule.liveTryOn => 'LIVE_TRY_ON',
+  };
+}
+
+RuntimeKioskModule? kioskModuleFromApiValue(String value) => switch (value) {
+  'GARMENTS' => RuntimeKioskModule.garments,
+  'JEWELLERY' => RuntimeKioskModule.jewellery,
+  'FUNNY_IMAGES' => RuntimeKioskModule.funnyImages,
+  'LIVE_TRY_ON' => RuntimeKioskModule.liveTryOn,
+  _ => null,
+};
+
 class KioskRuntimeConfiguration {
   const KioskRuntimeConfiguration({
     required this.version,
@@ -31,6 +50,10 @@ class KioskRuntimeConfiguration {
     required this.soundProfile,
     required this.guidanceAudioEnabled,
     required this.enabledTryOnCapabilities,
+    this.selectedModules = const [
+      RuntimeKioskModule.garments,
+      RuntimeKioskModule.jewellery,
+    ],
     required this.enabledGarmentIntents,
     required this.multiGarmentSelectionEnabled,
     required this.maxTryOnPicks,
@@ -61,6 +84,11 @@ class KioskRuntimeConfiguration {
             .whereType<RuntimeTryOnCapability>()
             .toSet()
             .toList(growable: false);
+    final selectedModules = (experience['selectedModules'] as List? ?? const [])
+        .whereType<String>()
+        .map(kioskModuleFromApiValue)
+        .whereType<RuntimeKioskModule>()
+        .toList(growable: false);
     return KioskRuntimeConfiguration(
       version: _int(json, 'version', 1),
       idleMode: _idleMode(display['idleMode'] as String?),
@@ -82,6 +110,9 @@ class KioskRuntimeConfiguration {
       enabledTryOnCapabilities: capabilities.isEmpty
           ? defaultRuntimeConfiguration.enabledTryOnCapabilities
           : capabilities,
+      selectedModules: experience.containsKey('selectedModules')
+          ? selectedModules
+          : const [RuntimeKioskModule.garments, RuntimeKioskModule.jewellery],
       enabledGarmentIntents: intents.isEmpty
           ? defaultRuntimeConfiguration.enabledGarmentIntents
           : intents,
@@ -121,6 +152,7 @@ class KioskRuntimeConfiguration {
   final RuntimeKioskSoundProfile soundProfile;
   final bool guidanceAudioEnabled;
   final List<RuntimeTryOnCapability> enabledTryOnCapabilities;
+  final List<RuntimeKioskModule> selectedModules;
   final List<KioskGarmentIntent> enabledGarmentIntents;
   final bool multiGarmentSelectionEnabled;
   final int maxTryOnPicks;
@@ -195,6 +227,9 @@ class KioskRuntimeConfiguration {
         'guidanceAudioEnabled': guidanceAudioEnabled,
       },
       'experience': {
+        'selectedModules': selectedModules
+            .map((module) => module.apiValue)
+            .toList(),
         'enabledTryOnCapabilities': enabledTryOnCapabilities
             .map((capability) => capability.apiValue)
             .toList(),

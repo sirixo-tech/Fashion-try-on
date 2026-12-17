@@ -92,13 +92,21 @@ beforeEach(() => {
     contactEmail: "new@store.example",
     contactPhone: "987654321",
   } as Awaited<ReturnType<typeof updateStore>>);
-  vi.mocked(selfxApi).mockResolvedValue({
-    catalogCurrency: "INR",
-    platformCurrency: "INR",
-    timezone: "Asia/Kolkata",
-    dateFormat: "DMY",
-    timeFormat: "H12",
-  });
+  vi.mocked(selfxApi).mockImplementation(async (url) =>
+    url.endsWith("/kiosk-modules")
+      ? {
+          selectedModules: ["GARMENTS", "JEWELLERY"],
+          eligibleModules: ["GARMENTS", "JEWELLERY"],
+          maximumSelectable: 2,
+        } as never
+      : {
+          catalogCurrency: "INR",
+          platformCurrency: "INR",
+          timezone: "Asia/Kolkata",
+          dateFormat: "DMY",
+          timeFormat: "H12",
+        } as never,
+  );
   vi.mocked(getCurrentMerchantStoreAccess).mockResolvedValue({
     store: { id: "store-a", name: "Store A", status: "ACTIVE" },
     permissions,
@@ -150,9 +158,9 @@ it("saves the selected Store's draft with its expected version", async () => {
     ),
   );
   expect(
-    await screen.findByText("Online Store settings saved"),
+    await screen.findByText("General settings saved"),
   ).toBeTruthy();
-  expect(screen.queryByText("Online Store settings saved. Select View store to see the saved changes.")).toBeNull();
+  expect(screen.queryByText("General settings saved. Select View store to see the saved changes.")).toBeNull();
 });
 
 it("saves the second theme choice with the same Store draft", async () => {
@@ -243,7 +251,7 @@ it("saves Vastra's editorial artwork in its own image slot", async () => {
 it("shows icons and moves the active marker with the selected settings category", async () => {
   render(<HomepageEditorPage />);
   const nav = await screen.findByRole("navigation", {
-    name: "Online Store settings",
+    name: "General settings sections",
   });
   expect(within(nav).queryByText("Settings")).toBeNull();
   expect(screen.queryByText("Online Store / Settings")).toBeNull();
@@ -283,7 +291,7 @@ it("keeps homepage product selection in Settings with a link to the catalog", as
       .getAttribute("href"),
   ).toBe("/app/online-store/products/garments");
   expect(
-    screen.getByRole("navigation", { name: "Online Store settings" }),
+    screen.getByRole("navigation", { name: "General settings sections" }),
   ).toBeTruthy();
 });
 
@@ -421,10 +429,7 @@ it("saves Store-specific hero settings", async () => {
       target: { value: "New season" },
     },
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Hero header", pressed: false }),
-  );
-  fireEvent.click(screen.getByText("Campaign images"));
+  fireEvent.click(screen.getByText("Theme images"));
   fireEvent.change(screen.getByLabelText("Hero portrait"), {
     target: { value: "https://example.com/look-one.jpg" },
   });
