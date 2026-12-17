@@ -78,6 +78,7 @@ flutter:
     - assets/config/production.json
     - assets/branding/
     - assets/illustrations/
+    - assets/photo_booth/
     - assets/wallpapers/
     - assets/videos/
   fonts:

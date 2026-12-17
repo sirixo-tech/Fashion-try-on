@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -13,6 +14,8 @@ import '../tryon/kiosk_try_on_session_controller.dart';
 import '../upload/kiosk_customer_upload_controller.dart';
 import 'camera_capture_screen.dart';
 import 'kiosk_chrome.dart';
+import 'responsive_kiosk_layout.dart';
+import 'selfx_logo.dart';
 import 'selfx_kiosk_button.dart';
 
 const photoBoothCategories = [
@@ -25,6 +28,7 @@ const photoBoothCategories = [
   ),
   ('FRAME', 'Photo Frames', Icons.crop_original_outlined, Color(0xFFA35B1D)),
 ];
+const _photoBoothPageSize = 7;
 
 const photoBoothLooks = <String, List<PhotoBoothLook>>{
   'FUNNY': [
@@ -32,12 +36,23 @@ const photoBoothLooks = <String, List<PhotoBoothLook>>{
     PhotoBoothLook('FUNNY', 'SPACE', 'Space Tourist'),
     PhotoBoothLook('FUNNY', 'CARTOON', 'Cartoon'),
     PhotoBoothLook('FUNNY', 'MINIATURE', 'Tiny Explorer'),
+    PhotoBoothLook('FUNNY', 'UNDERWATER', 'Underwater Adventure'),
+    PhotoBoothLook('FUNNY', 'DINOSAUR', 'Dinosaur Photobomb'),
     PhotoBoothLook('FUNNY', 'PIRATE', 'Pirate'),
     PhotoBoothLook('FUNNY', 'SUPERHERO', 'Superhero'),
+    PhotoBoothLook('FUNNY', 'GIANT_FOOD', 'Giant Food World'),
+    PhotoBoothLook('FUNNY', 'CIRCUS', 'Circus Performer'),
+    PhotoBoothLook('FUNNY', 'ROBOT', 'Robot Companion'),
+    PhotoBoothLook('FUNNY', 'FAIRY_TALE', 'Fairy Tale'),
+    PhotoBoothLook('FUNNY', 'PENGUIN_SKI', 'Penguin Ski Trip'),
     PhotoBoothLook('FUNNY', 'ALIEN_SELFIE', 'Alien Selfie'),
     PhotoBoothLook('FUNNY', 'Y2K_POP_STAR', 'Y2K Pop Star'),
     PhotoBoothLook('FUNNY', 'MEME_REACTION', 'Meme Reaction'),
+    PhotoBoothLook('FUNNY', 'BUBBLE_TEA', 'Bubble Tea World'),
     PhotoBoothLook('FUNNY', 'ARCADE_CHAMPION', 'Arcade Champion'),
+    PhotoBoothLook('FUNNY', 'DANCE_BATTLE', 'Dance Battle'),
+    PhotoBoothLook('FUNNY', 'MAIN_CHARACTER', 'Main Character'),
+    PhotoBoothLook('FUNNY', 'FESTIVAL_CHAOS', 'Festival Photobomb'),
   ],
   'BACKGROUND': [
     PhotoBoothLook('BACKGROUND', 'BEACH', 'Sunny Beach'),
@@ -45,19 +60,43 @@ const photoBoothLooks = <String, List<PhotoBoothLook>>{
     PhotoBoothLook('BACKGROUND', 'MOUNTAINS', 'Mountains'),
     PhotoBoothLook('BACKGROUND', 'GARDEN', 'Garden'),
     PhotoBoothLook('BACKGROUND', 'SNOW', 'Snow'),
+    PhotoBoothLook('BACKGROUND', 'FOREST', 'Sunlit Forest'),
+    PhotoBoothLook('BACKGROUND', 'DESERT', 'Desert Dunes'),
+    PhotoBoothLook('BACKGROUND', 'SUNSET', 'Seaside Sunset'),
+    PhotoBoothLook('BACKGROUND', 'LIBRARY', 'Cozy Library'),
     PhotoBoothLook('BACKGROUND', 'CASTLE', 'Castle'),
+    PhotoBoothLook('BACKGROUND', 'CAFE', 'Outdoor Cafe'),
+    PhotoBoothLook('BACKGROUND', 'STUDIO', 'Photo Studio'),
     PhotoBoothLook('BACKGROUND', 'NEON_ARCADE', 'Neon Arcade'),
+    PhotoBoothLook('BACKGROUND', 'ROOFTOP', 'City Rooftop'),
+    PhotoBoothLook('BACKGROUND', 'STREET_ART', 'Street Art'),
+    PhotoBoothLook('BACKGROUND', 'MUSIC_FESTIVAL', 'Music Festival'),
+    PhotoBoothLook('BACKGROUND', 'Y2K_BEDROOM', 'Y2K Bedroom'),
+    PhotoBoothLook('BACKGROUND', 'CYBER_CITY', 'Cyber City'),
     PhotoBoothLook('BACKGROUND', 'PASTEL_CLOUDS', 'Pastel Clouds'),
+    PhotoBoothLook('BACKGROUND', 'SKATE_PARK', 'Skate Park'),
   ],
   'FRAME': [
     PhotoBoothLook('FRAME', 'POLAROID', 'Polaroid'),
     PhotoBoothLook('FRAME', 'GALLERY', 'Gallery'),
     PhotoBoothLook('FRAME', 'GOLD', 'Gold'),
+    PhotoBoothLook('FRAME', 'SILVER', 'Silver'),
+    PhotoBoothLook('FRAME', 'BLACK', 'Black'),
+    PhotoBoothLook('FRAME', 'WHITE', 'White'),
     PhotoBoothLook('FRAME', 'WOOD', 'Wood'),
+    PhotoBoothLook('FRAME', 'ROSE', 'Rose'),
     PhotoBoothLook('FRAME', 'NEON', 'Neon'),
+    PhotoBoothLook('FRAME', 'PASTEL', 'Pastel'),
+    PhotoBoothLook('FRAME', 'TEAL', 'Teal'),
+    PhotoBoothLook('FRAME', 'VINTAGE', 'Vintage'),
     PhotoBoothLook('FRAME', 'HOT_PINK', 'Hot Pink'),
+    PhotoBoothLook('FRAME', 'ELECTRIC_BLUE', 'Electric Blue'),
+    PhotoBoothLook('FRAME', 'LIME_POP', 'Lime Pop'),
     PhotoBoothLook('FRAME', 'LAVENDER', 'Lavender'),
+    PhotoBoothLook('FRAME', 'CORAL', 'Coral'),
     PhotoBoothLook('FRAME', 'SUNSHINE', 'Sunshine'),
+    PhotoBoothLook('FRAME', 'MIDNIGHT', 'Midnight'),
+    PhotoBoothLook('FRAME', 'MINT', 'Mint'),
   ],
 };
 
@@ -86,10 +125,14 @@ class PhotoBoothScreen extends StatefulWidget {
 }
 
 class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
-  String? category;
+  String category = 'FUNNY';
+  int pageIndex = 0;
+  PhotoBoothLook? selectedLook;
   bool opening = false;
 
-  Future<void> _openCapture(PhotoBoothLook look) async {
+  Future<void> _openCapture() async {
+    final look = selectedLook;
+    if (look == null) return;
     if (opening) return;
     setState(() => opening = true);
     await widget.captureController.resetSession();
@@ -135,59 +178,167 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final current = category;
     return KioskScaffold(
-      title: current == null ? 'Photo Booth' : 'Choose a look',
-      subtitle: current == null
-          ? 'Create a photo that is uniquely yours.'
-          : 'Select a look to continue.',
-      showBrandHeader: true,
-      leading: IconButton(
-        tooltip: 'Back',
-        onPressed: opening
-            ? null
-            : () => current == null
-                  ? Navigator.of(context).pop()
-                  : setState(() => category = null),
-        icon: const Icon(Icons.arrow_back),
-      ),
+      title: '',
+      subtitle: '',
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 850
-              ? 3
-              : constraints.maxWidth >= 520
-              ? 2
-              : 1;
-          final items = current == null
-              ? photoBoothCategories
-              : photoBoothLooks[current]!;
-          return GridView.builder(
-            itemCount: items.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: current == null ? 0.85 : 0.9,
-            ),
-            itemBuilder: (context, index) {
-              if (current == null) {
-                final item = photoBoothCategories[index];
-                return _PhotoBoothTile(
-                  label: item.$2,
-                  icon: item.$3,
-                  color: item.$4,
-                  onTap: () => setState(() => category = item.$1),
-                );
-              }
-              final look = (items as List<PhotoBoothLook>)[index];
-              return _PhotoBoothTile(
-                label: look.label,
-                icon: _iconForLook(look),
-                color: _colorForLook(look, index),
-                look: look,
-                onTap: opening ? null : () => unawaited(_openCapture(look)),
-              );
-            },
+          final layout = KioskLayoutMetrics.fromConstraints(constraints);
+          final looks = photoBoothLooks[category]!;
+          final pageCount = (looks.length / _photoBoothPageSize).ceil();
+          final pageLooks = looks
+              .skip(pageIndex * _photoBoothPageSize)
+              .take(_photoBoothPageSize)
+              .toList();
+          final rows = (pageLooks.length / 2).ceil();
+          final footerHeight = layout.scaled(58, small: 58, large: 66);
+          final headerHeight = layout.scaled(48, small: 48, large: 54);
+          final titleHeight = layout.scaled(42, small: 36, large: 48);
+          const tabsHeight = 48.0;
+          final pageControlHeight = layout.scaled(48, small: 48, large: 56);
+          final verticalGaps = layout.scaled(48, small: 34, large: 62);
+          final gridHeight =
+              (constraints.maxHeight -
+                      headerHeight -
+                      titleHeight -
+                      tabsHeight -
+                      footerHeight -
+                      pageControlHeight -
+                      verticalGaps)
+                  .clamp(1.0, constraints.maxHeight);
+          final cardHeight = (gridHeight - (rows - 1) * layout.panelGap) / rows;
+          final cardWidth = (constraints.maxWidth - layout.panelGap) / 2;
+          final imageHeight = (cardHeight - 38).clamp(1.0, cardHeight);
+          return Column(
+            children: [
+              SizedBox(
+                height: headerHeight,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        tooltip: 'Back',
+                        onPressed: opening
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back),
+                      ),
+                    ),
+                    Center(
+                      child: SelfxLogo(
+                        height: layout.scaled(46, small: 38, large: 54),
+                        maxWidth: 210,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: titleHeight,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Photo Booth',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: layout.scaled(12, small: 8, large: 16)),
+              Row(
+                children: [
+                  for (final item in photoBoothCategories)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: item == photoBoothCategories.last ? 0 : 8,
+                        ),
+                        child: _PhotoBoothCategoryTab(
+                          label: item.$2,
+                          icon: item.$3,
+                          selected: category == item.$1,
+                          onTap: opening
+                              ? null
+                              : () => setState(() {
+                                  category = item.$1;
+                                  pageIndex = 0;
+                                  selectedLook = null;
+                                }),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              SizedBox(height: layout.scaled(14, small: 10, large: 18)),
+              SizedBox(
+                height: gridHeight,
+                child: GridView.builder(
+                  key: ValueKey('$category-$pageIndex'),
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: pageLooks.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: layout.panelGap,
+                    mainAxisSpacing: layout.panelGap,
+                    childAspectRatio: cardWidth / cardHeight,
+                  ),
+                  itemBuilder: (context, index) {
+                    final look = pageLooks[index];
+                    return _PhotoBoothChoiceCard(
+                      look: look,
+                      selected: selectedLook == look,
+                      imageHeight: imageHeight,
+                      onTap: opening
+                          ? null
+                          : () => setState(() => selectedLook = look),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: layout.scaled(12, small: 8, large: 16)),
+              SizedBox(
+                height: pageControlHeight,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: 'Previous options',
+                      onPressed: pageIndex == 0
+                          ? null
+                          : () => setState(() => pageIndex -= 1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Text(
+                      'Page ${pageIndex + 1} of $pageCount',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: SelfxKioskTokens.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'More options',
+                      onPressed: pageIndex >= pageCount - 1
+                          ? null
+                          : () => setState(() => pageIndex += 1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: layout.scaled(10, small: 8, large: 12)),
+              SelfxKioskButton(
+                label: opening ? 'Opening camera' : 'Continue',
+                icon: Icons.arrow_forward,
+                onPressed: selectedLook == null || opening
+                    ? null
+                    : _openCapture,
+                minHeight: footerHeight,
+              ),
+            ],
           );
         },
       ),
@@ -195,84 +346,145 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
   }
 }
 
-IconData _iconForLook(PhotoBoothLook look) => switch (look.option) {
-  'SURPRISE' => Icons.casino_outlined,
-  'SPACE' || 'ALIEN_SELFIE' => Icons.rocket_launch_outlined,
-  'CARTOON' || 'MEME_REACTION' => Icons.face_retouching_natural_outlined,
-  'MINIATURE' => Icons.park_outlined,
-  'PIRATE' => Icons.sailing_outlined,
-  'SUPERHERO' => Icons.bolt_outlined,
-  'BEACH' => Icons.beach_access_outlined,
-  'MOUNTAINS' => Icons.landscape_outlined,
-  'CITY_NIGHT' || 'NEON_ARCADE' => Icons.location_city_outlined,
-  'SNOW' => Icons.ac_unit_outlined,
-  'CASTLE' => Icons.castle_outlined,
-  _ when look.category == 'FRAME' => Icons.crop_original_outlined,
-  _ => Icons.auto_awesome_outlined,
-};
-
-Color _colorForLook(PhotoBoothLook look, int index) {
-  const colors = [
-    Color(0xFF502A7A),
-    Color(0xFF126B82),
-    Color(0xFF9B5224),
-    Color(0xFF436B3A),
-  ];
-  return colors[(index + (look.category == 'FRAME' ? 2 : 0)) % colors.length];
-}
-
-class _PhotoBoothTile extends StatelessWidget {
-  const _PhotoBoothTile({
+class _PhotoBoothCategoryTab extends StatelessWidget {
+  const _PhotoBoothCategoryTab({
     required this.label,
     required this.icon,
-    required this.color,
+    required this.selected,
     required this.onTap,
-    this.look,
   });
+
   final String label;
   final IconData icon;
-  final Color color;
+  final bool selected;
   final VoidCallback? onTap;
-  final PhotoBoothLook? look;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
+    color: selected
+        ? SelfxKioskTokens.homeOrange.withValues(alpha: 0.14)
+        : Colors.white,
+    borderRadius: BorderRadius.circular(14),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Ink(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        height: 48,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: SelfxKioskTokens.homeOrange.withValues(alpha: 0.28),
+            color: selected
+                ? SelfxKioskTokens.homeOrange
+                : SelfxKioskTokens.border,
+            width: selected ? 2 : 1,
           ),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _PhotoBoothThumbnail(color: color, icon: icon, look: look),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, color.withValues(alpha: 0.96)],
-                    stops: const [0.53, 1],
-                  ),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected
+                  ? SelfxKioskTokens.homeOrange
+                  : SelfxKioskTokens.textPrimary,
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? SelfxKioskTokens.homeOrange : null,
                 ),
               ),
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: 18,
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _PhotoBoothChoiceCard extends StatelessWidget {
+  const _PhotoBoothChoiceCard({
+    required this.look,
+    required this.selected,
+    required this.imageHeight,
+    required this.onTap,
+  });
+
+  final PhotoBoothLook look;
+  final bool selected;
+  final double imageHeight;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = _thumbnailFor(look);
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? SelfxKioskTokens.homeOrange
+                  : SelfxKioskTokens.border,
+              width: selected ? 3 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: imageHeight,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(asset, fit: BoxFit.cover),
+                    if (selected)
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: Container(
+                          margin: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: SelfxKioskTokens.homeOrange,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      look.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: SelfxKioskTokens.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -280,149 +492,81 @@ class _PhotoBoothTile extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
-}
-
-class _PhotoBoothThumbnail extends StatelessWidget {
-  const _PhotoBoothThumbnail({
-    required this.color,
-    required this.icon,
-    required this.look,
-  });
-
-  final Color color;
-  final IconData icon;
-  final PhotoBoothLook? look;
-
-  @override
-  Widget build(BuildContext context) {
-    final choice = look;
-    final isFrame = choice?.category == 'FRAME';
-    final isBackground = choice?.category == 'BACKGROUND';
-    final frameColor = switch (choice?.option) {
-      'POLAROID' || 'GALLERY' => Colors.white,
-      'GOLD' || 'SUNSHINE' => const Color(0xFFFFCE59),
-      'WOOD' => const Color(0xFF9B6039),
-      'NEON' => const Color(0xFF23D8EF),
-      'HOT_PINK' => const Color(0xFFFC5BAE),
-      'LAVENDER' => const Color(0xFFC4AEFF),
-      _ => color,
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.58), color],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (isBackground)
-            _BackgroundScene(option: choice!.option)
-          else
-            Image.asset(
-              'assets/wallpapers/selfx-default-kiosk-wallpaper.png',
-              fit: BoxFit.cover,
-              color: isFrame ? null : color.withValues(alpha: 0.3),
-              colorBlendMode: BlendMode.srcOver,
-            ),
-          if (isBackground)
-            Align(
-              alignment: Alignment.center,
-              child: FractionallySizedBox(
-                widthFactor: 0.43,
-                heightFactor: 0.72,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(80),
-                  child: Image.asset(
-                    'assets/wallpapers/selfx-default-kiosk-wallpaper.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                  ),
-                ),
-              ),
-            ),
-          if (isFrame)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: frameColor, width: 16),
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: const [
-                    BoxShadow(color: Colors.black45, blurRadius: 14),
-                  ],
-                ),
-              ),
-            ),
-          Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.42),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(icon, color: Colors.white, size: 34),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
 
-class _BackgroundScene extends StatelessWidget {
-  const _BackgroundScene({required this.option});
-  final String option;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = switch (option) {
-      'BEACH' => (const Color(0xFF65C9E4), const Color(0xFFF6CE83)),
-      'CITY_NIGHT' => (const Color(0xFF16214C), const Color(0xFF6655AD)),
-      'MOUNTAINS' => (const Color(0xFF8EC7E1), const Color(0xFF376D69)),
-      'GARDEN' => (const Color(0xFF8CC872), const Color(0xFF265F45)),
-      'SNOW' => (const Color(0xFFB9DFF2), const Color(0xFFE5F2F9)),
-      'CASTLE' => (const Color(0xFFCCB8D5), const Color(0xFF8E6572)),
-      'NEON_ARCADE' => (const Color(0xFF371F6B), const Color(0xFFC33DB7)),
-      _ => (const Color(0xFFEBC9F5), const Color(0xFF89BCE3)),
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [palette.$1, palette.$2],
-        ),
-      ),
-      child: Align(
-        alignment: const Alignment(0.72, -0.55),
-        child: Icon(
-          switch (option) {
-            'BEACH' => Icons.wb_sunny,
-            'CITY_NIGHT' => Icons.location_city,
-            'MOUNTAINS' => Icons.landscape,
-            'GARDEN' => Icons.local_florist,
-            'SNOW' => Icons.ac_unit,
-            'CASTLE' => Icons.castle,
-            'NEON_ARCADE' => Icons.videogame_asset,
-            _ => Icons.cloud,
-          },
-          color: Colors.white.withValues(alpha: 0.65),
-          size: 130,
-        ),
-      ),
-    );
-  }
+String _thumbnailFor(PhotoBoothLook look) {
+  final folder = switch (look.category) {
+    'FUNNY' => 'funny',
+    'BACKGROUND' => 'background',
+    _ => 'frames',
+  };
+  final file = switch (look.option) {
+    'SURPRISE' => 'surprise',
+    'SPACE' => 'space',
+    'CARTOON' => 'cartoon',
+    'MINIATURE' => 'tiny-explorer',
+    'UNDERWATER' => 'underwater',
+    'DINOSAUR' => 'dinosaur',
+    'PIRATE' => 'pirate',
+    'SUPERHERO' => 'superhero',
+    'GIANT_FOOD' => 'giant-food',
+    'CIRCUS' => 'circus',
+    'ROBOT' => 'robot',
+    'FAIRY_TALE' => 'fairy-tale',
+    'PENGUIN_SKI' => 'penguin-ski',
+    'ALIEN_SELFIE' => 'alien-selfie',
+    'Y2K_POP_STAR' => 'y2k-pop-star',
+    'MEME_REACTION' => 'meme-reaction',
+    'BUBBLE_TEA' => 'bubble-tea',
+    'ARCADE_CHAMPION' => 'arcade-champion',
+    'DANCE_BATTLE' => 'dance-battle',
+    'MAIN_CHARACTER' => 'main-character',
+    'FESTIVAL_CHAOS' => 'festival-chaos',
+    'BEACH' => 'beach',
+    'CITY_NIGHT' => 'city-night',
+    'MOUNTAINS' => 'mountains',
+    'GARDEN' => 'garden',
+    'SNOW' => 'snow',
+    'FOREST' => 'forest',
+    'DESERT' => 'desert',
+    'SUNSET' => 'sunset',
+    'LIBRARY' => 'library',
+    'CASTLE' => 'castle',
+    'CAFE' => 'cafe',
+    'STUDIO' => 'studio',
+    'NEON_ARCADE' => 'neon-arcade',
+    'ROOFTOP' => 'rooftop',
+    'STREET_ART' => 'street-art',
+    'MUSIC_FESTIVAL' => 'music-festival',
+    'Y2K_BEDROOM' => 'y2k-bedroom',
+    'CYBER_CITY' => 'cyber-city',
+    'PASTEL_CLOUDS' => 'pastel-clouds',
+    'SKATE_PARK' => 'skate-park',
+    'POLAROID' => 'polaroid',
+    'GALLERY' => 'gallery',
+    'GOLD' => 'gold',
+    'SILVER' => 'silver',
+    'BLACK' => 'black',
+    'WHITE' => 'white',
+    'WOOD' => 'wood',
+    'ROSE' => 'rose',
+    'NEON' => 'neon',
+    'PASTEL' => 'pastel',
+    'TEAL' => 'teal',
+    'VINTAGE' => 'vintage',
+    'HOT_PINK' => 'hot-pink',
+    'ELECTRIC_BLUE' => 'electric-blue',
+    'LIME_POP' => 'lime-pop',
+    'LAVENDER' => 'lavender',
+    'CORAL' => 'coral',
+    'SUNSHINE' => 'sunshine',
+    'MIDNIGHT' => 'midnight',
+    'MINT' => 'mint',
+    _ => 'gallery',
+  };
+  return 'assets/photo_booth/$folder/$file.jpg';
 }
 
 class PhotoBoothGenerationScreen extends StatefulWidget {
@@ -443,16 +587,27 @@ class PhotoBoothGenerationScreen extends StatefulWidget {
       _PhotoBoothGenerationScreenState();
 }
 
-class _PhotoBoothGenerationScreenState
-    extends State<PhotoBoothGenerationScreen> {
+class _PhotoBoothGenerationScreenState extends State<PhotoBoothGenerationScreen>
+    with SingleTickerProviderStateMixin {
   PhotoBoothResult? result;
   String? error;
   bool busy = false;
+  late final AnimationController _motionController;
 
   @override
   void initState() {
     super.initState();
+    _motionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat();
     unawaited(_generate());
+  }
+
+  @override
+  void dispose() {
+    _motionController.dispose();
+    super.dispose();
   }
 
   Future<void> _generate() async {
@@ -481,29 +636,88 @@ class _PhotoBoothGenerationScreenState
 
   @override
   Widget build(BuildContext context) => KioskScaffold(
-    title: result == null ? 'Creating your look…' : 'Your photo is ready!',
-    subtitle: result == null ? 'Just a moment.' : widget.look.label,
-    showBrandHeader: true,
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 700),
-        child: Column(
+    title: '',
+    subtitle: '',
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = KioskLayoutMetrics.fromConstraints(constraints);
+        final ready = result != null;
+        return Column(
           children: [
-            Expanded(
-              child: result != null
-                  ? Image.memory(result!.image, fit: BoxFit.contain)
-                  : error != null
-                  ? Center(child: Text(error!, textAlign: TextAlign.center))
-                  : const Center(child: CircularProgressIndicator()),
+            SizedBox(
+              height: layout.scaled(48, small: 42, large: 54),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      tooltip: 'Back',
+                      onPressed: busy
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.arrow_back),
+                    ),
+                  ),
+                  SelfxLogo(height: layout.scaled(46, small: 38, large: 54)),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: layout.scaled(10, small: 6, large: 14)),
+            Text(
+              error != null
+                  ? 'Your photo could not be created'
+                  : ready
+                  ? 'Your photo is ready!'
+                  : 'Creating your look…',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            if (!ready && error == null) ...[
+              const SizedBox(height: 6),
+              Text(
+                widget.look.label,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: SelfxKioskTokens.textSecondary,
+                ),
+              ),
+            ],
+            SizedBox(height: layout.scaled(14, small: 10, large: 20)),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ready
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Image.memory(
+                            result!.image,
+                            fit: BoxFit.contain,
+                          ),
+                        )
+                      : error != null
+                      ? Center(
+                          child: Text(
+                            error!,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        )
+                      : _PhotoBoothGeneratingView(
+                          photoPath: widget.photoPath,
+                          motion: _motionController,
+                        ),
+                ),
+              ),
+            ),
+            SizedBox(height: layout.scaled(14, small: 10, large: 20)),
             if (error != null)
               SelfxKioskButton(
                 label: 'Try Again',
                 icon: Icons.refresh,
                 onPressed: _generate,
               ),
-            if (result != null)
+            if (ready)
               SelfxKioskButton(
                 label: 'Get my photo',
                 icon: Icons.qr_code_2,
@@ -534,8 +748,7 @@ class _PhotoBoothGenerationScreenState
                   ),
                 ),
               ),
-            if (result != null) const SizedBox(height: 12),
-            if (result != null)
+            if (ready)
               SelfxKioskButton(
                 label: 'Try another look',
                 icon: Icons.refresh,
@@ -543,7 +756,6 @@ class _PhotoBoothGenerationScreenState
                   context,
                 ).popUntil((route) => route.settings.name == 'photo-booth'),
               ),
-            const SizedBox(height: 12),
             TextButton.icon(
               onPressed: () =>
                   Navigator.of(context).popUntil((route) => route.isFirst),
@@ -551,8 +763,74 @@ class _PhotoBoothGenerationScreenState
               label: const Text('Home'),
             ),
           ],
-        ),
-      ),
+        );
+      },
     ),
   );
+}
+
+class _PhotoBoothGeneratingView extends StatelessWidget {
+  const _PhotoBoothGeneratingView({
+    required this.photoPath,
+    required this.motion,
+  });
+
+  final String photoPath;
+  final Animation<double> motion;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = KioskLayoutMetrics.fromSize(MediaQuery.sizeOf(context));
+    final previewSize = layout.scaled(
+      176,
+      small: 128,
+      large: 220,
+      extraLarge: 280,
+    );
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            width: previewSize,
+            height: previewSize,
+            child: Image.file(File(photoPath), fit: BoxFit.cover),
+          ),
+        ),
+        SizedBox(height: layout.scaled(28, small: 18, large: 36)),
+        SizedBox(
+          width: layout.scaled(108, small: 84, large: 132),
+          height: layout.scaled(108, small: 84, large: 132),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              RotationTransition(
+                turns: motion,
+                child: CircularProgressIndicator(
+                  strokeWidth: layout.scaled(8, small: 6, large: 10),
+                  color: SelfxKioskTokens.primary,
+                  backgroundColor: SelfxKioskTokens.primary.withValues(
+                    alpha: 0.15,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.auto_awesome,
+                color: SelfxKioskTokens.primary,
+                size: layout.scaled(42, small: 34, large: 52),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: layout.scaled(18, small: 12, large: 24)),
+        Text(
+          'Just a moment.',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: SelfxKioskTokens.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
 }

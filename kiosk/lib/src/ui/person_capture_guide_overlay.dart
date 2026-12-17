@@ -14,12 +14,14 @@ class PersonCaptureGuideOverlay extends StatelessWidget {
     this.countdownActive = false,
     this.reserveUploadAction = false,
     this.headerLeading,
+    this.selectedLookLabel,
   });
 
   final CaptureScope captureScope;
   final bool countdownActive;
   final bool reserveUploadAction;
   final Widget? headerLeading;
+  final String? selectedLookLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +73,32 @@ class PersonCaptureGuideOverlay extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (selectedLookLabel != null) ...[
+                  const SizedBox(height: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.58),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.26),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 7,
+                      ),
+                      child: Text(
+                        selectedLookLabel!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Expanded(
                   child: Stack(

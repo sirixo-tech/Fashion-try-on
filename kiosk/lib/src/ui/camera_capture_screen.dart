@@ -226,6 +226,7 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                               .garmentInput
                               ?.isCatalogProduct ==
                           true,
+                      selectedLookLabel: widget.photoBoothLookLabel,
                     ),
                   ),
                 if (!_showFramingGuide(cameraState, flowState))
@@ -236,33 +237,6 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                       child: Padding(
                         padding: EdgeInsets.all(layout.pagePadding),
                         child: back,
-                      ),
-                    ),
-                  ),
-                if (widget.photoBoothLookLabel != null)
-                  Positioned(
-                    top: layout.scaled(100, small: 80, large: 120),
-                    left: layout.pagePadding,
-                    right: layout.pagePadding,
-                    child: Center(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 10,
-                          ),
-                          child: Text(
-                            widget.photoBoothLookLabel!,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
                       ),
                     ),
                   ),
@@ -518,6 +492,7 @@ class CaptureFramingGuideOverlay extends StatelessWidget {
     this.countdownActive = false,
     this.reserveUploadAction = false,
     this.headerLeading,
+    this.selectedLookLabel,
   });
 
   final PhotoAcquisitionPurpose purpose;
@@ -526,6 +501,7 @@ class CaptureFramingGuideOverlay extends StatelessWidget {
   final bool countdownActive;
   final bool reserveUploadAction;
   final Widget? headerLeading;
+  final String? selectedLookLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -536,6 +512,7 @@ class CaptureFramingGuideOverlay extends StatelessWidget {
         countdownActive: countdownActive,
         reserveUploadAction: reserveUploadAction,
         headerLeading: headerLeading,
+        selectedLookLabel: selectedLookLabel,
       );
     }
     final title =

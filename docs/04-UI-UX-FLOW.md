@@ -4003,10 +4003,18 @@ Kiosk configuration sync carries the Store selection; the customer home screen
 shows exactly those two module buttons.
 
 Photo Booth follows the existing kiosk style. After customer consent, the
-customer chooses Funny Images, Background Change or Photo Frames, then a look
-from an illustrated thumbnail list. The existing camera countdown and capture
-review remain available, along with the existing QR mobile-photo upload path.
-The kiosk sends the accepted photo to the SelfX API for the selected look and
-shows generating, ready and retry states. The ready screen shows the generated
-image, a Get my photo QR action, Try another look and Home. The QR opens a
-private download page; the generated image and its link expire after 24 hours.
+customer chooses Funny Images, Background Change or Photo Frames from category
+tabs, then selects an option from a two-column grid of distinct, relevant image
+thumbnails. Long option lists use page controls so the grid and actions fit the
+kiosk viewport without scrolling. Use
+the established Try-On header: back control and centered SelfX logo above a
+centered screen title, with no extra subtitle. The selected look is shown below
+the capture guidance row so it does not overlap the camera controls or guide.
+The existing camera countdown and capture review remain available, along with
+the existing QR mobile-photo upload path. The kiosk sends the accepted photo to
+the SelfX API for the selected look and shows an animated generating screen
+with a preview of the captured photo, the selected look and a SelfX-orange
+progress treatment. Do not expose AI provider or model names. The ready screen
+shows the generated image, a Get my photo QR action, Try another look and Home.
+The QR opens a private download page; the generated image and its link expire
+after 24 hours.

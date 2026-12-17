@@ -1,4 +1,5 @@
 {
+  "selfxKioskApiBaseUrl": "https://selfxapi-production.up.railway.app",
   "selfxCustomerApiBaseUrl": "https://selfxapi-production.up.railway.app",
   "firebase": {
     "android": {
