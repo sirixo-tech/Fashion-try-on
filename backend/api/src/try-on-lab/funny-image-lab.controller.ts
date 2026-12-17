@@ -7,7 +7,6 @@ import { ApiErrorException } from "../common/api-error.exception.js";
 import { TechnicalImageValidationError, validateTechnicalImageBuffer } from "../common/image-validation.js";
 import {
   FunnyImageLabService,
-  FUNNY_IMAGE_OPTIONS,
   isFunnyImageOption,
 } from "./funny-image-lab.service.js";
 import { TRY_ON_LAB_MAX_IMAGE_BYTES } from "./try-on-lab.constants.js";
@@ -51,7 +50,7 @@ export class FunnyImageLabController {
           }
           image = { buffer, mimeType: metadata.mimeType };
         } else {
-          if (!["funny", "background", "frame", "previousFunny"].includes(part.fieldname) ||
+          if (!["funny", "background", "frame"].includes(part.fieldname) ||
             typeof part.value !== "string" || fields.has(part.fieldname)) {
             throw invalidInput("Choose supported image options.");
           }
@@ -68,7 +67,6 @@ export class FunnyImageLabController {
     const funny = fields.get("funny");
     const background = fields.get("background");
     const frame = fields.get("frame");
-    const previousFunny = fields.get("previousFunny");
     if (!image || !funny || !isFunnyImageOption("FUNNY", funny) ||
       !background || !isFunnyImageOption("BACKGROUND", background) ||
       !frame || !isFunnyImageOption("FRAME", frame)) {
@@ -77,17 +75,12 @@ export class FunnyImageLabController {
     if (funny === "NONE" && background === "NONE" && frame === "NONE") {
       throw invalidInput("Choose at least one image option.");
     }
-    if (previousFunny && (funny !== "SURPRISE" || previousFunny === "SURPRISE" || previousFunny === "NONE" ||
-      !(FUNNY_IMAGE_OPTIONS.FUNNY as readonly string[]).includes(previousFunny))) {
-      throw invalidInput("Invalid previous funny image option.");
-    }
     return this.lab.generate({
       image: image.buffer,
       mimeType: image.mimeType,
       funny,
       background,
       frame,
-      ...(previousFunny ? { previousFunny } : {}),
     });
   }
 }

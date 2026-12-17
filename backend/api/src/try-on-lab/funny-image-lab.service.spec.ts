@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 
-import { FUNNY_IMAGE_OPTIONS, FunnyImageLabService, isFunnyImageOption } from "./funny-image-lab.service.js";
+import { FUNNY_IMAGE_OPTIONS, FunnyImageLabService } from "./funny-image-lab.service.js";
 
 const originalFetch = global.fetch;
 const originalEnabled = process.env.TRYON_LAB_ENABLED;
@@ -55,22 +55,27 @@ describe("FunnyImageLabService", () => {
     expect(result).toMatchObject({ funny: "CARTOON", background: "NONE", frame: "NONE" });
   });
 
-  it("resolves Surprise Me to a different curated funny scene", async () => {
+  it("creates a fresh Surprise Me scene from a randomized genre", async () => {
     process.env.TRYON_LAB_ENABLED = "true";
     process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY = "test-key";
-    global.fetch = vi.fn().mockResolvedValue({
+    const fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ candidates: [{ content: { parts: [
         { inlineData: { mimeType: "image/png", data: "aW1hZ2U=" } },
       ] } }] }),
     });
+    global.fetch = fetch;
 
     const result = await new FunnyImageLabService().generate({
-      ...input(), funny: "SURPRISE", previousFunny: "SPACE",
+      ...input(), funny: "SURPRISE",
     });
-    expect(result.funny).not.toBe("SPACE");
-    expect(result.funny).not.toBe("SURPRISE");
-    expect(isFunnyImageOption("FUNNY", result.funny)).toBe(true);
+    const request = JSON.parse(fetch.mock.calls[0]![1].body);
+    expect(request.contents[0].parts[1].text).toMatch(
+      /comedy|light spooky horror|fantasy|science fiction|adventure|mystery|retro pop culture|surreal dreamscape/,
+    );
+    expect(request.contents[0].parts[1].text).toContain("recognizable face");
+    expect(request.contents[0].parts[1].text).toContain("outfit or costume may change");
+    expect(result.funny).toBe("SURPRISE");
   });
 
   it("requests a background-only edit for background mode", async () => {

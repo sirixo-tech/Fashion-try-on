@@ -60,7 +60,7 @@ export default function StoreKioskModulesPanel({ storeId, accessToken, canEdit }
       });
       setSettings(result);
       setSelected(result.selectedModules);
-      setMessage("Module selection saved. Kiosk behavior will be updated in a later phase.");
+      setMessage("Kiosk module selection saved.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save module selection.");
     } finally {

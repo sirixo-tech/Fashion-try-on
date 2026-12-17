@@ -27,7 +27,6 @@ export const FUNNY_IMAGE_OPTIONS = {
 } as const;
 export type FunnyImageMode = keyof typeof FUNNY_IMAGE_OPTIONS;
 export type FunnyChoice = (typeof FUNNY_IMAGE_OPTIONS.FUNNY)[number];
-type ResolvedFunnyChoice = Exclude<FunnyChoice, "SURPRISE">;
 export type BackgroundChoice = (typeof FUNNY_IMAGE_OPTIONS.BACKGROUND)[number];
 export type FrameChoice = (typeof FUNNY_IMAGE_OPTIONS.FRAME)[number];
 
@@ -60,6 +59,22 @@ const funnyPrompts = {
   MAIN_CHARACTER: "Give this person a playful main-character moment walking through a lively city scene with confetti and a dramatic breeze.",
   FESTIVAL_CHAOS: "Show this person at a cheerful music festival where a friendly inflatable dinosaur has wandered into the photo.",
 } as const;
+
+const surpriseGenres = [
+  "comedy",
+  "light spooky horror",
+  "fantasy",
+  "science fiction",
+  "adventure",
+  "mystery",
+  "retro pop culture",
+  "surreal dreamscape",
+] as const;
+
+function surprisePrompt(): string {
+  const genre = surpriseGenres[randomInt(surpriseGenres.length)];
+  return `Invent a fresh, original photobooth scene in the ${genre} genre. Create a visually clear, imaginative scenario with an unexpected twist; do not reuse a named preset or add written text. The person's outfit or costume may change to fit the scene. Preserve the person's recognizable face and identity. Keep the result suitable for a public audience; spooky horror must stay playful and non-graphic, with no gore, graphic violence, or sexual content.`;
+}
 
 const backgroundPrompts = {
   BEACH: "Replace the background with a sunny beach and gentle ocean waves.",
@@ -129,7 +144,6 @@ export class FunnyImageLabService {
     funny: FunnyChoice;
     background: BackgroundChoice;
     frame: FrameChoice;
-    previousFunny?: string;
   }) {
     this.assertEnabled();
     return this.generateForKiosk(input);
@@ -141,7 +155,6 @@ export class FunnyImageLabService {
     funny: FunnyChoice;
     background: BackgroundChoice;
     frame: FrameChoice;
-    previousFunny?: string;
   }): Promise<{
     imageDataUri: string;
     model: string;
@@ -149,14 +162,16 @@ export class FunnyImageLabService {
     background: BackgroundChoice;
     frame: FrameChoice;
   }> {
-    const funny = this.resolveFunny(input.funny, input.previousFunny);
+    const funny = input.funny;
     let image = input.image;
     let mimeType = input.mimeType;
     if (funny !== "NONE") {
       const generated = await this.generateWithGemini(
         image,
         mimeType,
-        `${funnyPrompts[funny]} Keep the person's face recognizable, clothing appropriate, and the result family-friendly. Do not add text.`,
+        funny === "SURPRISE"
+          ? surprisePrompt()
+          : `${funnyPrompts[funny]} Keep the person's face recognizable and identity intact. Clothing may change to fit the scene. Keep the result suitable for a public audience and do not add text.`,
       );
       image = generated.image;
       mimeType = generated.mimeType;
@@ -165,12 +180,13 @@ export class FunnyImageLabService {
       const generated = await this.generateWithGemini(
         image,
         mimeType,
-        `${backgroundPrompts[input.background]} Keep the person, face, expression, clothing, and pose unchanged. Edit only the background. Do not add text.`,
+        `${backgroundPrompts[input.background]} Preserve the person exactly, including their recognizable face, expression, hair, clothing, accessories, and pose. Edit only the background; do not alter any part of the person. Do not add text.`,
       );
       image = generated.image;
       mimeType = generated.mimeType;
     }
     if (input.frame !== "NONE") {
+      // Frames are added locally as borders and never sent as an image edit.
       image = await this.applyFrame(image, input.frame);
       mimeType = "image/png";
     }
@@ -261,17 +277,6 @@ export class FunnyImageLabService {
     }
 
     return { image: Buffer.from(resultImage.data, "base64"), mimeType: resultImage.mimeType };
-  }
-
-  private resolveFunny(funny: FunnyChoice, previousFunny?: string): ResolvedFunnyChoice {
-    if (funny !== "SURPRISE") {
-      return funny;
-    }
-    const scenes = FUNNY_IMAGE_OPTIONS.FUNNY.filter(
-      (scene): scene is Exclude<ResolvedFunnyChoice, "NONE"> =>
-        scene !== "NONE" && scene !== "SURPRISE" && scene !== previousFunny,
-    );
-    return scenes[randomInt(scenes.length)]!;
   }
 
   private async applyFrame(image: Buffer, style: FrameStyle): Promise<Buffer> {

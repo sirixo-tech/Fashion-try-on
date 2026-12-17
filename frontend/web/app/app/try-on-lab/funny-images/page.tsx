@@ -102,7 +102,7 @@ export default function FunnyImageLabPage() {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  async function generate(regenerate = false) {
+  async function generate() {
     if (session.status !== "authenticated" || !file || busy) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
       setError("Choose a JPEG, PNG, or WebP photo up to 8 MB.");
@@ -115,9 +115,6 @@ export default function FunnyImageLabPage() {
     form.append("funny", funny);
     form.append("background", background);
     form.append("frame", frame);
-    if (regenerate && funny === "SURPRISE" && result?.funny) {
-      form.append("previousFunny", result.funny);
-    }
     try {
       setResult(await selfxApi<Result>("/api/v1/try-on-lab/funny-images", {
         method: "POST", body: form, accessToken: session.accessToken,
@@ -214,8 +211,8 @@ export default function FunnyImageLabPage() {
               </Button>
               <p className="mt-auto border-t pt-4 text-xs text-muted-foreground">
                 {funny !== "NONE" || background !== "NONE"
-                  ? frame !== "NONE" ? "Gemini Nano Banana 2 Lite + SelfX frame" : "Gemini Nano Banana 2 Lite"
-                  : frame !== "NONE" ? "Decorative frame applied by SelfX" : "Choose at least one option"}
+                  ? frame !== "NONE" ? "Your selected transformation and frame will be applied." : "Your selected photo transformation will be applied."
+                  : frame !== "NONE" ? "Your selected frame will be applied." : "Choose at least one option."}
               </p>
             </CardContent>
           </Card>
@@ -235,7 +232,7 @@ export default function FunnyImageLabPage() {
                   className={buttonVariants({ variant: "outline", className: "flex-1" })}>
                   <DownloadIcon aria-hidden="true" /> Download
                 </a>
-                {funny !== "NONE" || background !== "NONE" ? <Button type="button" variant="outline" className="flex-1" onClick={() => void generate(true)} disabled={busy}>
+                {funny !== "NONE" || background !== "NONE" ? <Button type="button" variant="outline" className="flex-1" onClick={() => void generate()} disabled={busy}>
                   <RotateCcwIcon aria-hidden="true" /> Regenerate
                 </Button> : null}
               </div> : null}

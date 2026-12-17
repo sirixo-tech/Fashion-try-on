@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -48,32 +49,43 @@ export function AppSidebar({
   dashboardSwitch?: DashboardSwitch;
 }) {
   const initiallyOpen = useMemo(
-    () =>
-      new Set(
-        items
-          .filter((item) =>
-            item.children?.some((child) => isActive(child, activePath)),
-          )
-          .map((item) => item.label),
-      ),
+    () => items.find((item) =>
+      item.children?.some((child) => isActive(child, activePath)),
+    )?.label ?? null,
     [activePath, items],
   );
-  const [openGroups, setOpenGroups] = useState<Set<string>>(initiallyOpen);
+  const [openGroup, setOpenGroup] = useState<string | null>(initiallyOpen);
+  const navRef = useRef<HTMLElement>(null);
+  const groupRefs = useRef(new Map<string, HTMLDivElement>());
+  const groupToReveal = useRef<string | null>(null);
   const navId = useId();
   useEffect(() => {
-    setOpenGroups((current) => new Set([...current, ...initiallyOpen]));
+    setOpenGroup(initiallyOpen);
   }, [initiallyOpen]);
 
-  function toggleGroup(label: string) {
-    setOpenGroups((current) => {
-      const next = new Set(current);
-      if (next.has(label)) {
-        next.delete(label);
-      } else {
-        next.add(label);
-      }
-      return next;
+  useEffect(() => {
+    const label = groupToReveal.current;
+    const nav = navRef.current;
+    const group = label ? groupRefs.current.get(label) : null;
+    if (!nav || !group) return;
+    groupToReveal.current = null;
+    requestAnimationFrame(() => {
+      const navBounds = nav.getBoundingClientRect();
+      const groupBounds = group.getBoundingClientRect();
+      const delta = groupBounds.height >= navBounds.height
+        ? groupBounds.top - navBounds.top
+        : groupBounds.bottom > navBounds.bottom
+          ? groupBounds.bottom - navBounds.bottom
+          : groupBounds.top < navBounds.top
+            ? groupBounds.top - navBounds.top
+            : 0;
+      if (delta) nav.scrollBy({ top: delta, behavior: "smooth" });
     });
+  }, [openGroup]);
+
+  function toggleGroup(label: string) {
+    groupToReveal.current = openGroup === label ? null : label;
+    setOpenGroup((current) => current === label ? null : label);
   }
 
   return (
@@ -111,6 +123,7 @@ export function AppSidebar({
         ) : null}
       </div>
       <nav
+        ref={navRef}
         className={cn(
           "flex-1 space-y-1 overflow-y-auto pb-4",
           collapsed ? "px-2" : "px-2.5",
@@ -120,7 +133,7 @@ export function AppSidebar({
         {items.map((item, index) => {
           const hasChildren = Boolean(item.children?.length);
           const active = isActive(item, activePath);
-          const open = openGroups.has(item.label);
+          const open = openGroup === item.label;
 
           if (item.href === "/app/dashboard" && dashboardSwitch) {
             return (
@@ -183,7 +196,14 @@ export function AppSidebar({
 
           if (hasChildren) {
             return (
-              <div key={item.label} className="space-y-1">
+              <div
+                key={item.label}
+                ref={(node) => {
+                  if (node) groupRefs.current.set(item.label, node);
+                  else groupRefs.current.delete(item.label);
+                }}
+                className="space-y-1"
+              >
                 <NavButton
                   item={item}
                   active={active}
@@ -193,9 +213,8 @@ export function AppSidebar({
                   onClick={() => {
                     if (collapsed && onToggleCollapsed) {
                       onToggleCollapsed();
-                      setOpenGroups(
-                        (current) => new Set([...current, item.label]),
-                      );
+                      groupToReveal.current = item.label;
+                      setOpenGroup(item.label);
                     } else toggleGroup(item.label);
                   }}
                 />
