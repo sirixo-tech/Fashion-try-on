@@ -3580,3 +3580,32 @@ Use explicit purchaseKind on ShopifyBillingAgreement and StorePlanPurchase to di
 StoreSubscription metadata retains the frozen creditPackTerms/prepaidProfileTerms and independent paygPlanTerms/paygEnabled authority. Each newly purchased pack updates its configured feature/channel/location/kiosk profile without disabling approved usage billing. StoreCreditReservation reserves shared available credits under the subscription lock before provider execution; each run has a unique tenant-bound reservation. Successful result persistence consumes the reservation exactly once in CreditLedgerEntry. Failed runs release it; expired unattached reservations can be reclaimed. Prepaid runs never reserve a Shopify usage cap or create a usage charge. Remaining permitted usage uses the approved rate/cap and existing successful-generation settlement. PhonePe checkout and historical usage bills retain exact accepted account snapshots and amount verification. Existing personal mobile wallets are separate.
 
 Migration 20261126030000_store_credit_packs preserves all ledger quantities, marks historical contracts separately and removes monthly expiry from existing active fixed-credit profiles. Authenticated Shopify reconciliation retires old monthly credit subscriptions through native cancellation and verifies the result. New checkout is blocked while a legacy recurring credit agreement remains active. No production charge is cancelled by the SQL migration.
+
+### LIVE-TRY-ON-WEB-PILOT — Internal browser integration
+
+The first iKawn integration is an authenticated internal Live Try-On Lab under
+`/app/try-on-lab/live` and `/api/v1/try-on-lab/live`. It remains behind
+`TRYON_LAB_ENABLED=true` and SelfX staff authentication. The SelfX API creates
+iKawn sessions with `IKAWN_API_KEY`; the key is never sent to browser code. The
+browser uses iKawn's hosted SDK and receives only the scoped session response.
+Requests use an idempotency key and session responses use
+`Cache-Control: no-store`.
+
+Platform Settings controls the lab session countdown. The default is 30 seconds;
+allowed values are 10–120 seconds, with 20, 30 and 60 second presets. The web
+client opens a local camera preview on page entry and starts the countdown when
+the processed provider stream is available. It disconnects the session at
+expiry. This is a lab client limit and does not change iKawn account
+quotas or enforce production usage limits.
+The browser prefers an uncropped native 16:9 HD camera mode. If the camera or
+provider returns another ratio, the full video remains visible in the
+rectangular preview without stretching or cropping.
+
+The lab records only the processed remote video stream in browser memory using
+`MediaRecorder`. The user may download the WebM file after ending the session.
+The recording is not uploaded to SelfX, persisted in browser storage or saved
+by the SelfX API. Unsupported browser recording displays an unavailable state.
+Customer-facing live recording and production plan usage accounting require a
+separate approved product and privacy design. Kiosk integration remains later
+work and must address the existing kiosk rule that KIOSK-2A camera frames stay
+local.

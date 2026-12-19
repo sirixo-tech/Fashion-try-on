@@ -37,6 +37,7 @@ import {
   ShieldIcon,
   StoreIcon,
   UsersIcon,
+  VideoIcon,
 } from "lucide-react";
 
 import {
@@ -130,6 +131,11 @@ const navItems: SelfxNavItem[] = [
         href: "/app/try-on-lab/funny-images",
         label: "Funny Image Lab",
         icon: SparklesIcon,
+      },
+      {
+        href: "/app/try-on-lab/live",
+        label: "Live Try-On Lab",
+        icon: VideoIcon,
       },
     ],
   },

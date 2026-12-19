@@ -72,6 +72,10 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [customSessionDurationSelected, setCustomSessionDurationSelected] =
+    useState(false);
+  const [customSessionDurationDraft, setCustomSessionDurationDraft] =
+    useState("");
   const controlsDisabled = loading || saving;
 
   useEffect(() => {
@@ -97,6 +101,9 @@ export default function SettingsPage() {
           getPlatformMediaUploadSettings(accessToken),
         ]);
       setSettings(nextSettings);
+      setCustomSessionDurationDraft(
+        String(nextSettings.liveTryOnSessionDurationSeconds),
+      );
       setLoginSettings(nextLoginSettings);
       setMediaSettings(nextMediaSettings);
     } catch (caught) {
@@ -145,6 +152,28 @@ export default function SettingsPage() {
         }),
       );
       setSuccessMessage("Default currency saved.");
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function setLiveTryOnSessionDuration(
+    liveTryOnSessionDurationSeconds: number,
+  ) {
+    if (!accessToken || !settings || controlsDisabled) return;
+    setSaving(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      setSettings(
+        await updatePlatformVirtualTryOnSettings(accessToken, {
+          liveTryOnSessionDurationSeconds,
+        }),
+      );
+      setCustomSessionDurationDraft(String(liveTryOnSessionDurationSeconds));
+      setSuccessMessage("Live Try-On session limit saved.");
     } catch (caught) {
       setError(messageFor(caught));
     } finally {
@@ -331,6 +360,81 @@ export default function SettingsPage() {
                       options={platformCurrencyOptions}
                       onChange={(value) => void setDefaultCurrency(value)}
                     />
+                  </div>
+                  <div className={`${styles.row} border-t text-sm`}>
+                    <div>
+                      <Label htmlFor="live-try-on-session-limit">
+                        Live Try-On session limit
+                      </Label>
+                      <div className="text-muted-foreground">
+                        Maximum time for a Live Try-On Lab session. Custom
+                        values can be from 10 to 120 seconds.
+                      </div>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-[180px_120px]">
+                      <SelectMenu
+                        id="live-try-on-session-limit"
+                        disabled={controlsDisabled}
+                        ariaLabel="Live Try-On session limit"
+                        value={
+                          [20, 30, 60].includes(
+                            settings.liveTryOnSessionDurationSeconds,
+                          ) && !customSessionDurationSelected
+                            ? String(settings.liveTryOnSessionDurationSeconds)
+                            : "custom"
+                        }
+                        options={[
+                          { value: "20", label: "20 seconds" },
+                          { value: "30", label: "30 seconds" },
+                          { value: "60", label: "60 seconds" },
+                          { value: "custom", label: "Custom" },
+                        ]}
+                        onChange={(value) => {
+                          if (value === "custom") {
+                            setCustomSessionDurationSelected(true);
+                            setCustomSessionDurationDraft(
+                              String(settings.liveTryOnSessionDurationSeconds),
+                            );
+                          } else {
+                            setCustomSessionDurationSelected(false);
+                            void setLiveTryOnSessionDuration(Number(value));
+                          }
+                        }}
+                      />
+                      {(customSessionDurationSelected ||
+                        ![20, 30, 60].includes(
+                          settings.liveTryOnSessionDurationSeconds,
+                        )) && (
+                        <Input
+                          aria-label="Custom session duration in seconds"
+                          type="number"
+                          min={10}
+                          max={120}
+                          step={1}
+                          value={customSessionDurationDraft}
+                          disabled={controlsDisabled}
+                          onChange={(event) =>
+                            setCustomSessionDurationDraft(event.target.value)
+                          }
+                          onBlur={(event) => {
+                            const seconds = Number(event.target.value);
+                            if (
+                              Number.isInteger(seconds) &&
+                              seconds >= 10 &&
+                              seconds <= 120
+                            ) {
+                              void setLiveTryOnSessionDuration(seconds);
+                            } else {
+                              setCustomSessionDurationDraft(
+                                String(
+                                  settings.liveTryOnSessionDurationSeconds,
+                                ),
+                              );
+                            }
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               </section>

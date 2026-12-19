@@ -122,6 +122,7 @@ const platformOrStoreAccessHrefs = new Set([
   "/app/try-on-lab/garments",
   "/app/try-on-lab/jewellery",
   "/app/try-on-lab/funny-images",
+  "/app/try-on-lab/live",
 ]);
 
 const alwaysVisibleHrefs = new Set([
@@ -229,8 +230,7 @@ export function canSeeHref(href: string, access: NavigationAccess): boolean {
       (access.storePlatformBypass ? [] : access.storePermissions);
     if (route === "/app/products" || route === "/app/online-store")
       return codes.includes("stores.view");
-    if (route === "/app/store-settings")
-      return codes.includes("stores.view");
+    if (route === "/app/store-settings") return codes.includes("stores.view");
     if (route === "/app/labels-printing")
       return codes.includes("stores.update");
     return (

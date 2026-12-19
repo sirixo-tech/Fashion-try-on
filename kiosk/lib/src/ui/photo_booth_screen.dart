@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -28,7 +29,7 @@ const photoBoothCategories = [
   ),
   ('FRAME', 'Photo Frames', Icons.crop_original_outlined, Color(0xFFA35B1D)),
 ];
-const _photoBoothPageSize = 7;
+const _photoBoothLoadMoreCount = 6;
 
 const photoBoothLooks = <String, List<PhotoBoothLook>>{
   'FUNNY': [
@@ -126,7 +127,7 @@ class PhotoBoothScreen extends StatefulWidget {
 
 class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
   String category = 'FUNNY';
-  int pageIndex = 0;
+  int visibleLookCount = _photoBoothLoadMoreCount;
   PhotoBoothLook? selectedLook;
   bool opening = false;
 
@@ -185,30 +186,9 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
         builder: (context, constraints) {
           final layout = KioskLayoutMetrics.fromConstraints(constraints);
           final looks = photoBoothLooks[category]!;
-          final pageCount = (looks.length / _photoBoothPageSize).ceil();
-          final pageLooks = looks
-              .skip(pageIndex * _photoBoothPageSize)
-              .take(_photoBoothPageSize)
-              .toList();
-          final rows = (pageLooks.length / 2).ceil();
           final footerHeight = layout.scaled(58, small: 58, large: 66);
           final headerHeight = layout.scaled(48, small: 48, large: 54);
           final titleHeight = layout.scaled(42, small: 36, large: 48);
-          const tabsHeight = 48.0;
-          final pageControlHeight = layout.scaled(48, small: 48, large: 56);
-          final verticalGaps = layout.scaled(48, small: 34, large: 62);
-          final gridHeight =
-              (constraints.maxHeight -
-                      headerHeight -
-                      titleHeight -
-                      tabsHeight -
-                      footerHeight -
-                      pageControlHeight -
-                      verticalGaps)
-                  .clamp(1.0, constraints.maxHeight);
-          final cardHeight = (gridHeight - (rows - 1) * layout.panelGap) / rows;
-          final cardWidth = (constraints.maxWidth - layout.panelGap) / 2;
-          final imageHeight = (cardHeight - 38).clamp(1.0, cardHeight);
           return Column(
             children: [
               SizedBox(
@@ -264,7 +244,7 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
                               ? null
                               : () => setState(() {
                                   category = item.$1;
-                                  pageIndex = 0;
+                                  visibleLookCount = _photoBoothLoadMoreCount;
                                   selectedLook = null;
                                 }),
                         ),
@@ -272,26 +252,23 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
                     ),
                 ],
               ),
-              SizedBox(height: layout.scaled(14, small: 10, large: 18)),
-              SizedBox(
-                height: gridHeight,
+              SizedBox(height: layout.scaled(12, small: 8, large: 16)),
+              Expanded(
                 child: GridView.builder(
-                  key: ValueKey('$category-$pageIndex'),
-                  physics: const NeverScrollableScrollPhysics(),
+                  key: ValueKey(category),
                   padding: EdgeInsets.zero,
-                  itemCount: pageLooks.length,
+                  itemCount: visibleLookCount.clamp(0, looks.length),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: layout.panelGap,
                     mainAxisSpacing: layout.panelGap,
-                    childAspectRatio: cardWidth / cardHeight,
+                    childAspectRatio: 0.86,
                   ),
                   itemBuilder: (context, index) {
-                    final look = pageLooks[index];
+                    final look = looks[index];
                     return _PhotoBoothChoiceCard(
                       look: look,
                       selected: selectedLook == look,
-                      imageHeight: imageHeight,
                       onTap: opening
                           ? null
                           : () => setState(() => selectedLook = look),
@@ -299,36 +276,31 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
                   },
                 ),
               ),
-              SizedBox(height: layout.scaled(12, small: 8, large: 16)),
-              SizedBox(
-                height: pageControlHeight,
-                child: Row(
+              if (visibleLookCount < looks.length) ...[
+                SizedBox(height: layout.scaled(10, small: 8, large: 14)),
+                SelfxKioskButton(
+                  key: const Key('load-more-photo-booth-options'),
+                  label: 'Load More',
+                  icon: Icons.expand_more,
+                  onPressed: opening
+                      ? null
+                      : () => setState(() {
+                          visibleLookCount =
+                              (visibleLookCount + _photoBoothLoadMoreCount)
+                                  .clamp(0, looks.length);
+                        }),
+                  backgroundColor: SelfxKioskTokens.surface,
+                  foregroundColor: SelfxKioskTokens.primary,
+                  borderColor: SelfxKioskTokens.primary,
+                  borderRadius: 10,
+                  minHeight: 56,
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      tooltip: 'Previous options',
-                      onPressed: pageIndex == 0
-                          ? null
-                          : () => setState(() => pageIndex -= 1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Text(
-                      'Page ${pageIndex + 1} of $pageCount',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: SelfxKioskTokens.textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'More options',
-                      onPressed: pageIndex >= pageCount - 1
-                          ? null
-                          : () => setState(() => pageIndex += 1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 12,
+                  ),
                 ),
-              ),
+              ],
               SizedBox(height: layout.scaled(10, small: 8, large: 12)),
               SelfxKioskButton(
                 label: opening ? 'Opening camera' : 'Continue',
@@ -413,13 +385,11 @@ class _PhotoBoothChoiceCard extends StatelessWidget {
   const _PhotoBoothChoiceCard({
     required this.look,
     required this.selected,
-    required this.imageHeight,
     required this.onTap,
   });
 
   final PhotoBoothLook look;
   final bool selected;
-  final double imageHeight;
   final VoidCallback? onTap;
 
   @override
@@ -444,34 +414,43 @@ class _PhotoBoothChoiceCard extends StatelessWidget {
           ),
           child: Column(
             children: [
-              SizedBox(
-                height: imageHeight,
-                width: double.infinity,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(asset, fit: BoxFit.cover),
-                    if (selected)
-                      Align(
-                        alignment: Alignment.topRight,
-                        child: Container(
-                          margin: const EdgeInsets.all(6),
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(
-                            color: SelfxKioskTokens.homeOrange,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check,
-                            color: Colors.white,
-                            size: 18,
-                          ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        asset,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.image_not_supported_outlined,
+                          color: SelfxKioskTokens.textMuted,
                         ),
                       ),
-                  ],
+                      if (selected)
+                        Align(
+                          alignment: Alignment.topRight,
+                          child: Container(
+                            margin: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: SelfxKioskTokens.homeOrange,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              Expanded(
+              SizedBox(
+                height: 42,
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -592,44 +571,71 @@ class _PhotoBoothGenerationScreenState extends State<PhotoBoothGenerationScreen>
   PhotoBoothResult? result;
   String? error;
   bool busy = false;
+  late PhotoBoothLook selectedLook;
+  late String selectedCategory;
+  double estimatedProgress = 0.08;
+  Timer? _progressTimer;
   late final AnimationController _motionController;
 
   @override
   void initState() {
     super.initState();
+    selectedLook = widget.look;
+    selectedCategory = widget.look.category;
     _motionController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat();
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
     unawaited(_generate());
   }
 
   @override
   void dispose() {
+    _progressTimer?.cancel();
     _motionController.dispose();
     super.dispose();
   }
 
-  Future<void> _generate() async {
+  Future<void> _generate([PhotoBoothLook? requestedLook]) async {
     if (busy) return;
+    final look = requestedLook ?? selectedLook;
+    _progressTimer?.cancel();
     setState(() {
       busy = true;
       error = null;
+      result = null;
+      selectedLook = look;
+      selectedCategory = look.category;
+      estimatedProgress = 0.08;
+    });
+    _progressTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted || !busy || estimatedProgress >= 0.9) return;
+      setState(
+        () => estimatedProgress = (estimatedProgress + 0.01).clamp(0, 0.9),
+      );
     });
     try {
       final image = await widget.gateway.generate(
         widget.photoPath,
-        widget.look,
+        look,
         widget.consentAcceptedAt,
       );
-      if (mounted) setState(() => result = image);
+      if (mounted) {
+        _progressTimer?.cancel();
+        setState(() {
+          result = image;
+          estimatedProgress = 1;
+        });
+      }
     } catch (_) {
       if (mounted) {
+        _progressTimer?.cancel();
         setState(
           () => error = 'Your photo could not be created. Please try again.',
         );
       }
     } finally {
+      _progressTimer?.cancel();
       if (mounted) setState(() => busy = false);
     }
   }
@@ -641,196 +647,473 @@ class _PhotoBoothGenerationScreenState extends State<PhotoBoothGenerationScreen>
     child: LayoutBuilder(
       builder: (context, constraints) {
         final layout = KioskLayoutMetrics.fromConstraints(constraints);
-        final ready = result != null;
-        return Column(
-          children: [
-            SizedBox(
-              height: layout.scaled(48, small: 42, large: 54),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      tooltip: 'Back',
-                      onPressed: busy
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back),
-                    ),
-                  ),
-                  SelfxLogo(height: layout.scaled(46, small: 38, large: 54)),
-                ],
-              ),
-            ),
-            SizedBox(height: layout.scaled(10, small: 6, large: 14)),
-            Text(
-              error != null
-                  ? 'Your photo could not be created'
-                  : ready
-                  ? 'Your photo is ready!'
-                  : 'Creating your look…',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            if (!ready && error == null) ...[
-              const SizedBox(height: 6),
-              Text(
-                widget.look.label,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: SelfxKioskTokens.textSecondary,
-                ),
-              ),
-            ],
-            SizedBox(height: layout.scaled(14, small: 10, large: 20)),
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: ready
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Image.memory(
-                            result!.image,
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : error != null
-                      ? Center(
-                          child: Text(
-                            error!,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        )
-                      : _PhotoBoothGeneratingView(
-                          photoPath: widget.photoPath,
-                          motion: _motionController,
-                        ),
-                ),
-              ),
-            ),
-            SizedBox(height: layout.scaled(14, small: 10, large: 20)),
-            if (error != null)
-              SelfxKioskButton(
-                label: 'Try Again',
-                icon: Icons.refresh,
-                onPressed: _generate,
-              ),
-            if (ready)
-              SelfxKioskButton(
-                label: 'Get my photo',
-                icon: Icons.qr_code_2,
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Get my photo'),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Scan with your phone to view and download your photo. The link expires in 24 hours.',
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: 240,
-                          height: 240,
-                          child: QrImageView(data: result!.shareUrl),
-                        ),
-                      ],
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Close'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (ready)
-              SelfxKioskButton(
-                label: 'Try another look',
-                icon: Icons.refresh,
-                onPressed: () => Navigator.of(
-                  context,
-                ).popUntil((route) => route.settings.name == 'photo-booth'),
-              ),
-            TextButton.icon(
-              onPressed: () =>
-                  Navigator.of(context).popUntil((route) => route.isFirst),
-              icon: const Icon(Icons.home_outlined),
-              label: const Text('Home'),
-            ),
-          ],
+        if (busy || error != null || result == null) {
+          return _PhotoBoothGenerationProgress(
+            layout: layout,
+            photoPath: widget.photoPath,
+            look: selectedLook,
+            progress: estimatedProgress,
+            motion: _motionController,
+            error: error,
+            onBack: busy ? null : () => Navigator.of(context).maybePop(),
+            onRetry: error == null ? null : () => unawaited(_generate()),
+          );
+        }
+        return _PhotoBoothResultView(
+          layout: layout,
+          image: result!.image,
+          category: selectedCategory,
+          selectedLook: selectedLook,
+          busy: busy,
+          onBack: () => Navigator.of(
+            context,
+          ).popUntil((route) => route.settings.name == 'photo-booth'),
+          onCategoryChanged: (value) =>
+              setState(() => selectedCategory = value),
+          onSelectLook: (look) => unawaited(_generate(look)),
+          onGetPhoto: () => _showPhotoQr(context, result!.shareUrl),
+          onHome: () =>
+              Navigator.of(context).popUntil((route) => route.isFirst),
         );
       },
     ),
   );
+
+  void _showPhotoQr(BuildContext context, String shareUrl) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Get my photo'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Scan with your phone to view and download your photo. The link expires in 24 hours.',
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: 240,
+              height: 240,
+              child: QrImageView(data: shareUrl),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _PhotoBoothGeneratingView extends StatelessWidget {
-  const _PhotoBoothGeneratingView({
+class _PhotoBoothGenerationProgress extends StatelessWidget {
+  const _PhotoBoothGenerationProgress({
+    required this.layout,
     required this.photoPath,
+    required this.look,
+    required this.progress,
     required this.motion,
+    required this.error,
+    required this.onBack,
+    required this.onRetry,
   });
 
+  final KioskLayoutMetrics layout;
   final String photoPath;
+  final PhotoBoothLook look;
+  final double progress;
   final Animation<double> motion;
+  final String? error;
+  final VoidCallback? onBack;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final layout = KioskLayoutMetrics.fromSize(MediaQuery.sizeOf(context));
-    final previewSize = layout.scaled(
-      176,
-      small: 128,
-      large: 220,
-      extraLarge: 280,
-    );
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            width: previewSize,
-            height: previewSize,
-            child: Image.file(File(photoPath), fit: BoxFit.cover),
+        _PhotoBoothHeader(layout: layout, onBack: onBack),
+        SizedBox(height: layout.scaled(10, small: 6, large: 14)),
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: 'Creating '),
+              const TextSpan(
+                text: 'Your Look',
+                style: TextStyle(color: SelfxKioskTokens.primary),
+              ),
+            ],
+          ),
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+        ),
+        SizedBox(height: layout.scaled(8, small: 6, large: 12)),
+        Text(
+          look.label,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: SelfxKioskTokens.textSecondary,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        SizedBox(height: layout.scaled(28, small: 18, large: 36)),
-        SizedBox(
-          width: layout.scaled(108, small: 84, large: 132),
-          height: layout.scaled(108, small: 84, large: 132),
-          child: Stack(
-            alignment: Alignment.center,
+        SizedBox(height: layout.scaled(16, small: 10, large: 24)),
+        Expanded(
+          child: Row(
             children: [
-              RotationTransition(
-                turns: motion,
-                child: CircularProgressIndicator(
-                  strokeWidth: layout.scaled(8, small: 6, large: 10),
-                  color: SelfxKioskTokens.primary,
-                  backgroundColor: SelfxKioskTokens.primary.withValues(
-                    alpha: 0.15,
+              Expanded(
+                child: _PhotoBoothPreviewCard(
+                  title: 'Your Photo',
+                  image: Image.file(
+                    File(photoPath),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
                   ),
                 ),
               ),
-              Icon(
-                Icons.auto_awesome,
-                color: SelfxKioskTokens.primary,
-                size: layout.scaled(42, small: 34, large: 52),
+              SizedBox(width: layout.panelGap),
+              Expanded(
+                child: _PhotoBoothPreviewCard(
+                  title: 'Selected Look',
+                  image: Image.asset(
+                    _thumbnailFor(look),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
+                  ),
+                ),
               ),
             ],
           ),
         ),
-        SizedBox(height: layout.scaled(18, small: 12, large: 24)),
+        SizedBox(height: layout.scaled(16, small: 10, large: 24)),
+        if (error != null)
+          Text(
+            error!,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          )
+        else
+          ScaleTransition(
+            scale: Tween<double>(
+              begin: 0.88,
+              end: 1.12,
+            ).animate(CurvedAnimation(parent: motion, curve: Curves.easeInOut)),
+            child: Icon(
+              Icons.auto_awesome,
+              color: SelfxKioskTokens.primary,
+              size: layout.scaled(38, small: 30, large: 48),
+            ),
+          ),
+        SizedBox(height: layout.scaled(10, small: 6, large: 14)),
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: layout.scaled(9, small: 7, large: 10),
+                  backgroundColor: const Color(0xFFE1E4E9),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    SelfxKioskTokens.primary,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: layout.scaled(10, small: 8)),
+            Text(
+              '${(progress * 100).round()}%',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: SelfxKioskTokens.primary,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
         Text(
-          'Just a moment.',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          error == null ? 'Bringing your style to life…' : 'Estimated progress',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: SelfxKioskTokens.textSecondary,
           ),
+        ),
+        if (error != null && onRetry != null) ...[
+          SizedBox(height: layout.scaled(10, small: 8, large: 14)),
+          SelfxKioskButton(
+            label: 'Try Again',
+            icon: Icons.refresh,
+            onPressed: onRetry,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PhotoBoothHeader extends StatelessWidget {
+  const _PhotoBoothHeader({required this.layout, required this.onBack});
+
+  final KioskLayoutMetrics layout;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: layout.scaled(48, small: 48, large: 54),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IconButton(
+            tooltip: 'Back',
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back),
+          ),
+        ),
+        SelfxLogo(height: layout.scaled(46, small: 38, large: 54)),
+      ],
+    ),
+  );
+}
+
+class _PhotoBoothPreviewCard extends StatelessWidget {
+  const _PhotoBoothPreviewCard({required this.title, required this.image});
+
+  final String title;
+  final Widget image;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: SelfxKioskTokens.border),
+      boxShadow: SelfxKioskTokens.cardShadow,
+    ),
+    child: Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox.expand(child: image),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PhotoBoothImageFallback extends StatelessWidget {
+  const _PhotoBoothImageFallback();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: SelfxKioskTokens.background,
+    child: Center(
+      child: Icon(
+        Icons.image_not_supported_outlined,
+        color: SelfxKioskTokens.textMuted,
+      ),
+    ),
+  );
+}
+
+class _PhotoBoothResultView extends StatelessWidget {
+  const _PhotoBoothResultView({
+    required this.layout,
+    required this.image,
+    required this.category,
+    required this.selectedLook,
+    required this.busy,
+    required this.onBack,
+    required this.onCategoryChanged,
+    required this.onSelectLook,
+    required this.onGetPhoto,
+    required this.onHome,
+  });
+
+  final KioskLayoutMetrics layout;
+  final Uint8List image;
+  final String category;
+  final PhotoBoothLook selectedLook;
+  final bool busy;
+  final VoidCallback onBack;
+  final ValueChanged<String> onCategoryChanged;
+  final ValueChanged<PhotoBoothLook> onSelectLook;
+  final VoidCallback onGetPhoto;
+  final VoidCallback onHome;
+
+  @override
+  Widget build(BuildContext context) {
+    final looks = photoBoothLooks[category]!;
+    return Column(
+      children: [
+        _PhotoBoothHeader(layout: layout, onBack: busy ? null : onBack),
+        SizedBox(height: layout.scaled(8, small: 4, large: 12)),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: SelfxKioskTokens.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.memory(
+              image,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
+            ),
+          ),
+        ),
+        SizedBox(height: layout.scaled(10, small: 8, large: 16)),
+        Row(
+          children: [
+            for (final item in photoBoothCategories)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    right: item == photoBoothCategories.last ? 0 : 8,
+                  ),
+                  child: _PhotoBoothCategoryTab(
+                    label: item.$2,
+                    icon: item.$3,
+                    selected: category == item.$1,
+                    onTap: busy ? null : () => onCategoryChanged(item.$1),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: layout.scaled(8, small: 6, large: 12)),
+        SizedBox(
+          height: layout.scaled(142, small: 120, large: 170),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: looks.length,
+            separatorBuilder: (_, _) => SizedBox(width: layout.panelGap / 2),
+            itemBuilder: (context, index) {
+              final look = looks[index];
+              return _PhotoBoothResultOption(
+                look: look,
+                selected:
+                    look.category == selectedLook.category &&
+                    look.option == selectedLook.option,
+                enabled: !busy,
+                width: layout.scaled(126, small: 104, large: 148),
+                onTap: () => onSelectLook(look),
+              );
+            },
+          ),
+        ),
+        SizedBox(height: layout.scaled(10, small: 8, large: 14)),
+        Row(
+          children: [
+            Expanded(
+              child: SelfxKioskButton(
+                label: 'Get My Photo',
+                icon: Icons.qr_code_2,
+                onPressed: busy ? null : onGetPhoto,
+                minHeight: layout.scaled(60, small: 56, large: 68),
+              ),
+            ),
+            SizedBox(width: layout.panelGap / 2),
+            Expanded(
+              child: SelfxKioskButton(
+                label: 'Back to Home',
+                icon: Icons.home_outlined,
+                variant: SelfxKioskButtonVariant.secondary,
+                onPressed: busy ? null : onHome,
+                minHeight: layout.scaled(60, small: 56, large: 68),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
+}
+
+class _PhotoBoothResultOption extends StatelessWidget {
+  const _PhotoBoothResultOption({
+    required this.look,
+    required this.selected,
+    required this.enabled,
+    required this.width,
+    required this.onTap,
+  });
+
+  final PhotoBoothLook look;
+  final bool selected;
+  final bool enabled;
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? SelfxKioskTokens.primary
+                  : SelfxKioskTokens.border,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Image.asset(
+                    _thumbnailFor(look),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+                child: Text(
+                  look.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

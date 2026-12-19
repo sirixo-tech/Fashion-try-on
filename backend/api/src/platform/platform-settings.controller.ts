@@ -103,6 +103,7 @@ export class PlatformSettingsController {
     return this.garmentPreviewSettings.updatePlatformSettings(
       dto.garmentPreviewEnabled,
       dto.defaultCurrency,
+      dto.liveTryOnSessionDurationSeconds,
     );
   }
 

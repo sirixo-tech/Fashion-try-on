@@ -41,6 +41,29 @@ export async function getTryOnLabRun(
   });
 }
 
+export async function getLiveTryOnLabSettings(
+  accessToken: string,
+): Promise<{ sessionDurationSeconds: number }> {
+  return selfxApi<{ sessionDurationSeconds: number }>(
+    "/api/v1/try-on-lab/live/settings",
+    { accessToken },
+  );
+}
+
+export async function createLiveTryOnLabSession(
+  accessToken: string,
+  idempotencyKey: string,
+  queue: boolean,
+): Promise<Record<string, unknown>> {
+  return selfxApi<Record<string, unknown>>("/api/v1/try-on-lab/live/sessions", {
+    method: "POST",
+    accessToken,
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ capability: "tryon", queue }),
+    cache: "no-store",
+  });
+}
+
 export async function createJewelleryTryOnLabRun(
   formData: FormData,
   accessToken: string,

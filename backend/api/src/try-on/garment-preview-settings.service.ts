@@ -14,10 +14,16 @@ export const GARMENT_PREVIEW_PLATFORM_SETTING_KEY =
 export const PLATFORM_DEFAULT_CURRENCY_SETTING_KEY =
   "platform.commerce.default_currency";
 export const PLATFORM_DEFAULT_CURRENCY = "INR";
+export const LIVE_TRY_ON_SESSION_DURATION_SETTING_KEY =
+  "tryon.live_session.duration_seconds";
+export const DEFAULT_LIVE_TRY_ON_SESSION_DURATION_SECONDS = 30;
+export const MIN_LIVE_TRY_ON_SESSION_DURATION_SECONDS = 10;
+export const MAX_LIVE_TRY_ON_SESSION_DURATION_SECONDS = 120;
 
 export type GarmentPreviewPlatformSettingsDto = {
   garmentPreviewEnabled: boolean;
   defaultCurrency: string;
+  liveTryOnSessionDurationSeconds: number;
 };
 
 export type StoreGarmentPreviewSettingsDto = {
@@ -40,16 +46,26 @@ export class GarmentPreviewSettingsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getPlatformSettings(): Promise<GarmentPreviewPlatformSettingsDto> {
-    const [garmentPreviewEnabled, defaultCurrency] = await Promise.all([
+    const [
+      garmentPreviewEnabled,
+      defaultCurrency,
+      liveTryOnSessionDurationSeconds,
+    ] = await Promise.all([
       this.platformGarmentPreviewEnabled(),
       this.platformDefaultCurrency(),
+      this.liveTryOnSessionDurationSeconds(),
     ]);
-    return { garmentPreviewEnabled, defaultCurrency };
+    return {
+      garmentPreviewEnabled,
+      defaultCurrency,
+      liveTryOnSessionDurationSeconds,
+    };
   }
 
   async updatePlatformSettings(
     enabled: boolean | undefined,
     defaultCurrency: string | undefined,
+    liveTryOnSessionDurationSeconds: number | undefined,
   ): Promise<GarmentPreviewPlatformSettingsDto> {
     const updates: Promise<unknown>[] = [];
     if (enabled !== undefined) {
@@ -82,8 +98,41 @@ export class GarmentPreviewSettingsService {
         `,
       );
     }
+    if (liveTryOnSessionDurationSeconds !== undefined) {
+      updates.push(
+        this.prisma.$executeRaw`
+          INSERT INTO platform_settings ("key", "value")
+          VALUES (
+            ${LIVE_TRY_ON_SESSION_DURATION_SETTING_KEY},
+            ${JSON.stringify({ durationSeconds: liveTryOnSessionDurationSeconds })}::jsonb
+          )
+          ON CONFLICT ("key") DO UPDATE SET
+            "value" = EXCLUDED."value",
+            "updated_at" = CURRENT_TIMESTAMP
+        `,
+      );
+    }
     await Promise.all(updates);
     return this.getPlatformSettings();
+  }
+
+  async liveTryOnSessionDurationSeconds(): Promise<number> {
+    const rows = await this.prisma.$queryRaw<Array<{ value: unknown }>>`
+      SELECT "value"
+      FROM platform_settings
+      WHERE "key" = ${LIVE_TRY_ON_SESSION_DURATION_SETTING_KEY}
+      LIMIT 1
+    `;
+    const value = rows[0]?.value;
+    if (!isRecord(value) || typeof value.durationSeconds !== "number") {
+      return DEFAULT_LIVE_TRY_ON_SESSION_DURATION_SECONDS;
+    }
+    const durationSeconds = value.durationSeconds;
+    return Number.isInteger(durationSeconds) &&
+      durationSeconds >= MIN_LIVE_TRY_ON_SESSION_DURATION_SECONDS &&
+      durationSeconds <= MAX_LIVE_TRY_ON_SESSION_DURATION_SECONDS
+      ? durationSeconds
+      : DEFAULT_LIVE_TRY_ON_SESSION_DURATION_SECONDS;
   }
 
   async platformDefaultCurrency(): Promise<string> {

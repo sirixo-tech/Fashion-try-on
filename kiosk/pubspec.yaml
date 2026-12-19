@@ -79,6 +79,9 @@ flutter:
     - assets/branding/
     - assets/illustrations/
     - assets/photo_booth/
+    - assets/photo_booth/funny/
+    - assets/photo_booth/background/
+    - assets/photo_booth/frames/
     - assets/wallpapers/
     - assets/videos/
   fonts:

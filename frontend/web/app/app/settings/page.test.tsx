@@ -61,6 +61,7 @@ beforeEach(() => {
   vi.mocked(getPlatformVirtualTryOnSettings).mockResolvedValue({
     garmentPreviewEnabled: true,
     defaultCurrency: "INR",
+    liveTryOnSessionDurationSeconds: 30,
   });
   vi.mocked(getPlatformMediaUploadSettings).mockResolvedValue(media);
   vi.mocked(getLoginPageSettings).mockResolvedValue(login);
@@ -68,6 +69,7 @@ beforeEach(() => {
     async (_token, input) => ({
       garmentPreviewEnabled: true,
       defaultCurrency: "INR",
+      liveTryOnSessionDurationSeconds: 30,
       ...input,
     }),
   );

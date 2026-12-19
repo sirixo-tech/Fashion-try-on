@@ -3,6 +3,7 @@ import { selfxApi } from "@/lib/api";
 export type PlatformVirtualTryOnSettings = {
   garmentPreviewEnabled: boolean;
   defaultCurrency: string;
+  liveTryOnSessionDurationSeconds: number;
 };
 
 export type PlatformMediaUploadSettings = {

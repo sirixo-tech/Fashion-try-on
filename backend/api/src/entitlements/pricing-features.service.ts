@@ -58,6 +58,13 @@ const defaultPlanFeatures = [
     sortOrder: 55,
   },
   {
+    key: "LIVE_TRY_ON",
+    displayName: "Live Try-On",
+    description: "Allow live garment Try-On in supported SelfX experiences.",
+    group: "Try-On",
+    sortOrder: 58,
+  },
+  {
     key: "PUBLIC_API",
     displayName: "Public API access",
     description: "Use SelfX Try-On through partner and developer APIs.",

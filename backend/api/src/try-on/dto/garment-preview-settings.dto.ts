@@ -1,4 +1,11 @@
-import { IsBoolean, IsOptional, Matches } from "class-validator";
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  Matches,
+  Max,
+  Min,
+} from "class-validator";
 
 export class UpdateGarmentPreviewSettingsDto {
   @IsOptional()
@@ -8,11 +15,18 @@ export class UpdateGarmentPreviewSettingsDto {
   @IsOptional()
   @Matches(/^[A-Z]{3}$/)
   defaultCurrency?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(120)
+  liveTryOnSessionDurationSeconds?: number;
 }
 
 export class GarmentPreviewPlatformSettingsResponseDto {
   garmentPreviewEnabled!: boolean;
   defaultCurrency!: string;
+  liveTryOnSessionDurationSeconds!: number;
 }
 
 export class StoreGarmentPreviewSettingsResponseDto {
