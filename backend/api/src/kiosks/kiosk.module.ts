@@ -46,6 +46,9 @@ import { KioskConfigurationController } from "./kiosk-configuration.controller.j
 import { KioskConfigurationService } from "./kiosk-configuration.service.js";
 import { KioskGarmentExtractionController } from "./kiosk-garment-extraction.controller.js";
 import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.service.js";
+import { KioskLiveTryOnController, PublicKioskLiveTryOnController } from "./kiosk-live-try-on.controller.js";
+import { KioskLiveTryOnService } from "./kiosk-live-try-on.service.js";
+import { GarmentPreviewSettingsService } from "../try-on/garment-preview-settings.service.js";
 
 @Module({
   imports: [
@@ -71,6 +74,8 @@ import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.servic
     KioskConfigurationController,
     KioskPhotoBoothController,
     PublicPhotoBoothController,
+    KioskLiveTryOnController,
+    PublicKioskLiveTryOnController,
   ],
   providers: [
     KioskService,
@@ -88,6 +93,8 @@ import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.servic
     KioskPhotoBoothResultsService,
     MediaUploadSettingsService,
     ObjectStorageService,
+    KioskLiveTryOnService,
+    GarmentPreviewSettingsService,
     { provide: KIOSK_CONFIG, useFactory: () => loadKioskConfig() },
   ],
   exports: [KioskService, KioskConfigurationService],

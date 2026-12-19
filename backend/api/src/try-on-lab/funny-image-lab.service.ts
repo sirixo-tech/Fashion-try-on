@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import sharp from "sharp";
 
 import { ApiErrorException } from "../common/api-error.exception.js";
@@ -128,6 +128,8 @@ const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${mode
 
 @Injectable()
 export class FunnyImageLabService {
+  private readonly logger = new Logger(FunnyImageLabService.name);
+
   assertEnabled(): void {
     if (process.env.TRYON_LAB_ENABLED !== "true") {
       throw new ApiErrorException(
@@ -155,6 +157,7 @@ export class FunnyImageLabService {
     funny: FunnyChoice;
     background: BackgroundChoice;
     frame: FrameChoice;
+    requestId?: string;
   }): Promise<{
     imageDataUri: string;
     model: string;
@@ -172,6 +175,7 @@ export class FunnyImageLabService {
         funny === "SURPRISE"
           ? surprisePrompt()
           : `${funnyPrompts[funny]} Keep the person's face recognizable and identity intact. Clothing may change to fit the scene. Keep the result suitable for a public audience and do not add text.`,
+        input.requestId,
       );
       image = generated.image;
       mimeType = generated.mimeType;
@@ -181,6 +185,7 @@ export class FunnyImageLabService {
         image,
         mimeType,
         `${backgroundPrompts[input.background]} Preserve the person exactly, including their recognizable face, expression, hair, clothing, accessories, and pose. Edit only the background; do not alter any part of the person. Do not add text.`,
+        input.requestId,
       );
       image = generated.image;
       mimeType = generated.mimeType;
@@ -201,7 +206,7 @@ export class FunnyImageLabService {
     };
   }
 
-  private async generateWithGemini(image: Buffer, mimeType: string, prompt: string): Promise<{ image: Buffer; mimeType: string }> {
+  private async generateWithGemini(image: Buffer, mimeType: string, prompt: string, requestId?: string): Promise<{ image: Buffer; mimeType: string }> {
     const apiKey = process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY?.trim();
     if (!apiKey) {
       throw new ApiErrorException(
@@ -240,6 +245,35 @@ export class FunnyImageLabService {
     }
 
     if (!response.ok) {
+      let providerStatus: string | null = null;
+      let providerReason: string | null = null;
+      try {
+        const body: unknown = await response.json();
+        if (body && typeof body === "object" && "error" in body) {
+          const error = body.error;
+          if (error && typeof error === "object") {
+            providerStatus = diagnosticCode("status" in error ? error.status : null);
+            const details = "details" in error ? error.details : null;
+            if (Array.isArray(details)) {
+              for (const detail of details) {
+                if (detail && typeof detail === "object" && "reason" in detail) {
+                  providerReason = diagnosticCode(detail.reason);
+                  if (providerReason) break;
+                }
+              }
+            }
+          }
+        }
+      } catch {
+        // An unreadable provider error remains a safe generic 502.
+      }
+      this.logger.warn({
+        event: "funny_image_provider_rejected",
+        requestId: requestId ?? null,
+        httpStatus: response.status,
+        providerStatus,
+        providerReason,
+      });
       throw new ApiErrorException(
         HttpStatus.BAD_GATEWAY,
         "FUNNY_IMAGE_PROVIDER_FAILED",
@@ -313,4 +347,8 @@ export class FunnyImageLabService {
       );
     }
   }
+}
+
+function diagnosticCode(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(value) ? value : null;
 }

@@ -3217,3 +3217,13 @@ An app reinstall retains the previously approved Store identity for reconnection
 ### STORE-CREDITS-2 — One-time packs and optional monthly PAYG (2026-11-26)
 
 The user superseded monthly merchant credit plans and renewal-based fixed-plan changes. CREDIT_LIMITED merchant offers are one-time credit packs: verified purchases add credits to a shared Store ledger, purchased credits never expire and repeated pack purchases are permitted. The existing catalog price and credit quantity are retained; no prices are invented. Each purchased pack selects its configured feature, channel, location and kiosk entitlement profile immediately after verified payment, using frozen accepted terms; it does not erase earlier credits or cancel separately approved PAYG. PAYG is optional, has no fixed monthly fee, uses existing prepaid credits before billable successful generations and remains subject to approved Shopify caps or PhonePe overdue-bill controls. No automatic paid fallback without consent. Disabling PAYG retains prepaid credits and the last credit-pack profile. Starter remains one-time. Personal mobile pricing/expiry, shopping orders and separate kiosk rental fees are unchanged. Existing monthly charges must be retired through provider verification, preserving balances and financial history; database changes alone do not stop Shopify charges.
+
+### Android kiosk Live Try-On pilot (2026-12-19)
+
+An eligible Store may select Live Try-On as one of its two kiosk modules.
+After dedicated camera and recording consent, a customer chooses a catalog
+garment, starts a live processed view, sees a configured session countdown and
+may end the session early. The completed video can be handed off by QR for
+download for 24 hours. The kiosk reports insufficient provider credits clearly
+and does not expose provider details to customers. Windows Live Try-On remains
+a later hardware and integration decision.

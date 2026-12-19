@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Logger } from "@nestjs/common";
 import sharp from "sharp";
 
 import { FUNNY_IMAGE_OPTIONS, FunnyImageLabService } from "./funny-image-lab.service.js";
@@ -8,6 +9,7 @@ const originalEnabled = process.env.TRYON_LAB_ENABLED;
 const originalKey = process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY;
 
 afterEach(() => {
+  vi.restoreAllMocks();
   global.fetch = originalFetch;
   if (originalEnabled === undefined) delete process.env.TRYON_LAB_ENABLED;
   else process.env.TRYON_LAB_ENABLED = originalEnabled;
@@ -170,10 +172,51 @@ describe("FunnyImageLabService", () => {
   it("does not expose provider errors to the browser", async () => {
     process.env.TRYON_LAB_ENABLED = "true";
     process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY = "test-key";
-    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403 });
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({
+        error: {
+          status: "PERMISSION_DENIED",
+          message: "Sensitive provider message with test-key and customer photo details",
+          details: [{ reason: "API_KEY_INVALID" }],
+        },
+      }),
+    });
 
-    await expect(new FunnyImageLabService().generate(input())).rejects.toMatchObject({
+    await expect(new FunnyImageLabService().generateForKiosk({ ...input(), requestId: "request-123" })).rejects.toMatchObject({
       response: { error: { code: "FUNNY_IMAGE_PROVIDER_FAILED" } },
+    });
+    expect(warn).toHaveBeenCalledWith({
+      event: "funny_image_provider_rejected",
+      requestId: "request-123",
+      httpStatus: 403,
+      providerStatus: "PERMISSION_DENIED",
+      providerReason: "API_KEY_INVALID",
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("test-key");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("customer photo");
+  });
+
+  it("keeps the original 502 when the provider error body is unreadable", async () => {
+    process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY = "test-key";
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => { throw new Error("unreadable response"); },
+    });
+
+    await expect(new FunnyImageLabService().generateForKiosk(input())).rejects.toMatchObject({
+      response: { error: { code: "FUNNY_IMAGE_PROVIDER_FAILED" } },
+    });
+    expect(warn).toHaveBeenCalledWith({
+      event: "funny_image_provider_rejected",
+      requestId: null,
+      httpStatus: 500,
+      providerStatus: null,
+      providerReason: null,
     });
   });
 });

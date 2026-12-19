@@ -29,12 +29,12 @@ function serviceFor(featureKeys: string[]) {
 }
 
 describe("Store kiosk module foundation", () => {
-  it("makes Funny Images eligible only through its plan feature and keeps Live Try-On unavailable", () => {
+  it("makes Funny Images and Live Try-On eligible through their plan features", () => {
     expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT"])).toEqual(["GARMENTS", "JEWELLERY"]);
     expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT", "FUNNY_IMAGES"])).toEqual([
       "GARMENTS", "JEWELLERY", "FUNNY_IMAGES",
     ]);
-    expect(eligibleStoreKioskModules(["FUNNY_IMAGES", "LIVE_TRY_ON"])).toEqual(["FUNNY_IMAGES"]);
+    expect(eligibleStoreKioskModules(["FUNNY_IMAGES", "LIVE_TRY_ON"])).toEqual(["FUNNY_IMAGES", "LIVE_TRY_ON"]);
   });
 
   it("defaults legacy Stores to garment and jewellery and filters expired plan features", () => {

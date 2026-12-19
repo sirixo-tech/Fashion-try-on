@@ -14,6 +14,7 @@ import '../device/kiosk_device_gateway.dart';
 import '../device/kiosk_device_session_controller.dart';
 import '../device/kiosk_device_storage.dart';
 import '../live/person_analysis.dart';
+import '../live_try_on/kiosk_live_try_on_gateway.dart';
 import '../operator/operator_access.dart';
 import '../photo_booth/kiosk_photo_booth_gateway.dart';
 import '../quality/image_quality.dart';
@@ -45,6 +46,7 @@ class SelfxKioskApp extends StatefulWidget {
     this.operatorAccessController,
     this.customerSessionIdleTimeoutOverride,
     this.photoBoothGateway = const UnavailableKioskPhotoBoothGateway(),
+    this.liveTryOnGateway = const UnavailableKioskLiveTryOnGateway(),
   });
 
   factory SelfxKioskApp.production({
@@ -116,6 +118,10 @@ class SelfxKioskApp extends StatefulWidget {
         apiBaseUrl: apiBaseUrl,
         deviceController: deviceController,
       ),
+      liveTryOnGateway: SelfxKioskLiveTryOnGateway(
+        apiBaseUrl: apiBaseUrl,
+        deviceController: deviceController,
+      ),
       extractionService: SelfxGarmentExtractionService(
         config: KioskGarmentExtractionApiConfig(apiBaseUrl: apiBaseUrl),
         deviceController: deviceController,
@@ -135,6 +141,7 @@ class SelfxKioskApp extends StatefulWidget {
   final KioskCustomerUploadController uploadController;
   final KioskCatalogGateway catalogGateway;
   final KioskPhotoBoothGateway photoBoothGateway;
+  final KioskLiveTryOnGateway liveTryOnGateway;
   final GarmentExtractionService extractionService;
   final KioskRuntimeConfigurationController configurationController;
   final OperatorAccessController? operatorAccessController;
@@ -170,6 +177,7 @@ class _SelfxKioskAppState extends State<SelfxKioskApp> {
         uploadController: widget.uploadController,
         catalogGateway: widget.catalogGateway,
         photoBoothGateway: widget.photoBoothGateway,
+        liveTryOnGateway: widget.liveTryOnGateway,
         extractionService: widget.extractionService,
         configurationController: widget.configurationController,
         operatorAccessController:

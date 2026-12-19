@@ -10,6 +10,7 @@ import '../config/kiosk_runtime_configuration.dart';
 import '../idle/kiosk_idle_presentation.dart';
 import '../operator/operator_access.dart';
 import '../photo_booth/kiosk_photo_booth_gateway.dart';
+import '../live_try_on/kiosk_live_try_on_gateway.dart';
 import '../acquisition/photo_acquisition.dart';
 import '../catalog/kiosk_catalog_gateway.dart';
 import '../session/capture_session_controller.dart';
@@ -42,6 +43,7 @@ class KioskHomeScreen extends StatefulWidget {
     this.configurationController,
     this.presentation = defaultIdlePresentation,
     this.photoBoothGateway = const UnavailableKioskPhotoBoothGateway(),
+    this.liveTryOnGateway = const UnavailableKioskLiveTryOnGateway(),
   });
 
   final CaptureSessionController controller;
@@ -53,6 +55,7 @@ class KioskHomeScreen extends StatefulWidget {
   final KioskRuntimeConfigurationController? configurationController;
   final KioskIdlePresentation presentation;
   final KioskPhotoBoothGateway photoBoothGateway;
+  final KioskLiveTryOnGateway liveTryOnGateway;
 
   @override
   State<KioskHomeScreen> createState() => _KioskHomeScreenState();
@@ -136,6 +139,39 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
         RuntimeKioskModule.funnyImages,
       ) ??
       false;
+
+  bool get _liveTryOnEnabled =>
+      Platform.isAndroid &&
+      (widget.configurationController?.configuration.selectedModules.contains(
+            RuntimeKioskModule.liveTryOn,
+          ) ??
+          false);
+
+  Future<void> _startLiveTryOn() async {
+    if (_startingTryOn || _startingMobileUpload || _returningHome) return;
+    setState(() => _startingTryOn = true);
+    final consented = await _requestCustomerConsent(liveTryOn: true);
+    if (!mounted) return;
+    if (!consented) {
+      setState(() => _startingTryOn = false);
+      return;
+    }
+    _customerRouteOpen = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'live-try-on'),
+        builder: (_) => BrowseProductsScreen(
+          captureController: widget.controller,
+          tryOnController: widget.tryOnController,
+          uploadController: widget.uploadController,
+          catalogGateway: widget.catalogGateway,
+          liveTryOnGateway: widget.liveTryOnGateway,
+        ),
+      ),
+    );
+    await _handleReturnedHome();
+    if (mounted) setState(() => _startingTryOn = false);
+  }
 
   void _configurationChanged() {
     if (!mounted) {
@@ -417,7 +453,10 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
     }
   }
 
-  Future<bool> _requestCustomerConsent({bool photoBooth = false}) async {
+  Future<bool> _requestCustomerConsent({
+    bool photoBooth = false,
+    bool liveTryOn = false,
+  }) async {
     final accepted = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -425,7 +464,10 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.52),
       transitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (context, animation, secondaryAnimation) {
-        return _CustomerConsentDialog(photoBooth: photoBooth);
+        return _CustomerConsentDialog(
+          photoBooth: photoBooth,
+          liveTryOn: liveTryOn,
+        );
       },
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(
@@ -683,6 +725,8 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
                                   jewelleryEnabled: _jewelleryTryOnEnabled,
                                   funnyImagesEnabled: _funnyImagesEnabled,
                                   onPhotoBooth: _openPhotoBooth,
+                                  liveTryOnEnabled: _liveTryOnEnabled,
+                                  onLiveTryOn: _startLiveTryOn,
                                   busy:
                                       _startingTryOn ||
                                       _startingMobileUpload ||
@@ -830,9 +874,13 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
 }
 
 class _CustomerConsentDialog extends StatelessWidget {
-  const _CustomerConsentDialog({this.photoBooth = false});
+  const _CustomerConsentDialog({
+    this.photoBooth = false,
+    this.liveTryOn = false,
+  });
 
   final bool photoBooth;
+  final bool liveTryOn;
 
   @override
   Widget build(BuildContext context) {
@@ -869,18 +917,23 @@ class _CustomerConsentDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  'PRIVACY CHECK',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: SelfxKioskTokens.primary,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
+                if (!liveTryOn)
+                  Text(
+                    'PRIVACY CHECK',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: SelfxKioskTokens.primary,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 4),
                 Text(
-                  photoBooth ? 'Ready for Photo Booth?' : 'Ready to try on?',
+                  liveTryOn
+                      ? 'Live Try-On'
+                      : photoBooth
+                      ? 'Ready for Photo Booth?'
+                      : 'Ready to try on?',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: SelfxKioskTokens.homeNavy,
@@ -889,7 +942,9 @@ class _CustomerConsentDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  photoBooth
+                  liveTryOn
+                      ? 'Allow live camera processing and session recording for your try-on?'
+                      : photoBooth
                       ? 'Your photo will be used to create your selected look. The generated photo can be downloaded for 24 hours.'
                       : 'Your photo and garment image are used only for this try-on session.',
                   textAlign: TextAlign.center,
@@ -899,7 +954,7 @@ class _CustomerConsentDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const _ConsentBadge(),
+                if (!liveTryOn) const _ConsentBadge(),
                 const SizedBox(height: 24),
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -919,7 +974,7 @@ class _CustomerConsentDialog extends StatelessWidget {
                     );
                     final agree = SelfxKioskButton(
                       key: const Key('customer-consent-ok'),
-                      label: 'Agree & Continue',
+                      label: liveTryOn ? 'Allow & start' : 'Agree & Continue',
                       icon: Icons.check,
                       variant: SelfxKioskButtonVariant.primary,
                       backgroundColor: SelfxKioskTokens.primary,

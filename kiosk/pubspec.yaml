@@ -47,6 +47,8 @@ dependencies:
   qr_flutter: ^4.1.0
   file_selector: ^1.0.3
   video_player: ^2.10.0
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -84,6 +86,7 @@ flutter:
     - assets/photo_booth/frames/
     - assets/wallpapers/
     - assets/videos/
+    - assets/live_try_on/
   fonts:
     - family: Manrope
       fonts:

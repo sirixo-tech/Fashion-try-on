@@ -808,6 +808,7 @@ model DeletedStoreObject {
 
 model Organization {
   photoBoothResults              KioskPhotoBoothResult[]
+  liveTryOnSessions              KioskLiveTryOnSession[]
   creditReservations             StoreCreditReservation[]
   planPurchases                  StorePlanPurchase[]
   customerStoreQrs               CustomerStoreQr[]
@@ -1625,6 +1626,7 @@ model PlatformRoleAssignment {
 
 model KioskDevice {
   photoBoothResults      KioskPhotoBoothResult[]
+  liveTryOnSessions      KioskLiveTryOnSession[]
   id                     String                       @id @db.Uuid
   displayName            String                       @map("display_name") @db.VarChar(160)
   status                 KioskDeviceStatus            @default(ACTIVE)
@@ -1681,6 +1683,32 @@ model KioskPhotoBoothResult {
   @@index([expiresAt])
   @@index([organizationId, createdAt])
   @@map("kiosk_photo_booth_results")
+}
+
+model KioskLiveTryOnSession {
+  id                String       @id @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  kioskDeviceId     String       @map("kiosk_device_id") @db.Uuid
+  productId         String       @map("product_id") @db.Uuid
+  requestKey        String       @unique @map("request_key") @db.VarChar(128)
+  providerSessionId String?      @map("provider_session_id") @db.VarChar(128)
+  consentVersion    String       @map("consent_version") @db.VarChar(40)
+  consentAcceptedAt DateTime     @map("consent_accepted_at") @db.Timestamptz(3)
+  durationSeconds   Int          @map("duration_seconds")
+  recordingObjectKey String?     @unique @map("recording_object_key") @db.VarChar(512)
+  recordingContentType String?   @map("recording_content_type") @db.VarChar(80)
+  capabilityDigest  String?      @unique @map("capability_digest") @db.Char(64)
+  recordingExpiresAt DateTime?   @map("recording_expires_at") @db.Timestamptz(3)
+  recordingDeletedAt DateTime?   @map("recording_deleted_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  kioskDevice       KioskDevice  @relation(fields: [kioskDeviceId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@index([kioskDeviceId, createdAt])
+  @@index([recordingExpiresAt])
+  @@index([providerSessionId])
+  @@map("kiosk_live_try_on_sessions")
 }
 
 model KioskDeviceConfiguration {

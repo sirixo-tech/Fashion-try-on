@@ -3632,3 +3632,15 @@ Validate retained ownership, explicit reapproval, duplicate completion, delayed 
 ### STORE-CREDITS-2 — Authorized merchant billing transition (2026-11-26)
 
 Implement explicit purchase contracts and the additive migration, central non-expiring wallet/reservations, verified Shopify one-time purchases and legacy recurring retirement, immediate PhonePe credit purchases, independent PAYG consent/settlement, and corresponding merchant/Shopify/WooCommerce presentation. Verify frozen terms, repeated and concurrent callbacks, repeated same-pack buying, preserved old balances/trial identity, cross-Store restrictions, last-credit concurrency, failed-generation release, prepaid-before-PAYG, caps, overdue usage, cancellation and reinstall. Apply local migrations after backup; production rollout requires migration plus API/app/web deployment and live approval/decline verification. Personal mobile payment/expiry rules and kiosk rental collection are outside this slice.
+
+### Android kiosk Live Try-On pilot (2026-12-19)
+
+Add the Store module gate, device-authenticated session and recording API,
+private 24-hour QR video delivery, and Android WebView live screen with dedicated
+consent and configured countdown. Apply migration
+`20261219000000_kiosk_live_try_on` before the matched API and kiosk build.
+Verify Store/device/product isolation, expired links, insufficient credits,
+camera selection, WebView camera permission, processed preview, MediaRecorder
+support, countdown and QR download on certified Android kiosk hardware.
+Windows retains the existing static flow. Provider credit/accounting policy
+beyond the provider's insufficient-credit response is a separate rollout gate.

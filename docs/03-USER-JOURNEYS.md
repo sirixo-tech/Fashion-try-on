@@ -2830,3 +2830,13 @@ Reinstall -> reconnect the same approved SelfX Store -> explicit owner approval 
 ### STORE-CREDITS-2 — Merchant purchase journey (2026-11-26)
 
 Buy credits chooses a pack, displays its one-time total, credit quantity and configured features/limits, and requests provider approval. Approval adds credits once and applies the selected profile without removing unused credits. Merchants may buy the same pack again. Shopify-linked Stores route purchases to Shopify from every management surface; other eligible Stores use SelfX-owned PhonePe. Enable PAYG is a separate consented action, with an explicit Shopify spending cap where applicable. Existing prepaid credits are consumed first; paid successful usage starts only after exhaustion. Disabling PAYG leaves the prepaid balance and last pack profile intact. Uninstall/reconnect does not erase credits or restore the Starter trial. Old monthly credit contracts are verified and retired before new checkout. This supersedes renewal-based fixed-plan selection journeys above.
+
+### Android kiosk Live Try-On pilot (2026-12-19)
+
+Customer selects Live Try-On on an eligible kiosk, accepts the short dedicated
+consent, chooses one garment from the existing catalog, confirms the live
+camera, and starts processing. The preview switches from local to processed
+video. The countdown ends the session automatically; End session can stop it
+earlier. The kiosk saves the recording and displays a QR download handoff.
+If session creation reports insufficient credits, the customer sees that state
+and can return without waiting on a pending session.

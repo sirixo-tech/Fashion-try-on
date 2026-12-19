@@ -367,7 +367,7 @@ export default function SettingsPage() {
                         Live Try-On session limit
                       </Label>
                       <div className="text-muted-foreground">
-                        Maximum time for a Live Try-On Lab session. Custom
+                        Maximum time for a Live Try-On session. Custom
                         values can be from 10 to 120 seconds.
                       </div>
                     </div>

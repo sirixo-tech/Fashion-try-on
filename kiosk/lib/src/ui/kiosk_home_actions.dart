@@ -19,6 +19,8 @@ class KioskHomeActions extends StatelessWidget {
     required this.onUploadJewelleryPhoto,
     this.funnyImagesEnabled = false,
     this.onPhotoBooth,
+    this.liveTryOnEnabled = false,
+    this.onLiveTryOn,
     this.busy = false,
   });
 
@@ -34,6 +36,8 @@ class KioskHomeActions extends StatelessWidget {
   final VoidCallback onBrowseJewellery;
   final VoidCallback onUploadJewelleryPhoto;
   final VoidCallback? onPhotoBooth;
+  final bool liveTryOnEnabled;
+  final VoidCallback? onLiveTryOn;
   final bool busy;
 
   @override
@@ -91,6 +95,13 @@ class KioskHomeActions extends StatelessWidget {
           jewellery: false,
           photoBooth: true,
           onPressed: busy ? null : onPhotoBooth,
+        ),
+      if (liveTryOnEnabled)
+        _CategoryCard(
+          key: const Key('home-live-try-on-category'),
+          jewellery: false,
+          liveTryOn: true,
+          onPressed: busy ? null : onLiveTryOn,
         ),
     ];
     return Column(
@@ -287,17 +298,19 @@ class _CategoryCard extends StatelessWidget {
     super.key,
     required this.jewellery,
     this.photoBooth = false,
+    this.liveTryOn = false,
     required this.onPressed,
   });
 
   final bool jewellery;
   final bool photoBooth;
+  final bool liveTryOn;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     const accent = SelfxKioskTokens.homeOrange;
-    final light = jewellery || photoBooth;
+    final light = jewellery || photoBooth || liveTryOn;
     final iconColor = light ? const Color(0xFF9A650A) : accent;
     final foreground = light ? SelfxKioskTokens.homeNavy : Colors.white;
     return LayoutBuilder(
@@ -351,7 +364,13 @@ class _CategoryCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (photoBooth)
+                        if (liveTryOn)
+                          Icon(
+                            Icons.videocam_outlined,
+                            color: iconColor,
+                            size: compact ? 44 : 60,
+                          )
+                        else if (photoBooth)
                           Icon(
                             Icons.photo_camera_outlined,
                             color: iconColor,
@@ -378,7 +397,9 @@ class _CategoryCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            photoBooth
+                            liveTryOn
+                                ? 'Live Try-On'
+                                : photoBooth
                                 ? 'Photo Booth'
                                 : jewellery
                                 ? 'Try On Jewellery'
@@ -399,7 +420,9 @@ class _CategoryCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            photoBooth
+                            liveTryOn
+                                ? 'See outfits on you live'
+                                : photoBooth
                                 ? 'Create fun photos'
                                 : jewellery
                                 ? 'Explore styles'

@@ -3997,10 +3997,22 @@ Store General settings includes a Kiosk modules section. A Store must save exact
 two modules from Garments, Jewellery and Funny Images when its active plan
 includes the corresponding feature. Garments and Jewellery use the existing
 kiosk plan entitlement; Funny Images uses the `FUNNY_IMAGES` plan feature.
-Live Try-On is shown as coming soon and cannot be selected yet. The API
-enforces Store authorization, plan eligibility and exactly two selected modules.
+Live Try-On is selectable on an eligible plan. The API enforces Store
+authorization, plan eligibility and exactly two selected modules.
 Kiosk configuration sync carries the Store selection; the customer home screen
 shows exactly those two module buttons.
+
+On Android, Live Try-On follows the existing customer home and garment catalog
+pattern. Before opening the camera it shows a dedicated dialog: "Allow live
+camera processing and session recording for your try-on?" with Cancel and
+Allow & start. The live screen keeps a full, uncropped camera preview, camera
+selection when multiple cameras exist, and the same lower action area as the
+Try-On result. Start live try-on switches the preview to the processed stream.
+The session indicator counts down from the configured duration only while the
+processed stream is live. End session returns to the local camera preview.
+Download session opens a QR handoff after the video is saved; saving failures
+allow a retry. The kiosk shows Insufficient credits when the provider reports
+that condition. Provider details are absent from customer screens.
 
 Photo Booth follows the existing kiosk style. After customer consent, the
 customer chooses Funny Images, Background Change or Photo Frames from category

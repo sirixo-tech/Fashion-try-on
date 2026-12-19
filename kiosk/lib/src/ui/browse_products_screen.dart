@@ -7,6 +7,7 @@ import '../acquisition/photo_acquisition.dart';
 import '../catalog/kiosk_catalog_gateway.dart';
 import '../catalog/kiosk_catalog_models.dart';
 import '../catalog/kiosk_catalog_repository.dart';
+import '../live_try_on/kiosk_live_try_on_gateway.dart';
 import '../session/capture_session_controller.dart';
 import '../quality/image_quality.dart';
 import '../theme/selfx_kiosk_theme.dart';
@@ -24,6 +25,7 @@ import 'selfx_kiosk_button.dart';
 import 'selfx_logo.dart';
 import 'try_on_experience_config.dart';
 import 'try_on_generation_screen.dart';
+import 'live_try_on_screen.dart';
 
 class BrowseProductsScreen extends StatefulWidget {
   const BrowseProductsScreen({
@@ -36,6 +38,7 @@ class BrowseProductsScreen extends StatefulWidget {
     this.productVertical = KioskProductVertical.garment,
     this.initialProduct,
     this.preferJewelleryPhoneUpload = false,
+    this.liveTryOnGateway,
   });
 
   final CaptureSessionController captureController;
@@ -46,6 +49,7 @@ class BrowseProductsScreen extends StatefulWidget {
   final KioskProductVertical productVertical;
   final KioskCatalogProduct? initialProduct;
   final bool preferJewelleryPhoneUpload;
+  final KioskLiveTryOnGateway? liveTryOnGateway;
 
   @override
   State<BrowseProductsScreen> createState() => _BrowseProductsScreenState();
@@ -209,6 +213,10 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
     if (_continuing) {
       return;
     }
+    if (widget.liveTryOnGateway != null) {
+      setState(() => _selectedProductId = product.id);
+      return;
+    }
     if (widget.tryOnController.multiGarmentSelectionEnabled &&
         _experience.supportsMultipleProductSelection) {
       final changed = widget.tryOnController.toggleCatalogProductPick(product);
@@ -233,6 +241,21 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
 
   Future<void> _continueWithSelectedProduct() async {
     if (_continuing) {
+      return;
+    }
+    if (widget.liveTryOnGateway != null) {
+      final product = _selectedProduct;
+      if (product == null) return;
+      setState(() => _continuing = true);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => LiveTryOnScreen(
+            product: product,
+            gateway: widget.liveTryOnGateway!,
+          ),
+        ),
+      );
+      if (mounted) setState(() => _continuing = false);
       return;
     }
     final multiSelectEnabled =
@@ -472,6 +495,7 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
             ? 3
             : 2;
         final multiSelectEnabled =
+            widget.liveTryOnGateway == null &&
             widget.tryOnController.multiGarmentSelectionEnabled &&
             _experience.supportsMultipleProductSelection;
         final pickCount = widget.tryOnController.garmentPicks.length;
@@ -540,7 +564,9 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
               multiSelectEnabled: multiSelectEnabled,
               pickCount: pickCount,
               maxPickCount: maxPickCount,
-              showPickCounter: widget.tryOnController.showMyPicksCounter,
+              showPickCounter:
+                  widget.liveTryOnGateway == null &&
+                  widget.tryOnController.showMyPicksCounter,
               continuing: _continuing,
               onOpenPicks: _continuing ? null : () => _openMyPicks(context),
               onContinue:

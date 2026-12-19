@@ -90,7 +90,9 @@ export class KioskPhotoBoothController {
       ? { funny: "NONE" as const, background: "NONE" as const, frame: option }
       : null;
     if (!choices) throw invalidInput();
-    const generated = await this.generator.generateForKiosk({ image: image.buffer, mimeType: image.mimeType, ...choices });
+    const generated = await this.generator.generateForKiosk({
+      image: image.buffer, mimeType: image.mimeType, requestId: request.id, ...choices,
+    });
     if (!this.results) return generated;
     const share = await this.results.create({
       organizationId: device.organizationId,

@@ -15,7 +15,7 @@ const modules: { key: KioskModule; label: string; description: string }[] = [
   { key: "GARMENTS", label: "Garments", description: "Clothing Try-On" },
   { key: "JEWELLERY", label: "Jewellery", description: "Jewellery Try-On" },
   { key: "FUNNY_IMAGES", label: "Funny Images", description: "Playful photo transformations" },
-  { key: "LIVE_TRY_ON", label: "Live Try-On", description: "Coming soon" },
+  { key: "LIVE_TRY_ON", label: "Live Try-On", description: "Live garment preview on Android kiosks" },
 ];
 
 export default function StoreKioskModulesPanel({ storeId, accessToken, canEdit }: {
@@ -99,7 +99,7 @@ export default function StoreKioskModulesPanel({ storeId, accessToken, canEdit }
                   />
                   <div className="min-w-0">
                     <label htmlFor={`kiosk-module-${module.key}`} className="font-medium">{module.label}</label>
-                    <p className="text-sm text-muted-foreground">{eligible ? module.description : module.key === "LIVE_TRY_ON" ? "Coming soon" : "Not included in this Store's plan"}</p>
+                    <p className="text-sm text-muted-foreground">{eligible ? module.description : "Not included in this Store's plan"}</p>
                   </div>
                 </div>
               );

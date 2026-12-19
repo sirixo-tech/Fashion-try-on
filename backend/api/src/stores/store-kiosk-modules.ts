@@ -17,6 +17,9 @@ export function eligibleStoreKioskModules(featureKeys: string[]): StoreKioskModu
   if (featureKeys.includes("FUNNY_IMAGES")) {
     eligible.push("FUNNY_IMAGES");
   }
+  if (featureKeys.includes("LIVE_TRY_ON")) {
+    eligible.push("LIVE_TRY_ON");
+  }
   return eligible;
 }
 

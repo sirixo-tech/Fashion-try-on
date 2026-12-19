@@ -40,5 +40,19 @@ it("limits the Store to two eligible modules and saves the new choice", async ()
       }),
     );
   });
-  expect(await screen.findByText(/Module selection saved/)).toBeTruthy();
+  expect(await screen.findByText(/Kiosk module selection saved/)).toBeTruthy();
+});
+
+it("offers Live Try-On when the Store's plan includes it", async () => {
+  vi.mocked(selfxApi).mockResolvedValue({
+    selectedModules: ["GARMENTS", "JEWELLERY"],
+    eligibleModules: ["GARMENTS", "JEWELLERY", "LIVE_TRY_ON"],
+    maximumSelectable: 2,
+  } as never);
+  render(<StoreKioskModulesPanel storeId="store-1" accessToken="token" canEdit />);
+
+  const live = await screen.findByRole("checkbox", { name: "Live Try-On" });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Garments" }));
+  expect(live.hasAttribute("data-disabled")).toBe(false);
+  expect(screen.getByText("Live garment preview on Android kiosks")).toBeTruthy();
 });

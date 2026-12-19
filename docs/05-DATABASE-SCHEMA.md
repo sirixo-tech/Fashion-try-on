@@ -3105,3 +3105,12 @@ No new persistence entities are required. Retain non-secret identity on disconne
 ### STORE-CREDITS-2 — Durable credit admission (2026-11-26)
 
 Migration 20261126030000_store_credit_packs adds purchase_kind to merchant purchase/agreement records with explicit legacy defaults. store_credit_reservations stores UUIDv7 ID, Store ID, unique hashed request identity, positive quantity, channel, state and creation time. kiosk_try_on_runs references each reservation uniquely using a compound Store/reservation FK. Admission triggers reject released, foreign or mixed prepaid/postpaid reservations; failed runs release reserved credits. Existing CreditLedgerEntry remains the financial balance and successful consumption ledger, with unique purchase/settlement keys. Snapshot metadata separates paid credit entitlements from approved PAYG authority. Store purge includes reservation dependencies. No personal mobile tables or customer retention structures change.
+
+### Kiosk Live Try-On pilot (2026-12-19)
+
+`kiosk_live_try_on_sessions` records the assigned Store and device, selected
+garment, idempotent request key, consent version/time, configured duration and
+private recording key. The QR capability is stored only as a digest. Recording
+expiry and deletion timestamps support 24-hour video cleanup while keeping
+minimal session and consent metadata. Provider credentials and frame data are
+never persisted in this table.

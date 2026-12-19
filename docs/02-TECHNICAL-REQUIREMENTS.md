@@ -3606,6 +3606,26 @@ The lab records only the processed remote video stream in browser memory using
 The recording is not uploaded to SelfX, persisted in browser storage or saved
 by the SelfX API. Unsupported browser recording displays an unavailable state.
 Customer-facing live recording and production plan usage accounting require a
-separate approved product and privacy design. Kiosk integration remains later
-work and must address the existing kiosk rule that KIOSK-2A camera frames stay
-local.
+separate approved product and privacy design. The Android kiosk pilot below is
+an explicit live-session exception to KIOSK-2A's local capture-analysis rule.
+
+### LIVE-TRY-ON-KIOSK-PILOT — Android session path
+
+Store plan entitlement and the Store's two selected kiosk modules both gate
+Live Try-On. The device-authenticated SelfX API checks the assigned Store and
+selected garment before minting a scoped provider session. The server alone
+holds `IKAWN_API_KEY`; the kiosk receives a short-lived session response, not
+the API key. The Android kiosk hosts the browser live client in WebView so it
+can retain camera selection, processed preview and WebM recording. Only the
+processed stream is recorded. The configured Platform Settings duration starts
+counting down when the processed stream begins and ends the connection at zero.
+The camera itself may open only after the dedicated Live Try-On consent dialog.
+
+The kiosk uploads a completed recording with device authentication to private
+object storage. A random QR capability token gives the customer a download
+page for 24 hours; only its SHA-256 digest is stored. The server expires the
+link at 24 hours and deletes the video in its hourly cleanup while retaining
+minimal consent/session
+metadata. The customer UI does not show provider identifiers or endpoints.
+Camera and WebView recording support require acceptance on certified Android
+hardware. Windows retains its existing static Try-On path for this slice.

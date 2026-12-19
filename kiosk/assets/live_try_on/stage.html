@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #05070a; }
+    #stage { position: relative; width: 100%; height: 100%; }
+    video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070a; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <video id="camera" autoplay muted playsinline aria-label="Camera preview"></video>
+    <video id="result" autoplay muted playsinline hidden aria-label="Live Try-On preview"></video>
+  </div>
+  <script type="module">
+    const cameraVideo = document.getElementById('camera');
+    const resultVideo = document.getElementById('result');
+    const pending = new Map();
+    let camera = null;
+    let sdk = null;
+    let connection = null;
+    let controller = null;
+    let recorder = null;
+    let recorderDone = null;
+    let chunkDelivery = Promise.resolve();
+    let reference = null;
+    let selectedCamera = '';
+    let ending = false;
+    let connecting = false;
+
+    const post = (message) => SelfxLive.postMessage(JSON.stringify(message));
+    const fail = (message) => post({ type: 'error', message });
+
+    async function cameras() {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      post({ type: 'cameras', cameras: devices.filter((item) => item.kind === 'videoinput').map((item, index) => ({
+        id: item.deviceId, label: item.label || `Camera ${index + 1}`,
+      })) });
+    }
+
+    async function openCamera(deviceId = '') {
+      if (connecting || connection) return;
+      if (camera) camera.getTracks().forEach((track) => track.stop());
+      camera = null;
+      cameraVideo.srcObject = null;
+      selectedCamera = deviceId;
+      try {
+        camera = await navigator.mediaDevices.getUserMedia({
+          video: {
+            ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'user' } }),
+            width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 },
+          },
+          audio: false,
+        });
+        cameraVideo.srcObject = camera;
+        cameraVideo.hidden = false;
+        resultVideo.hidden = true;
+        await cameraVideo.play();
+        await cameras();
+        post({ type: 'cameraReady' });
+      } catch (_) {
+        fail('Camera could not be opened. Choose another camera or try again.');
+      }
+    }
+
+    function setReference(base64) {
+      const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+      reference = new File([bytes], 'garment.png', { type: 'image/png' });
+      post({ type: 'referenceReady' });
+    }
+
+    function sessionProvider({ queue }) {
+      const requestId = crypto.randomUUID();
+      return new Promise((resolve, reject) => {
+        pending.set(requestId, { resolve, reject });
+        post({ type: 'sessionRequest', requestId, queue: queue !== false });
+      });
+    }
+
+    function resolveSession(requestId, response, error) {
+      const callbacks = pending.get(requestId);
+      if (!callbacks) return;
+      pending.delete(requestId);
+      if (error) callbacks.reject(new Error(error));
+      else callbacks.resolve(response);
+    }
+
+    function sendChunk(blob) {
+      chunkDelivery = chunkDelivery.then(async () => {
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        post({ type: 'recordingChunk', data: String(data).split(',')[1] });
+      });
+    }
+
+    function startRecording(stream) {
+      if (!window.MediaRecorder) {
+        post({ type: 'recordingUnavailable' });
+        return;
+      }
+      try {
+        const mimeType = ['video/webm;codecs=vp8', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type));
+        if (!mimeType) throw new Error('unsupported');
+        recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_500_000 });
+        recorder.ondataavailable = (event) => { if (event.data.size) sendChunk(event.data); };
+        recorderDone = new Promise((resolve) => {
+          recorder.onstop = async () => {
+            try { await chunkDelivery; post({ type: 'recordingComplete' }); }
+            catch (_) { post({ type: 'recordingUnavailable' }); }
+            resolve();
+          };
+        });
+        recorder.start(1000);
+      } catch (_) {
+        recorder = null;
+        post({ type: 'recordingUnavailable' });
+      }
+    }
+
+    async function start() {
+      if (!camera || !reference || connecting || connection) return;
+      ending = false;
+      connecting = true;
+      controller = new AbortController();
+      post({ type: 'connecting' });
+      try {
+        sdk ||= await import('https://api.ikawn.com/sdk/mirror.js');
+        await sdk.prepareMirrorRuntime();
+        const client = sdk.createMirrorClient({
+          sessionProvider,
+          onQueue: ({ position }) => post({ type: 'queue', position }),
+          onError: () => fail('The live session encountered an error.'),
+        });
+        const active = await client.connect(camera, {
+          capability: 'tryon', referenceImage: reference, signal: controller.signal,
+          onRemoteStream: (stream) => {
+            if (ending) return;
+            resultVideo.srcObject = stream;
+            resultVideo.hidden = false;
+            cameraVideo.hidden = true;
+            resultVideo.play().catch(() => fail('Live video could not be played.'));
+            startRecording(stream);
+            post({ type: 'live' });
+          },
+        });
+        connection = active;
+        if (ending) await active.disconnect();
+      } catch (error) {
+        if (!ending) {
+          fail(error?.message === 'Insufficient credits for Live Try-On.'
+            ? error.message : 'Live Try-On could not start. Please try again.');
+          connecting = false;
+          if (!camera?.getVideoTracks().some((track) => track.readyState === 'live')) {
+            await openCamera(selectedCamera);
+          } else {
+            post({ type: 'cameraReady' });
+          }
+        }
+        post({ type: 'stopped' });
+      } finally {
+        connecting = false;
+      }
+    }
+
+    async function stop(reopen = true) {
+      if (ending) return;
+      ending = true;
+      controller?.abort();
+      try {
+        if (recorder?.state === 'recording') {
+          recorder.stop();
+          await recorderDone;
+        }
+        await connection?.disconnect();
+      } catch (_) {
+        fail('Session closure could not be confirmed.');
+      } finally {
+        connection = null;
+        recorder = null;
+        recorderDone = null;
+        resultVideo.srcObject = null;
+        resultVideo.hidden = true;
+        if (camera) camera.getTracks().forEach((track) => track.stop());
+        camera = null;
+        post({ type: 'stopped' });
+        if (reopen) {
+          ending = false;
+          await openCamera(selectedCamera);
+        }
+      }
+    }
+
+    window.selfxLive = { openCamera, setReference, resolveSession, start, stop };
+    if (!window.MediaRecorder || !['video/webm;codecs=vp8', 'video/webm'].some((type) => MediaRecorder.isTypeSupported(type))) {
+      post({ type: 'recordingUnavailable' });
+    }
+    post({ type: 'ready' });
+  </script>
+</body>
+</html>
