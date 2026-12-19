@@ -51,17 +51,31 @@ const defaultPlanFeatures = [
     sortOrder: 50,
   },
   {
+    key: "GARMENT_TRY_ON",
+    displayName: "Garment Try-On",
+    description: "Let Stores offer clothing Try-On on kiosks.",
+    group: "Kiosk modules",
+    sortOrder: 51,
+  },
+  {
+    key: "JEWELLERY_TRY_ON",
+    displayName: "Jewellery Try-On",
+    description: "Let Stores offer jewellery Try-On on kiosks.",
+    group: "Kiosk modules",
+    sortOrder: 52,
+  },
+  {
     key: "FUNNY_IMAGES",
     displayName: "Funny Images",
     description: "Let Stores create playful AI photo transformations.",
-    group: "Kiosks",
+    group: "Kiosk modules",
     sortOrder: 55,
   },
   {
     key: "LIVE_TRY_ON",
     displayName: "Live Try-On",
     description: "Allow live garment Try-On in supported SelfX experiences.",
-    group: "Try-On",
+    group: "Kiosk modules",
     sortOrder: 58,
   },
   {

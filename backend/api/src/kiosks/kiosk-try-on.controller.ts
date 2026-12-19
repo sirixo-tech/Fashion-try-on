@@ -18,10 +18,14 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { type FastifyRequest } from "fastify";
+import { KioskAssignmentScope } from "@prisma/client";
 
 import { ApiErrorResponseDto } from "../auth/dto/auth-response.dto.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { SelfxUuidParamPipe } from "../common/uuid-param.pipe.js";
+import { PrismaService } from "../database/prisma.service.js";
+import { EntitlementsService } from "../entitlements/entitlements.service.js";
+import { eligibleStoreKioskModules, selectedStoreKioskModules } from "../stores/store-kiosk-modules.js";
 import {
   KioskTryOnAssetResponseDto,
   KioskTryOnLooksResponseDto,
@@ -51,6 +55,8 @@ export class KioskTryOnController {
     private readonly kiosks: KioskService,
     private readonly tryOn: KioskTryOnService,
     private readonly mediaUploadSettings: MediaUploadSettingsService,
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   @Post()
@@ -128,6 +134,20 @@ export class KioskTryOnController {
         jewelleryImage: uploadLimits.jewelleryImageMaxBytes,
       },
     });
+    if (device.assignmentScope !== KioskAssignmentScope.PLATFORM) {
+      if (!device.organizationId) {
+        throw new ApiErrorException(HttpStatus.FORBIDDEN, "KIOSK_MODULE_UNAVAILABLE", "This Try-On module is not enabled for this Store.");
+      }
+      const [store, featureKeys] = await Promise.all([
+        this.prisma.organization.findUnique({ where: { id: device.organizationId }, select: { settings: true } }),
+        this.entitlements.getStoreFeatureKeys(device.organizationId),
+      ]);
+      const module = payload.tryOnVertical === "JEWELLERY" ? "JEWELLERY" : "GARMENTS";
+      const eligible = eligibleStoreKioskModules(featureKeys);
+      if (!store || !selectedStoreKioskModules(store.settings, eligible).includes(module)) {
+        throw new ApiErrorException(HttpStatus.FORBIDDEN, "KIOSK_MODULE_UNAVAILABLE", "This Try-On module is not enabled for this Store.");
+      }
+    }
     return this.tryOn.createRun(device, payload);
   }
 

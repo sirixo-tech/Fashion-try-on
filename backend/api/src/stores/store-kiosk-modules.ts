@@ -11,9 +11,8 @@ export type StoreKioskModule = (typeof STORE_KIOSK_MODULES)[number];
 
 export function eligibleStoreKioskModules(featureKeys: string[]): StoreKioskModule[] {
   const eligible: StoreKioskModule[] = [];
-  if (featureKeys.includes("KIOSK_MANAGEMENT") || featureKeys.includes("KIOSK_RENTAL")) {
-    eligible.push("GARMENTS", "JEWELLERY");
-  }
+  if (featureKeys.includes("GARMENT_TRY_ON")) eligible.push("GARMENTS");
+  if (featureKeys.includes("JEWELLERY_TRY_ON")) eligible.push("JEWELLERY");
   if (featureKeys.includes("FUNNY_IMAGES")) {
     eligible.push("FUNNY_IMAGES");
   }

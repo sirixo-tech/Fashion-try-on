@@ -3611,6 +3611,14 @@ an explicit live-session exception to KIOSK-2A's local capture-analysis rule.
 
 ### LIVE-TRY-ON-KIOSK-PILOT — Android session path
 
+Plan feature keys `GARMENT_TRY_ON`, `JEWELLERY_TRY_ON`, `FUNNY_IMAGES` and
+`LIVE_TRY_ON` independently determine Store kiosk module eligibility. Kiosk
+rental and management no longer grant the first two modules implicitly. An
+additive migration grants both new keys to existing kiosk plans and subscription
+snapshots that previously relied on rental or management.
+The kiosk Try-On generation endpoint also checks the requested Garment or
+Jewellery module against the active plan and the Store's selected modules.
+
 Store plan entitlement and the Store's two selected kiosk modules both gate
 Live Try-On. The device-authenticated SelfX API checks the assigned Store and
 selected garment before minting a scoped provider session. The server alone

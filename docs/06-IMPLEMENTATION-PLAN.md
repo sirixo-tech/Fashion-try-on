@@ -3644,3 +3644,11 @@ camera selection, WebView camera permission, processed preview, MediaRecorder
 support, countdown and QR download on certified Android kiosk hardware.
 Windows retains the existing static flow. Provider credit/accounting policy
 beyond the provider's insufficient-credit response is a separate rollout gate.
+
+### Kiosk module plan selection (2026-12-19)
+
+Expose four separate module features in each plan editor. Apply
+`20261219010000_kiosk_module_plan_features` before the matching API and web
+release so existing kiosk plans and subscription snapshots retain Garment and
+Jewellery access. Verify independent plan checkboxes, Store eligibility and
+two-module selection, plus kiosk configuration after a plan change.

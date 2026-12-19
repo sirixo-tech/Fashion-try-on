@@ -3994,10 +3994,11 @@ Merchant billing displays Buy credits, one-time pack price, non-expiring balance
 ### KIOSK-MODULES — Store selection and Photo Booth (2026-12-17)
 
 Store General settings includes a Kiosk modules section. A Store must save exactly
-two modules from Garments, Jewellery and Funny Images when its active plan
-includes the corresponding feature. Garments and Jewellery use the existing
-kiosk plan entitlement; Funny Images uses the `FUNNY_IMAGES` plan feature.
-Live Try-On is selectable on an eligible plan. The API enforces Store
+two modules from Garments, Jewellery, Funny Images and Live Try-On when its
+active plan includes the corresponding module feature. The plan editor has a
+Kiosk modules group with separate Garment Try-On, Jewellery Try-On, Funny Images
+and Live Try-On choices. Kiosk rental and management remain separate features.
+The API enforces Store
 authorization, plan eligibility and exactly two selected modules.
 Kiosk configuration sync carries the Store selection; the customer home screen
 shows exactly those two module buttons.

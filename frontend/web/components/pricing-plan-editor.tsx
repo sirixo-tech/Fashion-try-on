@@ -1113,6 +1113,11 @@ function FeaturePicker({
                 {allSelected ? "Deselect all" : "Select all"}
               </button>
             </div>
+            {group === "Kiosk modules" && (
+              <p className="text-sm text-muted-foreground">
+                Choose which modules this plan offers. Stores can select two of the included modules.
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               {groupFeatures.map((feature) => {
                 const checked = selected.has(feature.key);
@@ -1360,12 +1365,15 @@ function groupFeatures(
   features: PlanFeature[],
 ): Array<[string, PlanFeature[]]> {
   const groups = new Map<string, PlanFeature[]>();
+  const kioskModuleKeys = new Set([
+    "GARMENT_TRY_ON", "JEWELLERY_TRY_ON", "FUNNY_IMAGES", "LIVE_TRY_ON",
+  ]);
   for (const feature of [...features].sort(
     (left, right) =>
       left.sortOrder - right.sortOrder ||
       left.displayName.localeCompare(right.displayName),
   )) {
-    const group = feature.group || "Core";
+    const group = kioskModuleKeys.has(feature.key) ? "Kiosk modules" : feature.group || "Core";
     groups.set(group, [...(groups.get(group) ?? []), feature]);
   }
   return Array.from(groups.entries());

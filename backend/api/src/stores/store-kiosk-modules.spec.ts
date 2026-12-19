@@ -30,8 +30,10 @@ function serviceFor(featureKeys: string[]) {
 
 describe("Store kiosk module foundation", () => {
   it("makes Funny Images and Live Try-On eligible through their plan features", () => {
-    expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT"])).toEqual(["GARMENTS", "JEWELLERY"]);
-    expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT", "FUNNY_IMAGES"])).toEqual([
+    expect(eligibleStoreKioskModules(["KIOSK_MANAGEMENT"])).toEqual([]);
+    expect(eligibleStoreKioskModules(["GARMENT_TRY_ON"])).toEqual(["GARMENTS"]);
+    expect(eligibleStoreKioskModules(["JEWELLERY_TRY_ON"])).toEqual(["JEWELLERY"]);
+    expect(eligibleStoreKioskModules(["GARMENT_TRY_ON", "JEWELLERY_TRY_ON", "FUNNY_IMAGES"])).toEqual([
       "GARMENTS", "JEWELLERY", "FUNNY_IMAGES",
     ]);
     expect(eligibleStoreKioskModules(["FUNNY_IMAGES", "LIVE_TRY_ON"])).toEqual(["FUNNY_IMAGES", "LIVE_TRY_ON"]);
@@ -43,7 +45,7 @@ describe("Store kiosk module foundation", () => {
   });
 
   it("rejects selections outside the active Store plan and more than two modules", async () => {
-    const { service, prisma } = serviceFor(["KIOSK_MANAGEMENT"]);
+    const { service, prisma } = serviceFor(["GARMENT_TRY_ON", "JEWELLERY_TRY_ON"]);
     await expect(service.updateKioskModules("store-1", ["FUNNY_IMAGES"])).rejects.toBeInstanceOf(ApiErrorException);
     await expect(service.updateKioskModules("store-1", ["GARMENTS", "JEWELLERY", "FUNNY_IMAGES"])).rejects.toBeDefined();
     await expect(service.updateKioskModules("store-1", ["GARMENTS"])).rejects.toBeDefined();
@@ -51,7 +53,7 @@ describe("Store kiosk module foundation", () => {
   });
 
   it("saves a two-module preference in the requested Store's settings", async () => {
-    const { service, prisma, entitlements } = serviceFor(["KIOSK_MANAGEMENT", "FUNNY_IMAGES"]);
+    const { service, prisma, entitlements } = serviceFor(["GARMENT_TRY_ON", "JEWELLERY_TRY_ON", "FUNNY_IMAGES"]);
     prisma.organization.findUnique
       .mockResolvedValueOnce(store)
       .mockResolvedValueOnce({ ...store, settings: { ...store.settings, kioskModules: { selectedModules: ["GARMENTS", "FUNNY_IMAGES"] } } });

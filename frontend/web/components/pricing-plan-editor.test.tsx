@@ -97,4 +97,24 @@ describe("postpaid plan editor", () => {
       "/app/platform/pricing/created-payg/edit",
     );
   });
+
+  it("offers four independent kiosk modules and saves their plan entitlements", async () => {
+    vi.mocked(listPlanFeatures).mockResolvedValue([
+      { key: "GARMENT_TRY_ON", displayName: "Garment Try-On", group: "Kiosks", sortOrder: 51, active: true },
+      { key: "JEWELLERY_TRY_ON", displayName: "Jewellery Try-On", group: "Kiosks", sortOrder: 52, active: true },
+      { key: "FUNNY_IMAGES", displayName: "Funny Images", group: "Kiosks", sortOrder: 55, active: true },
+      { key: "LIVE_TRY_ON", displayName: "Live Try-On", group: "Try-On", sortOrder: 58, active: true },
+    ] as never);
+    render(<SelfxUiProvider><PricingPlanEditor mode="create" /></SelfxUiProvider>);
+    expect(await screen.findByRole("heading", { name: "Kiosk modules" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Garment Try-On/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Live Try-On/ }));
+    expect((screen.getByRole("checkbox", { name: /Jewellery Try-On/ }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("checkbox", { name: /Funny Images/ }) as HTMLInputElement).checked).toBe(false);
+    fireEvent.change(screen.getByLabelText("Plan name"), { target: { value: "Kiosk plan" } });
+    fireEvent.submit(screen.getByLabelText("Plan name").closest("form")!);
+    await waitFor(() => expect(createPricingPlan).toHaveBeenCalledWith("token", expect.objectContaining({
+      featureKeys: ["GARMENT_TRY_ON", "LIVE_TRY_ON"],
+    })));
+  });
 });
