@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:url_launcher/url_launcher.dart';
 import '../experience/customer_experience.dart';
 import '../l10n/customer_copy.dart';
 import 'customer_theme.dart';
@@ -629,6 +630,7 @@ class CustomerDemoProductScreen extends StatefulWidget {
   final Future<Json> Function(Json)? resolveProduct;
   final Widget Function(Json)? productImageBuilder;
   final Widget Function(BuildContext, Json)? productInformationBuilder;
+  final String? Function(Json)? productPriceBuilder;
   final Future<List<Json>> Function()? loadMoreProducts;
   final bool Function()? hasMoreProducts;
   final Future<void> Function(Json product, String? modelId) onTryOn;
@@ -641,6 +643,7 @@ class CustomerDemoProductScreen extends StatefulWidget {
     this.resolveProduct,
     this.productImageBuilder,
     this.productInformationBuilder,
+    this.productPriceBuilder,
     this.loadMoreProducts,
     this.hasMoreProducts,
     required this.models,
@@ -951,9 +954,29 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
     }
   }
 
+  Future<void> _buy(Uri url) async {
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Keep the customer on the product screen if no browser can open the link.
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: CustomerText(
+            'Could not open product page. Try again.',
+            error: true,
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final models = _modelsFor(_product);
+    final priceText = widget.productPriceBuilder?.call(_product);
+    final buyUrl = _productPurchaseUrl(_product['productUrl']);
     return Scaffold(
       appBar: AppBar(
         leading: const CustomerHomeBackButton(),
@@ -1035,9 +1058,29 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
           if (loadingMore) const LinearProgressIndicator(),
           if (!resolving && detailError == null) ...[
             const SizedBox(height: 10),
-            Text(
-              _product['name'] as String,
-              style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    _product['name'] as String,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                if (priceText != null) ...[
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      priceText,
+                      textAlign: TextAlign.end,
+                      textDirection: TextDirection.ltr,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: CustomerColors.orange,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
             if (widget.productInformationBuilder != null)
               widget.productInformationBuilder!(context, _product),
@@ -1133,12 +1176,53 @@ class _CustomerDemoProductScreenState extends State<CustomerDemoProductScreen> {
           ? null
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: FilledButton.icon(
-                onPressed: !_ready ? null : launch,
-                icon: const Icon(Icons.auto_awesome_rounded),
-                label: const CustomerText('Try it on'),
+              child: Row(
+                children: [
+                  if (buyUrl != null) ...[
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton.icon(
+                        onPressed: !_ready ? null : () => _buy(buyUrl),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: CustomerColors.orange,
+                          side: const BorderSide(
+                            color: CustomerColors.orange,
+                            width: 2,
+                          ),
+                          minimumSize: const Size(0, 58),
+                        ),
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                        label: const CustomerText('Buy'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    flex: 3,
+                    child: FilledButton.icon(
+                      onPressed: !_ready ? null : launch,
+                      style: FilledButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 58),
+                      ),
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      label: const CustomerText('Try it on'),
+                    ),
+                  ),
+                ],
               ),
             ),
     );
   }
+}
+
+Uri? _productPurchaseUrl(Object? value) {
+  if (value is! String) return null;
+  final url = Uri.tryParse(value.trim());
+  return url != null &&
+          url.scheme == 'https' &&
+          url.host.isNotEmpty &&
+          url.userInfo.isEmpty
+      ? url
+      : null;
 }

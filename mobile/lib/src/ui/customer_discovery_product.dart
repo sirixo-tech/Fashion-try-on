@@ -210,24 +210,10 @@ class CustomerDiscoveryProductScreen extends StatelessWidget {
   }
 
   Widget information(BuildContext context, Json product) {
-    final price = discoveryPrice(product), store = product['store'] as Json?;
+    final store = product['store'] as Json?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (price != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              price,
-              textDirection: TextDirection.ltr,
-              textAlign: Directionality.of(context) == TextDirection.rtl
-                  ? TextAlign.right
-                  : TextAlign.left,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(color: CustomerColors.orange),
-            ),
-          ),
         if (product['description'] case final String description)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -311,6 +297,7 @@ class CustomerDiscoveryProductScreen extends StatelessWidget {
       productImageBuilder: (product) =>
           CustomerDiscoveryImage(product: product),
       productInformationBuilder: information,
+      productPriceBuilder: discoveryPrice,
       loadMoreProducts: loadMoreProducts,
       hasMoreProducts: hasMoreProducts,
       onTryOn: (product, modelId) =>

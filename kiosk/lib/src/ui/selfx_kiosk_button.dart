@@ -12,6 +12,7 @@ class SelfxKioskButton extends StatefulWidget {
     this.variant = SelfxKioskButtonVariant.primary,
     this.icon,
     this.iconSize = 24,
+    this.pulseIcon = false,
     this.subtitle,
     this.trailing,
     this.padding,
@@ -33,6 +34,7 @@ class SelfxKioskButton extends StatefulWidget {
   final SelfxKioskButtonVariant variant;
   final IconData? icon;
   final double iconSize;
+  final bool pulseIcon;
   final String? subtitle;
   final Widget? trailing;
   final EdgeInsetsGeometry? padding;
@@ -52,8 +54,38 @@ class SelfxKioskButton extends StatefulWidget {
   State<SelfxKioskButton> createState() => _SelfxKioskButtonState();
 }
 
-class _SelfxKioskButtonState extends State<SelfxKioskButton> {
+class _SelfxKioskButtonState extends State<SelfxKioskButton>
+    with SingleTickerProviderStateMixin {
   bool _pressed = false;
+  late final AnimationController _iconPulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _iconPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    if (widget.pulseIcon) _iconPulseController.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant SelfxKioskButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pulseIcon == widget.pulseIcon) return;
+    if (widget.pulseIcon) {
+      _iconPulseController.repeat(reverse: true);
+    } else {
+      _iconPulseController.stop();
+      _iconPulseController.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _iconPulseController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +128,16 @@ class _SelfxKioskButtonState extends State<SelfxKioskButton> {
             hoverColor: style.hoverColor,
             focusColor: style.focusColor,
             splashColor: style.splashColor,
-            child: _ButtonContent(widget: widget, foreground: foreground),
+            child: _ButtonContent(
+              widget: widget,
+              foreground: foreground,
+              iconMotion: widget.pulseIcon
+                  ? CurvedAnimation(
+                      parent: _iconPulseController,
+                      curve: Curves.easeInOut,
+                    )
+                  : null,
+            ),
           ),
         ),
       ),
@@ -159,10 +200,15 @@ class _ButtonMaterial extends StatelessWidget {
 }
 
 class _ButtonContent extends StatelessWidget {
-  const _ButtonContent({required this.widget, required this.foreground});
+  const _ButtonContent({
+    required this.widget,
+    required this.foreground,
+    required this.iconMotion,
+  });
 
   final SelfxKioskButton widget;
   final Color foreground;
+  final Animation<double>? iconMotion;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +228,18 @@ class _ButtonContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (widget.icon != null) ...[
-                Icon(widget.icon, color: foreground, size: widget.iconSize),
+                AnimatedBuilder(
+                  animation: iconMotion ?? const AlwaysStoppedAnimation(0),
+                  child: Icon(
+                    widget.icon,
+                    color: foreground,
+                    size: widget.iconSize,
+                  ),
+                  builder: (context, child) => Transform.translate(
+                    offset: Offset(0, (iconMotion?.value ?? 0) * 5),
+                    child: child,
+                  ),
+                ),
                 const SizedBox(width: 12),
               ],
               Flexible(

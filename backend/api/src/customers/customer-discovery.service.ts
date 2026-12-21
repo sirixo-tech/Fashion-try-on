@@ -44,6 +44,7 @@ interface ProductRow {
   image_url: string | null;
   image_storage_key: string | null;
   image_updated_at?: Date;
+  product_url: string | null;
   price_currency: string | null;
   price_amount_cents: number | null;
   minimum_price: number | null;
@@ -69,6 +70,7 @@ export interface DiscoveryProduct {
   productVertical: string;
   store: { id: string; name: string } | null;
   image: { url: string | null; version?: string };
+  productUrl: string | null;
   tryOnAvailable: boolean;
   price: {
     amountCents: number;
@@ -87,7 +89,7 @@ const visible = Prisma.sql`p.scope = 'STORE' AND p.active = true
   AND p.vto_enabled = true AND p.product_vertical = 'GARMENT'`;
 const columns = Prisma.sql`p.id, p.name, p.description, p.audience,
   o.id AS store_id, o.name AS store_name, p.product_vertical,
-  p.vto_enabled, c.active AS category_active, p.image_url, p.image_storage_key, p.updated_at AS image_updated_at,
+  p.vto_enabled, c.active AS category_active, p.image_url, p.image_storage_key, p.updated_at AS image_updated_at, p.product_url,
   p.price_amount_cents, p.price_currency,
   (SELECT jsonb_build_object('count', COUNT(*), 'valid', COUNT(amount),
     'currencies', COUNT(DISTINCT currency), 'currency', MIN(currency),
@@ -445,6 +447,7 @@ export class CustomerDiscoveryService {
           .digest("hex")
           .slice(0, 24),
       },
+      productUrl: safeUrl(row.product_url),
       price,
       tryOnAvailable,
     };
@@ -478,6 +481,7 @@ function sample(p: (typeof DEMO_PRODUCTS)[number]): DiscoveryProduct {
     productVertical: "GARMENT",
     store: null,
     image: { url: null },
+    productUrl: null,
     price: null,
     tryOnAvailable: true,
   };

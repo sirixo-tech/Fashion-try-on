@@ -252,6 +252,9 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
           builder: (_) => LiveTryOnScreen(
             product: product,
             gateway: widget.liveTryOnGateway!,
+            catalogGateway: widget.catalogGateway,
+            productVertical: widget.productVertical,
+            preferredCameraId: widget.captureController.preferredCameraId,
           ),
         ),
       );
@@ -542,6 +545,7 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
                         )
                       : null,
                   icon: _loadingMore ? null : Icons.expand_more,
+                  pulseIcon: !_loadingMore,
                   label: 'Load More',
                   backgroundColor: SelfxKioskTokens.surface,
                   foregroundColor: SelfxKioskTokens.primary,

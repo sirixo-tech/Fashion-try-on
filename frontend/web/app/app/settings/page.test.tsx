@@ -90,6 +90,11 @@ async function open() {
       <SettingsPage />
     </SelfxUiProvider>,
   );
+  await screen.findByRole("switch", { name: "Captured Garment Preview" });
+}
+async function openLogin() {
+  await open();
+  fireEvent.click(screen.getByRole("tab", { name: "Login Page" }));
   await screen.findByLabelText("Headline");
 }
 async function choose(label: string, name: string) {
@@ -98,10 +103,26 @@ async function choose(label: string, name: string) {
   fireEvent.pointerDown(option, { pointerType: "mouse" });
   fireEvent.click(option);
 }
+it("separates platform and login controls while retaining login drafts across tabs", async () => {
+  await open();
+  expect(screen.queryByLabelText("Headline")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Login Page" }));
+  const headline = await screen.findByLabelText("Headline");
+  fireEvent.change(headline, { target: { value: "Unsaved headline" } });
+  expect(
+    screen.queryByRole("switch", { name: "Captured Garment Preview" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Platform Settings" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Login Page" }));
+  expect((screen.getByLabelText("Headline") as HTMLInputElement).value).toBe(
+    "Unsaved headline",
+  );
+  expect(updateLoginPageSettings).not.toHaveBeenCalled();
+});
 it("preserves immediate preview and currency update payloads", async () => {
   await open();
   fireEvent.click(
-    screen.getByRole("checkbox", { name: /Captured Garment Preview/ }),
+    screen.getByRole("switch", { name: "Captured Garment Preview" }),
   );
   await waitFor(() =>
     expect(updatePlatformVirtualTryOnSettings).toHaveBeenCalledWith(
@@ -133,7 +154,7 @@ it("preserves all three upload limits when one limit changes", async () => {
   );
 });
 it("keeps login edits as a draft until explicitly saved with the existing full payload", async () => {
-  await open();
+  await openLogin();
   fireEvent.change(screen.getByLabelText("Headline"), {
     target: { value: "Updated headline" },
   });
@@ -147,7 +168,7 @@ it("keeps login edits as a draft until explicitly saved with the existing full p
   );
 });
 it("labels feature-card title and description fields without dropping the other card", async () => {
-  await open();
+  await openLogin();
   fireEvent.change(screen.getByLabelText("Feature card 1 title"), {
     target: { value: "New Commerce" },
   });
@@ -173,13 +194,14 @@ it("locks draft, immediate controls and Refresh while a save is pending", async 
         finish = resolve;
       }),
   );
-  await open();
+  await openLogin();
   fireEvent.click(screen.getByRole("button", { name: "Save Login Page" }));
   expect(
     (screen.getByLabelText("Headline") as HTMLInputElement).matches(
       ":disabled",
     ),
   ).toBe(true);
+  fireEvent.click(screen.getByRole("tab", { name: "Platform Settings" }));
   expect(
     (
       screen.getByRole("combobox", {
@@ -201,6 +223,7 @@ it("locks draft, immediate controls and Refresh while a save is pending", async 
   expect(screen.getByRole("status").textContent).toContain("Saving settings");
   finish(login);
   await screen.findByText("Login page saved.");
+  fireEvent.click(screen.getByRole("tab", { name: "Login Page" }));
   expect(
     (screen.getByLabelText("Headline") as HTMLInputElement).matches(
       ":disabled",
@@ -226,11 +249,11 @@ it("announces a load failure and recovers through Refresh without writing settin
     screen.getByRole("heading", { name: "Settings unavailable" }),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-  await screen.findByLabelText("Headline");
+  await screen.findByRole("switch", { name: "Captured Garment Preview" });
   expect(updateLoginPageSettings).not.toHaveBeenCalled();
   expect(
     screen
-      .getByRole("heading", { name: "Settings" })
+      .getByRole("heading", { name: "General Settings" })
       .closest("[data-selfx-admin-ui]"),
   ).toBeTruthy();
 });
@@ -238,7 +261,7 @@ it("retains a failed login draft for an explicit retry", async () => {
   vi.mocked(updateLoginPageSettings).mockRejectedValueOnce(
     new SafeApiError("SETTINGS_CONFLICT", "Please try saving again."),
   );
-  await open();
+  await openLogin();
   fireEvent.change(screen.getByLabelText("Headline"), {
     target: { value: "Retained draft" },
   });

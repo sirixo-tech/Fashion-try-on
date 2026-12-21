@@ -3629,11 +3629,10 @@ processed stream is recorded. The configured Platform Settings duration starts
 counting down when the processed stream begins and ends the connection at zero.
 The camera itself may open only after the dedicated Live Try-On consent dialog.
 
-The kiosk uploads a completed recording with device authentication to private
-object storage. A random QR capability token gives the customer a download
-page for 24 hours; only its SHA-256 digest is stored. The server expires the
-link at 24 hours and deletes the video in its hourly cleanup while retaining
-minimal consent/session
-metadata. The customer UI does not show provider identifiers or endpoints.
-Camera and WebView recording support require acceptance on certified Android
-hardware. Windows retains its existing static Try-On path for this slice.
+The Android kiosk records the processed stream in bounded local memory during
+the session. On stop, it keeps a temporary local WebM preview and a still frame
+for the result screen, then deletes both when the customer leaves the flow or
+chooses another item. The customer UI has no video download action and does not
+upload the recording to SelfX. Camera and WebView recording support require
+acceptance on certified Android hardware. Windows retains its existing static
+Try-On path for this slice.

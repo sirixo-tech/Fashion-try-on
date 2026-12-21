@@ -8,27 +8,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as image;
-import 'package:qr_flutter/qr_flutter.dart';
+import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../catalog/kiosk_catalog_gateway.dart';
 import '../catalog/kiosk_catalog_models.dart';
 import '../device/kiosk_device_models.dart';
 import '../live_try_on/kiosk_live_try_on_gateway.dart';
 import '../theme/selfx_kiosk_theme.dart';
-import 'kiosk_chrome.dart';
 import 'selfx_kiosk_button.dart';
 import 'selfx_logo.dart';
+import 'responsive_kiosk_layout.dart';
 
 class LiveTryOnScreen extends StatefulWidget {
   const LiveTryOnScreen({
     super.key,
     required this.product,
     required this.gateway,
+    required this.catalogGateway,
+    required this.productVertical,
+    this.preferredCameraId,
   });
 
   final KioskCatalogProduct product;
   final KioskLiveTryOnGateway gateway;
+  final KioskCatalogGateway catalogGateway;
+  final KioskProductVertical productVertical;
+  final String? preferredCameraId;
 
   @override
   State<LiveTryOnScreen> createState() => _LiveTryOnScreenState();
@@ -37,28 +44,40 @@ class LiveTryOnScreen extends StatefulWidget {
 class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     with WidgetsBindingObserver {
   static const _permission = MethodChannel('selfx/live_camera_permission');
+  static const _catalogPageSize = 8;
   WebViewController? _web;
   Timer? _timer;
   final _recording = BytesBuilder(copy: false);
-  Uint8List? _pendingVideo;
-  List<({String id, String label})> _cameras = const [];
-  String _cameraId = '';
+  late KioskCatalogProduct _product;
+  List<KioskCatalogCategory> _categories = const [];
+  List<KioskCatalogProduct> _products = const [];
+  KioskCatalogPagination? _pagination;
+  String? _categorySlug;
+  String? _resultVideoPath;
+  String? _resultStillPath;
+  VideoPlayerController? _videoController;
+  Future<void> _recordingFinalization = Future.value();
+  Future<void> _snapshotFinalization = Future.value();
   String? _reference;
-  String? _sessionId;
-  String? _shareUrl;
   String? _error;
   int _duration = 0;
   int _secondsLeft = 0;
+  int _catalogPage = 0;
   bool _cameraReady = false;
   bool _connecting = false;
   bool _live = false;
   bool _ending = false;
-  bool _saving = false;
   bool _recordingUnavailable = false;
+  bool _showResult = false;
+  bool _showResultAfterStop = false;
+  bool _pendingStartAfterCamera = false;
+  bool _loadingCatalog = false;
+  bool _loadingMore = false;
 
   @override
   void initState() {
     super.initState();
+    _product = widget.product;
     WidgetsBinding.instance.addObserver(this);
     unawaited(_initialize());
   }
@@ -67,7 +86,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
-      unawaited(_stop(reopen: false));
+      unawaited(_stop(showResult: false));
     }
   }
 
@@ -75,6 +94,10 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    final videoController = _videoController;
+    if (videoController != null) unawaited(videoController.dispose());
+    _deleteTemporaryFile(_resultVideoPath);
+    _deleteTemporaryFile(_resultStillPath);
     if (_web != null) {
       unawaited(_web!.runJavaScript('window.selfxLive?.stop(false)'));
     }
@@ -189,32 +212,20 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
               Future.value(),
         );
         unawaited(
-          _web?.runJavaScript('window.selfxLive.openCamera()') ??
+          _web?.runJavaScript(
+                'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId)})',
+              ) ??
               Future.value(),
         );
-      case 'cameras':
-        final cameras = (data['cameras'] as List? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (item) => (
-                id: item['id'] is String ? item['id'] as String : '',
-                label: item['label'] is String
-                    ? item['label'] as String
-                    : 'Camera',
-              ),
-            )
-            .toList();
-        setState(() {
-          _cameras = cameras;
-          if (_cameraId.isEmpty && cameras.isNotEmpty) {
-            _cameraId = cameras.first.id;
-          }
-        });
       case 'cameraReady':
         setState(() {
           _cameraReady = true;
           _error = null;
         });
+        if (_pendingStartAfterCamera) {
+          _pendingStartAfterCamera = false;
+          _start();
+        }
       case 'connecting':
         setState(() {
           _connecting = true;
@@ -259,16 +270,14 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
           setState(() => _recordingUnavailable = true);
         }
       case 'recordingComplete':
-        unawaited(_saveRecording());
+        _recordingFinalization = _writeRecording();
+      case 'snapshot':
+        final raw = data['data'];
+        if (raw is String) _snapshotFinalization = _writeStill(raw);
       case 'recordingUnavailable':
         setState(() => _recordingUnavailable = true);
       case 'stopped':
-        _timer?.cancel();
-        setState(() {
-          _live = false;
-          _connecting = false;
-          _ending = false;
-        });
+        unawaited(_handleStopped());
       case 'error':
         final text = data['message'];
         setState(() {
@@ -283,11 +292,10 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     if (requestId is! String || _web == null) return;
     try {
       final session = await widget.gateway.createSession(
-        widget.product.id,
+        _product.id,
         requestId,
         queue: data['queue'] == true,
       );
-      _sessionId = session.id;
       _duration = session.durationSeconds;
       if (mounted) {
         await _web!.runJavaScript(
@@ -313,33 +321,165 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     }
   }
 
-  Future<void> _saveRecording() async {
-    final sessionId = _sessionId;
-    if (sessionId == null || _recordingUnavailable || _saving) {
-      return;
-    }
-    final video = _pendingVideo ?? _recording.takeBytes();
+  Future<void> _writeRecording() async {
+    final video = _recording.takeBytes();
     if (video.isEmpty) return;
-    _pendingVideo = video;
-    setState(() => _saving = true);
+    final path = _temporaryPath('webm');
     try {
-      final url = await widget.gateway.saveRecording(sessionId, video);
-      if (mounted) {
-        setState(() {
-          _shareUrl = url;
-          _pendingVideo = null;
-          _error = null;
-        });
+      await File(path).writeAsBytes(video, flush: true);
+      if (!mounted) {
+        await _deleteTemporaryFile(path);
+        return;
       }
+      final previousPath = _resultVideoPath;
+      final previousController = _videoController;
+      if (previousController != null) await previousController.dispose();
+      _resultVideoPath = path;
+      _videoController = VideoPlayerController.file(File(path));
+      await _videoController!.initialize();
+      await _videoController!.setLooping(true);
+      await _videoController!.play();
+      if (mounted) setState(() {});
+      if (previousPath != path) await _deleteTemporaryFile(previousPath);
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error = 'Session video could not be saved. Please try again.',
+      await _deleteTemporaryFile(path);
+      if (mounted) setState(() => _recordingUnavailable = true);
+    }
+  }
+
+  Future<void> _writeStill(String encoded) async {
+    try {
+      final bytes = base64Decode(encoded);
+      final path = _temporaryPath('jpg');
+      await File(path).writeAsBytes(bytes, flush: true);
+      if (!mounted) {
+        await _deleteTemporaryFile(path);
+        return;
+      }
+      final previousPath = _resultStillPath;
+      setState(() => _resultStillPath = path);
+      await _deleteTemporaryFile(previousPath);
+    } catch (_) {
+      // The video recording remains the primary result preview.
+    }
+  }
+
+  Future<void> _handleStopped() async {
+    _timer?.cancel();
+    await _recordingFinalization;
+    await _snapshotFinalization;
+    if (!mounted) return;
+    final showResult = _showResultAfterStop;
+    setState(() {
+      _live = false;
+      _connecting = false;
+      _ending = false;
+      _showResult = showResult;
+    });
+    _showResultAfterStop = false;
+    if (showResult) {
+      unawaited(_loadResultCatalog());
+    } else {
+      final videoController = _videoController;
+      _videoController = null;
+      if (videoController != null) await videoController.dispose();
+      await _deleteTemporaryFile(_resultVideoPath);
+      await _deleteTemporaryFile(_resultStillPath);
+      _resultVideoPath = null;
+      _resultStillPath = null;
+    }
+  }
+
+  Future<void> _loadResultCatalog({
+    String? categorySlug,
+    bool more = false,
+  }) async {
+    if (_loadingCatalog || _loadingMore) return;
+    final page = more ? _catalogPage + 1 : 1;
+    setState(() {
+      _categorySlug = categorySlug ?? (more ? _categorySlug : null);
+      _loadingCatalog = !more;
+      _loadingMore = more;
+      if (!more) _products = const [];
+    });
+    try {
+      if (_categories.isEmpty) {
+        _categories = await widget.catalogGateway.getCatalogCategories(
+          audience: KioskCatalogAudience.all,
+          productVertical: widget.productVertical,
         );
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
+      final results = await widget.catalogGateway.getCatalogProducts(
+        audience: KioskCatalogAudience.all,
+        productVertical: widget.productVertical,
+        categorySlug: _categorySlug,
+        page: page,
+        pageSize: _catalogPageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        _products = more
+            ? [..._products, ...results.products]
+            : results.products;
+        _pagination = results.pagination;
+        _catalogPage = results.pagination.page;
+        _loadingCatalog = false;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadingCatalog = false;
+          _loadingMore = false;
+        });
+      }
     }
+  }
+
+  Future<void> _startAnotherProduct(KioskCatalogProduct product) async {
+    if (_connecting || _ending) return;
+    try {
+      final bytes = await _loadProductImage(product);
+      final reference = await compute(_encodeReference, bytes);
+      final videoController = _videoController;
+      _videoController = null;
+      if (videoController != null) await videoController.dispose();
+      await _deleteTemporaryFile(_resultVideoPath);
+      await _deleteTemporaryFile(_resultStillPath);
+      _resultVideoPath = null;
+      _resultStillPath = null;
+      _product = product;
+      _reference = reference;
+      _pendingStartAfterCamera = true;
+      setState(() {
+        _showResult = false;
+        _cameraReady = false;
+        _error = null;
+        _recordingUnavailable = false;
+      });
+      await _web?.runJavaScript(
+        'window.selfxLive.setReference(${jsonEncode(reference)}); window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId)})',
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _pendingStartAfterCamera = false;
+          _error = 'The selected item could not be opened. Please try again.';
+          _showResult = true;
+        });
+      }
+    }
+  }
+
+  String _temporaryPath(String extension) =>
+      '${Directory.systemTemp.path}${Platform.pathSeparator}selfx-live-${DateTime.now().microsecondsSinceEpoch}.$extension';
+
+  Future<void> _deleteTemporaryFile(String? path) async {
+    if (path == null) return;
+    try {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
   }
 
   void _start() {
@@ -351,26 +491,23 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       return;
     }
     _recording.takeBytes();
-    _pendingVideo = null;
     setState(() {
-      _shareUrl = null;
-      _sessionId = null;
       _error = null;
       _recordingUnavailable = false;
+      _showResult = false;
       _connecting = true;
       _secondsLeft = _duration;
     });
     unawaited(_web!.runJavaScript('window.selfxLive.start()'));
   }
 
-  Future<void> _stop({bool reopen = true}) async {
+  Future<void> _stop({bool showResult = true}) async {
     if (_ending || _web == null || (!_connecting && !_live)) return;
     _timer?.cancel();
+    _showResultAfterStop = showResult;
     if (mounted) setState(() => _ending = true);
     try {
-      await _web!.runJavaScript(
-        'window.selfxLive.stop(${reopen ? 'true' : 'false'})',
-      );
+      await _web!.runJavaScript('window.selfxLive.stop()');
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -382,198 +519,460 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   }
 
   Future<void> _back() async {
-    await _stop(reopen: false);
+    _showResultAfterStop = false;
+    await _stop(showResult: false);
     if (mounted) Navigator.of(context).pop();
-  }
-
-  void _showDownload() {
-    final url = _shareUrl;
-    if (url == null) return;
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Download session'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            QrImageView(data: url, size: 240),
-            const SizedBox(height: 12),
-            const Text('Scan with your phone to view and download your video.'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: SelfxKioskTokens.surface,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final layout = KioskLayoutMetrics.fromConstraints(constraints);
+            return _showResult
+                ? _buildResult(context, layout)
+                : _buildLive(context, layout);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLive(BuildContext context, KioskLayoutMetrics layout) {
     final canStart =
         _cameraReady &&
         _reference != null &&
         !_connecting &&
         !_live &&
-        !_ending &&
-        !_saving &&
-        !_recordingUnavailable &&
-        _pendingVideo == null;
-    final status = _live
-        ? 'Live'
-        : _connecting
-        ? 'Connecting'
-        : _cameraReady
-        ? 'Camera ready'
-        : 'Opening camera';
-    return KioskScaffold(
-      title: 'Live Try-On',
-      subtitle: widget.product.name,
-      background: const ColoredBox(color: SelfxKioskTokens.surface),
+        !_ending;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(
+          color: Colors.black,
+          child: _web == null
+              ? Center(
+                  child: _error == null
+                      ? const CircularProgressIndicator()
+                      : const Icon(
+                          Icons.videocam_off_outlined,
+                          color: Colors.white70,
+                          size: 64,
+                        ),
+                )
+              : WebViewWidget(controller: _web!),
+        ),
+        Positioned(
+          top: layout.scaled(20, small: 12, large: 28),
+          left: layout.scaled(20, small: 12, large: 28),
+          child: _LiveOverlayButton(
+            key: const Key('live-try-on-back'),
+            icon: Icons.arrow_back,
+            label: 'Back',
+            onPressed: _ending ? null : () => unawaited(_back()),
+          ),
+        ),
+        Positioned(
+          top: layout.scaled(20, small: 12, large: 28),
+          right: layout.scaled(20, small: 12, large: 28),
+          child: _LiveOverlayBadge(
+            label: _live
+                ? 'Session ${_formatTime(_secondsLeft)}'
+                : _connecting
+                ? 'Connecting'
+                : _cameraReady
+                ? 'Ready'
+                : 'Opening camera',
+          ),
+        ),
+        if (_error != null)
+          Positioned(
+            left: layout.pagePadding,
+            right: layout.pagePadding,
+            bottom: layout.scaled(112, small: 100, large: 130),
+            child: Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
+              ),
+            ),
+          ),
+        Positioned(
+          left: layout.pagePadding,
+          right: layout.pagePadding,
+          bottom: layout.scaled(18, small: 12, large: 28),
+          child: SelfxKioskButton(
+            key: const Key('live-try-on-start-stop'),
+            label: _ending
+                ? 'Ending session…'
+                : _live || _connecting
+                ? 'End session'
+                : 'Start live try-on',
+            icon: _live || _connecting ? Icons.stop_outlined : Icons.play_arrow,
+            minHeight: layout.scaled(72, small: 62, large: 84),
+            iconSize: layout.scaled(28, small: 24, large: 34),
+            expanded: true,
+            mainAxisAlignment: MainAxisAlignment.center,
+            onPressed: _ending
+                ? null
+                : _live || _connecting
+                ? () => unawaited(_stop())
+                : canStart
+                ? _start
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResult(BuildContext context, KioskLayoutMetrics layout) {
+    final previewHeight = layout.scaled(
+      420,
+      small: 270,
+      large: 540,
+      extraLarge: 650,
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: layout.pagePadding / 2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              IconButton(
-                key: const Key('live-try-on-back'),
-                onPressed: () => unawaited(_back()),
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Back',
-              ),
-              const Expanded(
-                child: Center(child: SelfxLogo(height: 48, maxWidth: 190)),
-              ),
-              const SizedBox(width: 48),
-            ],
+          SizedBox(
+            height: layout.scaled(54, small: 46, large: 64),
+            child: const Center(child: SelfxLogo(height: 46, maxWidth: 190)),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Live Try-On',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium,
+          SizedBox(height: layout.scaled(10, small: 6, large: 16)),
+          SizedBox(
+            height: previewHeight,
+            width: double.infinity,
+            child: _LiveTryOnResultPreview(
+              videoController: _videoController,
+              stillPath: _resultStillPath,
+            ),
           ),
-          const SizedBox(height: 12),
-          if (_cameras.length > 1 && !_live && !_connecting)
-            DropdownButtonFormField<String>(
-              key: const Key('live-try-on-camera'),
-              initialValue: _cameraId,
-              decoration: const InputDecoration(labelText: 'Camera'),
-              items: [
-                for (final camera in _cameras)
-                  DropdownMenuItem(value: camera.id, child: Text(camera.label)),
-              ],
-              onChanged: (value) {
-                if (value == null || _web == null) return;
-                setState(() {
-                  _cameraId = value;
-                  _cameraReady = false;
-                });
-                unawaited(
-                  _web!.runJavaScript(
-                    'window.selfxLive.openCamera(${jsonEncode(value)})',
+          SizedBox(height: layout.scaled(12, small: 8, large: 18)),
+          SizedBox(
+            height: layout.scaled(58, small: 48, large: 68),
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _LiveCategoryChip(
+                  label: 'All',
+                  selected: _categorySlug == null,
+                  onTap: _loadingCatalog || _loadingMore
+                      ? null
+                      : () => unawaited(_loadResultCatalog()),
+                ),
+                for (final category in _categories)
+                  _LiveCategoryChip(
+                    label: category.name,
+                    selected: _categorySlug == category.slug,
+                    onTap: _loadingCatalog || _loadingMore
+                        ? null
+                        : () => unawaited(
+                            _loadResultCatalog(categorySlug: category.slug),
+                          ),
                   ),
-                );
-              },
-            ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: ColoredBox(
-                color: Colors.black,
-                child: _web == null
-                    ? Center(
-                        child: _error == null
-                            ? const CircularProgressIndicator()
-                            : const Icon(
-                                Icons.videocam_off_outlined,
-                                color: Colors.white70,
-                                size: 64,
-                              ),
-                      )
-                    : WebViewWidget(controller: _web!),
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(status, style: Theme.of(context).textTheme.titleMedium),
-              const Spacer(),
-              Text(
-                'Session  ${_formatTime(_secondsLeft)}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ],
+          SizedBox(height: layout.scaled(8, small: 6, large: 12)),
+          SizedBox(
+            height: layout.scaled(156, small: 122, large: 188),
+            child: _loadingCatalog
+                ? const Center(child: CircularProgressIndicator())
+                : _products.isEmpty
+                ? const Center(child: Text('No items are available.'))
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _products.length,
+                    separatorBuilder: (_, _) =>
+                        SizedBox(width: layout.scaled(10, small: 8, large: 14)),
+                    itemBuilder: (context, index) => _LiveCatalogOption(
+                      product: _products[index],
+                      selected: _products[index].id == _product.id,
+                      onTap: () =>
+                          unawaited(_startAnotherProduct(_products[index])),
+                      width: layout.scaled(140, small: 112, large: 170),
+                    ),
+                  ),
           ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: SelfxKioskTokens.danger),
-              ),
+          if (_pagination?.hasMore == true) ...[
+            SizedBox(height: layout.scaled(8, small: 6, large: 12)),
+            SelfxKioskButton(
+              key: const Key('live-try-on-load-more'),
+              label: _loadingMore ? 'Loading…' : 'Load More',
+              icon: _loadingMore ? null : Icons.expand_more,
+              pulseIcon: !_loadingMore,
+              backgroundColor: SelfxKioskTokens.surface,
+              foregroundColor: SelfxKioskTokens.primary,
+              borderColor: SelfxKioskTokens.primary,
+              borderRadius: 10,
+              minHeight: 48,
+              mainAxisAlignment: MainAxisAlignment.center,
+              onPressed: _loadingMore
+                  ? null
+                  : () => unawaited(_loadResultCatalog(more: true)),
             ),
-          if (_recordingUnavailable)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'Session recording is unavailable on this kiosk.',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: SelfxKioskButton(
-                  key: const Key('live-try-on-start-stop'),
-                  label: _live || _connecting
-                      ? 'End session'
-                      : 'Start live try-on',
-                  icon: _live || _connecting
-                      ? Icons.stop_outlined
-                      : Icons.play_arrow,
-                  variant: SelfxKioskButtonVariant.primary,
-                  minHeight: 56,
-                  onPressed: _ending
-                      ? null
-                      : _live || _connecting
-                      ? () => unawaited(_stop())
-                      : canStart
-                      ? _start
-                      : null,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SelfxKioskButton(
-                  key: const Key('live-try-on-download'),
-                  label: _saving
-                      ? 'Saving video…'
-                      : _pendingVideo != null
-                      ? 'Retry saving video'
-                      : 'Download session',
-                  icon: Icons.download_outlined,
-                  variant: SelfxKioskButtonVariant.secondary,
-                  minHeight: 56,
-                  onPressed: _saving
-                      ? null
-                      : _shareUrl != null
-                      ? _showDownload
-                      : _pendingVideo != null
-                      ? () => unawaited(_saveRecording())
-                      : null,
-                ),
-              ),
-            ],
+          ],
+          const Spacer(),
+          SelfxKioskButton(
+            key: const Key('live-try-on-home'),
+            label: 'Back to Home',
+            icon: Icons.home_outlined,
+            expanded: true,
+            mainAxisAlignment: MainAxisAlignment.center,
+            minHeight: layout.scaled(66, small: 58, large: 76),
+            onPressed: () =>
+                Navigator.of(context).popUntil((route) => route.isFirst),
           ),
+          SizedBox(height: layout.scaled(8, small: 6, large: 14)),
         ],
+      ),
+    );
+  }
+}
+
+class _LiveOverlayButton extends StatelessWidget {
+  const _LiveOverlayButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.black.withValues(alpha: 0.45),
+    borderRadius: BorderRadius.circular(999),
+    child: InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(999),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _LiveOverlayBadge extends StatelessWidget {
+  const _LiveOverlayBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.48),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
+}
+
+class _LiveTryOnResultPreview extends StatelessWidget {
+  const _LiveTryOnResultPreview({
+    required this.videoController,
+    required this.stillPath,
+  });
+
+  final VideoPlayerController? videoController;
+  final String? stillPath;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = videoController;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: controller?.value.isInitialized == true
+          ? Stack(
+              alignment: Alignment.center,
+              children: [
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: controller!.value.aspectRatio,
+                    child: VideoPlayer(controller),
+                  ),
+                ),
+                IconButton.filledTonal(
+                  onPressed: () => controller.value.isPlaying
+                      ? controller.pause()
+                      : controller.play(),
+                  icon: Icon(
+                    controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                  ),
+                ),
+              ],
+            )
+          : stillPath != null
+          ? Image.file(
+              File(stillPath!),
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.videocam_off_outlined,
+                color: Colors.white,
+                size: 48,
+              ),
+            )
+          : const Center(
+              child: Icon(
+                Icons.videocam_off_outlined,
+                color: Colors.white,
+                size: 48,
+              ),
+            ),
+    );
+  }
+}
+
+class _LiveCategoryChip extends StatelessWidget {
+  const _LiveCategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: onTap == null ? null : (_) => onTap!(),
+      selectedColor: SelfxKioskTokens.primary.withValues(alpha: 0.14),
+      labelStyle: TextStyle(
+        color: selected
+            ? SelfxKioskTokens.primary
+            : SelfxKioskTokens.textPrimary,
+        fontWeight: FontWeight.w800,
+      ),
+      side: BorderSide(
+        color: selected ? SelfxKioskTokens.primary : SelfxKioskTokens.border,
+      ),
+    ),
+  );
+}
+
+class _LiveCatalogOption extends StatelessWidget {
+  const _LiveCatalogOption({
+    required this.product,
+    required this.selected,
+    required this.onTap,
+    required this.width,
+  });
+
+  final KioskCatalogProduct product;
+  final bool selected;
+  final VoidCallback onTap;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final localPath = product.image.localPath;
+    final url = product.image.url;
+    final image = localPath != null
+        ? Image.file(
+            File(localPath),
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const Icon(
+              Icons.image_not_supported_outlined,
+              color: SelfxKioskTokens.textSecondary,
+            ),
+          )
+        : url != null
+        ? Image.network(
+            url,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const Icon(
+              Icons.image_not_supported_outlined,
+              color: SelfxKioskTokens.textSecondary,
+            ),
+          )
+        : const Icon(Icons.image_not_supported_outlined);
+    return SizedBox(
+      width: width,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected
+                    ? SelfxKioskTokens.primary
+                    : SelfxKioskTokens.border,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: image,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+                  child: Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

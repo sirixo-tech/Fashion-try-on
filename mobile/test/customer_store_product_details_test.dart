@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selfx_customer/src/auth/customer_controller.dart';
 import 'package:selfx_customer/src/auth/customer_api.dart';
@@ -16,6 +17,7 @@ const storeProducts = <Json>[
     'description': 'Soft linen',
     'audience': 'MEN',
     'tryOnAvailable': true,
+    'productUrl': 'https://shop.example.com/products/linen-shirt',
     'store': {'id': 'store-a', 'name': 'Linen House'},
     'image': {'url': null},
     'price': {'amountCents': 80000, 'currency': 'INR'},
@@ -169,6 +171,69 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('demo-product-next')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Buy requires a valid URL and price shares the name row', (
+    tester,
+  ) async {
+    await mount(tester);
+    final buy = find.widgetWithText(OutlinedButton, 'Buy');
+    final tryOn = find.widgetWithText(FilledButton, 'Try it on');
+    expect(buy, findsOneWidget);
+    expect(tester.getTopLeft(buy).dx, lessThan(tester.getTopLeft(tryOn).dx));
+    final nameRow = find
+        .ancestor(of: find.text('Linen shirt'), matching: find.byType(Row))
+        .first;
+    expect(
+      find.descendant(
+        of: nameRow,
+        matching: find.text(discoveryPrice(storeProducts.first)!),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text(discoveryPrice(storeProducts.first)!)).dx,
+      greaterThan(tester.getTopLeft(find.text('Linen shirt')).dx),
+    );
+    final splitWidth = tester.getSize(tryOn).width;
+    await next(tester);
+    expect(find.widgetWithText(OutlinedButton, 'Buy'), findsNothing);
+    expect(tester.getSize(tryOn).width, greaterThan(splitWidth));
+  });
+  testWidgets('invalid product URLs do not show Buy', (tester) async {
+    api.handler = (path, method, body) async => {
+      ...storeProducts.first,
+      'productUrl': 'javascript:alert(1)',
+    };
+    await mount(tester);
+    expect(find.widgetWithText(OutlinedButton, 'Buy'), findsNothing);
+  });
+  testWidgets('Buy opens the current product URL in the external browser', (
+    tester,
+  ) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await mount(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Buy'));
+    await tester.pumpAndSettle();
+    expect(calls.single.method, 'launch');
+    expect(
+      (calls.single.arguments as Map)['url'],
+      'https://shop.example.com/products/linen-shirt',
+    );
+    expect((calls.single.arguments as Map)['useWebView'], false);
+  });
 
   testWidgets(
     'swiping uses current Store product, favourite and compatible model selection',

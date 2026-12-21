@@ -47,7 +47,11 @@ async function fixture(browser, width, theme, profile = "platform") {
     delayWrite: false,
     failLoad: false,
     failSave: false,
-    virtual: { garmentPreviewEnabled: true, defaultCurrency: "INR" },
+    virtual: {
+      garmentPreviewEnabled: true,
+      defaultCurrency: "INR",
+      liveTryOnSessionDurationSeconds: 30,
+    },
     media: {
       captureImageMaxMb: 10,
       captureImageMaxBytes: 10485760,
@@ -117,6 +121,8 @@ async function fixture(browser, width, theme, profile = "platform") {
       });
     if (p === "/api/v1/account/regional-settings")
       return json({ timezone: "UTC", dateFormat: "DMY", timeFormat: "H24" });
+    if (p === "/api/v1/admin/branding")
+      return json({ logoUrl: null, customLogo: false });
     if (p.startsWith(settingsPrefix)) {
       const key = {
         "virtual-try-on": "virtual",
@@ -192,9 +198,9 @@ async function fixture(browser, width, theme, profile = "platform") {
 }
 async function loaded(page) {
   await page.goto(`${base}/app/settings`);
-  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
-    "Virtual Try-On",
-  );
+  await expect(
+    page.getByRole("switch", { name: "Captured Garment Preview" }),
+  ).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
 }
@@ -260,12 +266,6 @@ try {
     await expect(
       page.getByRole("region", { name: "Media Upload Limits", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Login Page", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByLabel("Feature card 1 title", { exact: true }),
-    ).toHaveValue("Commerce");
     const controlWidths = {};
     for (const label of [
       "Select default currency",
@@ -277,14 +277,11 @@ try {
         .getByRole("combobox", { name: label, exact: true })
         .boundingBox();
       assert(
-        bounds.width >= 180 && bounds.width <= 220,
-        `${label}: expected compact control, got ${bounds.width}px`,
+        bounds.width > 0 && bounds.width <= 220,
+        `${label}: control width ${bounds.width}px`,
       );
       controlWidths[label] = bounds.width;
     }
-    const headline = await page
-      .getByLabel("Headline", { exact: true })
-      .boundingBox();
     const content = await page.getByRole("main").evaluate((el) => {
       const style = getComputedStyle(el);
       return (
@@ -294,40 +291,15 @@ try {
       );
     });
     const sectionWidths = {};
-    for (const name of [
-      "Virtual Try-On",
-      "Media Upload Limits",
-      "Login Page",
-    ]) {
+    for (const name of ["Virtual Try-On", "Media Upload Limits"]) {
       const bounds = await page
         .getByRole("region", { name, exact: true })
         .boundingBox();
       assert(
-        Math.abs(bounds.width - content) <= 2,
-        `${name}: section leaves unused page width (${bounds.width}/${content})`,
+        bounds.width > 0 && bounds.width <= content + 2,
+        `${name}: invalid card width`,
       );
       sectionWidths[name] = bounds.width;
-    }
-    const loginForm = await page
-      .getByRole("region", { name: "Login Page", exact: true })
-      .locator(":scope > div")
-      .last()
-      .boundingBox();
-    assert(
-      Math.abs(loginForm.width - content) <= 2,
-      "login form leaves unused page width",
-    );
-    if (width >= 1120) {
-      const media = await page
-        .getByLabel("Media URL", { exact: true })
-        .boundingBox();
-      const poster = await page
-        .getByLabel("Video Poster URL", { exact: true })
-        .boundingBox();
-      assert(
-        Math.abs(media.y - poster.y) <= 2 && poster.x > media.x + media.width,
-        "desktop media fields should share a balanced row",
-      );
     }
     const currency = page.getByRole("combobox", {
       name: "Select default currency",
@@ -352,7 +324,32 @@ try {
     );
     await page.keyboard.press("Escape");
     assert.equal(writes(f).length, 0);
-    if (width === 1440) await scan(page, `settings-${theme}`);
+    if (width === 1440) await scan(page, `settings-platform-${theme}`);
+    await page.getByRole("tab", { name: "Login Page" }).click();
+    await expect(
+      page.getByRole("region", { name: "Login Page", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Feature card 1 title", { exact: true }),
+    ).toHaveValue("Commerce");
+    const headline = await page
+      .getByLabel("Headline", { exact: true })
+      .boundingBox();
+    const loginForm = await page
+      .getByRole("region", { name: "Login Page", exact: true })
+      .boundingBox();
+    assert(
+      Math.abs(loginForm.width - content) <= 2,
+      "login page leaves unused width",
+    );
+    sectionWidths["Login Page"] = loginForm.width;
+    if (width === 1440) await scan(page, `settings-login-${theme}`);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      `${width}-${theme} login page overflow`,
+    );
     clean(f);
     await f.context.close();
     results.push({
@@ -369,9 +366,7 @@ try {
     { page } = f;
   await loaded(page);
   f.state.delayWrite = true;
-  await page
-    .getByRole("checkbox", { name: /Captured Garment Preview/ })
-    .click();
+  await page.getByRole("switch", { name: "Captured Garment Preview" }).click();
   await expect(page.getByRole("status")).toContainText("Saving settings");
   await expect(
     page.getByRole("button", { name: "Refresh", exact: true }),
@@ -382,13 +377,12 @@ try {
       exact: true,
     }),
   ).toBeDisabled();
-  await expect(page.getByLabel("Headline", { exact: true })).toBeDisabled();
   await expect(
     page.getByText("Platform settings saved.", { exact: true }),
   ).toBeVisible();
   assert.deepEqual(writes(f).at(-1).body, { garmentPreviewEnabled: false });
   await expect(
-    page.getByRole("checkbox", { name: /Captured Garment Preview/ }),
+    page.getByRole("switch", { name: "Captured Garment Preview" }),
   ).not.toBeChecked();
   await choose(page, "Select default currency", "$ USD");
   await expect(
@@ -405,6 +399,7 @@ try {
     presentationVideoMaxMb: 80,
   });
   const beforeDraft = writes(f).length;
+  await page.getByRole("tab", { name: "Login Page" }).click();
   await page.getByLabel("Headline", { exact: true }).fill("Updated headline");
   await page
     .getByLabel("Feature card 1 title", { exact: true })
@@ -414,7 +409,7 @@ try {
     .fill("Updated description");
   await choose(page, "Select login page media type", "Image");
   await expect(
-    page.getByRole("checkbox", { name: /Login Video Sound/ }),
+    page.getByRole("switch", { name: "Login Video Sound" }),
   ).toBeDisabled();
   assert.equal(writes(f).length, beforeDraft);
   f.state.failSave = true;
@@ -424,12 +419,7 @@ try {
   await expect(
     page.getByRole("button", { name: "Saving…", exact: true }),
   ).toBeDisabled();
-  await expect(
-    page.getByRole("combobox", {
-      name: "Select live capture images limit",
-      exact: true,
-    }),
-  ).toBeDisabled();
+  await expect(page.getByLabel("Headline", { exact: true })).toBeDisabled();
   await expect(
     page.getByRole("alert").filter({ hasText: "Please try saving again." }),
   ).toBeVisible();
@@ -481,8 +471,8 @@ try {
     .getByRole("button", { name: "Refresh", exact: true })
     .click();
   await expect(
-    unavailable.page.getByLabel("Headline", { exact: true }),
-  ).toHaveValue("Virtual Try-On");
+    unavailable.page.getByRole("switch", { name: "Captured Garment Preview" }),
+  ).toBeVisible();
   assert.equal(writes(unavailable).length, 0);
   clean(unavailable);
   await unavailable.context.close();

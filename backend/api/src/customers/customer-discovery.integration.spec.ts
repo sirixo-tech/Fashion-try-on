@@ -87,9 +87,13 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
     men = await product(stores[0]!, " men ");
     women = await product(stores[1]!, "WOMEN", {
       description: "A real description",
+      productUrl: "https://shop.example.com/products/look",
     });
     unisex = await product(stores[1]!, "all");
-    kids = await product(stores[0]!, "KIDS", { priceAmountCents: null });
+    kids = await product(stores[0]!, "KIDS", {
+      priceAmountCents: null,
+      productUrl: "http://shop.example.com/products/look",
+    });
     inactive = await product(stores[0]!, "MEN", { active: false });
     suspended = await product(stores[2]!, "MEN");
     mismatch = await product(stores[0]!, "MEN");
@@ -216,11 +220,13 @@ describe.skipIf(!url)("Customer discovery — PostgreSQL", () => {
       id: women,
       source: "STORE",
       description: "A real description",
+      productUrl: "https://shop.example.com/products/look",
       tryOnAvailable: true,
       image: { url: "https://images.example.com/shirt.webp" },
       price: { amountCents: 0, currency: "INR" },
     });
     expect((await service.product(kids)).price).toBeNull();
+    expect((await service.product(kids)).productUrl).toBeNull();
     expect(await service.store(stores[0]!)).toEqual({
       id: stores[0],
       name: "Store 0",

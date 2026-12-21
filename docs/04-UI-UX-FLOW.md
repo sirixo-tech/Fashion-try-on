@@ -4006,14 +4006,17 @@ shows exactly those two module buttons.
 On Android, Live Try-On follows the existing customer home and garment catalog
 pattern. Before opening the camera it shows a dedicated dialog: "Allow live
 camera processing and session recording for your try-on?" with Cancel and
-Allow & start. The live screen keeps a full, uncropped camera preview, camera
-selection when multiple cameras exist, and the same lower action area as the
-Try-On result. Start live try-on switches the preview to the processed stream.
-The session indicator counts down from the configured duration only while the
-processed stream is live. End session returns to the local camera preview.
-Download session opens a QR handoff after the video is saved; saving failures
-allow a retry. The kiosk shows Insufficient credits when the provider reports
-that condition. Provider details are absent from customer screens.
+Allow & start. The full-screen live view has no logo or title, keeps the whole
+camera/provider frame visible without cropping or stretching, and uses the
+camera preference saved in Kiosk Settings. Back and Start/End controls overlay
+the view; the session timer sits beside them and counts down only while the
+processed stream is live. On end, the result screen shows a local video preview,
+catalog category tabs and item thumbnails. Selecting an item starts a fresh
+session. Back to Home is the only result action; no customer video download is
+shown. Temporary local video and still previews are deleted when leaving the
+flow or selecting another item. The kiosk shows Insufficient credits when the
+provider reports that condition. Provider details are absent from customer
+screens.
 
 Photo Booth follows the existing kiosk style. After customer consent, the
 customer chooses Funny Images, Background Change or Photo Frames from category
@@ -4027,9 +4030,12 @@ the capture guidance row so it does not overlap the camera controls or guide.
 The existing camera countdown and capture review remain available, along with
 the existing QR mobile-photo upload path. The kiosk sends the accepted photo to
 the SelfX API for the selected look and shows an animated Try-On-style
-generating screen with captured-photo and selected-look previews, a pulsing
-SelfX animation and the estimated progress bar. Do not show Home on the
-generating screen or expose AI provider/model names. The result screen shows
+generating screen with fixed screen-scaled preview areas that contain the full
+captured photo and selected-look thumbnail, plus a compact loading animation
+and estimated progress bar. A generation failure replaces the progress UI with
+the error and retry action. Do not show Home on the generating screen or expose
+AI provider/model names. Load More arrows pulse gently while more options
+remain in the Photo Booth, garment and catalog item lists. The result screen shows
 the generated image, category tabs, and relevant option thumbnails; selecting
 another look regenerates from the same captured photo. Get My Photo and Back to
 Home actions appear at the bottom. The QR opens a private download page; the

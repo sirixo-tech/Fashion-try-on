@@ -282,6 +282,7 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
                   key: const Key('load-more-photo-booth-options'),
                   label: 'Load More',
                   icon: Icons.expand_more,
+                  pulseIcon: true,
                   onPressed: opening
                       ? null
                       : () => setState(() {
@@ -760,7 +761,8 @@ class _PhotoBoothGenerationProgress extends StatelessWidget {
           ),
         ),
         SizedBox(height: layout.scaled(16, small: 10, large: 24)),
-        Expanded(
+        SizedBox(
+          height: layout.scaled(340, small: 220, large: 400, extraLarge: 460),
           child: Row(
             children: [
               Expanded(
@@ -787,14 +789,22 @@ class _PhotoBoothGenerationProgress extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(height: layout.scaled(16, small: 10, large: 24)),
-        if (error != null)
+        SizedBox(height: layout.scaled(14, small: 8, large: 20)),
+        if (error != null) ...[
           Text(
             error!,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
-          )
-        else
+          ),
+          if (onRetry != null) ...[
+            SizedBox(height: layout.scaled(10, small: 8, large: 14)),
+            SelfxKioskButton(
+              label: 'Try Again',
+              icon: Icons.refresh,
+              onPressed: onRetry,
+            ),
+          ],
+        ] else ...[
           ScaleTransition(
             scale: Tween<double>(
               begin: 0.88,
@@ -806,46 +816,39 @@ class _PhotoBoothGenerationProgress extends StatelessWidget {
               size: layout.scaled(38, small: 30, large: 48),
             ),
           ),
-        SizedBox(height: layout.scaled(10, small: 6, large: 14)),
-        Row(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: layout.scaled(9, small: 7, large: 10),
-                  backgroundColor: const Color(0xFFE1E4E9),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    SelfxKioskTokens.primary,
+          SizedBox(height: layout.scaled(8, small: 6, large: 12)),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: layout.scaled(9, small: 7, large: 10),
+                    backgroundColor: const Color(0xFFE1E4E9),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      SelfxKioskTokens.primary,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(width: layout.scaled(10, small: 8)),
-            Text(
-              '${(progress * 100).round()}%',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: SelfxKioskTokens.primary,
-                fontWeight: FontWeight.w900,
+              SizedBox(width: layout.scaled(10, small: 8)),
+              Text(
+                '${(progress * 100).round()}%',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: SelfxKioskTokens.primary,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          error == null ? 'Bringing your style to life…' : 'Estimated progress',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: SelfxKioskTokens.textSecondary,
+            ],
           ),
-        ),
-        if (error != null && onRetry != null) ...[
-          SizedBox(height: layout.scaled(10, small: 8, large: 14)),
-          SelfxKioskButton(
-            label: 'Try Again',
-            icon: Icons.refresh,
-            onPressed: onRetry,
+          const SizedBox(height: 4),
+          Text(
+            'Bringing your style to life…',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: SelfxKioskTokens.textSecondary,
+            ),
           ),
         ],
       ],

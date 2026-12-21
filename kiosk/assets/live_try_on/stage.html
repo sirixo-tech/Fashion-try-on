@@ -34,19 +34,27 @@
     const post = (message) => SelfxLive.postMessage(JSON.stringify(message));
     const fail = (message) => post({ type: 'error', message });
 
-    async function cameras() {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      post({ type: 'cameras', cameras: devices.filter((item) => item.kind === 'videoinput').map((item, index) => ({
-        id: item.deviceId, label: item.label || `Camera ${index + 1}`,
-      })) });
+    async function resolvePreferredCameraId(requested) {
+      if (!requested) return '';
+      const devices = (await navigator.mediaDevices.enumerateDevices()).filter((item) => item.kind === 'videoinput');
+      const exact = devices.find((item) => item.deviceId === requested || item.label === requested);
+      if (exact) return exact.deviceId;
+      const trailingNumber = requested.match(/(?:^|\D)(\d+)$/)?.[1];
+      if (trailingNumber) {
+        const labelMatch = devices.find((item) => item.label.toLowerCase().includes(`camera ${trailingNumber}`));
+        if (labelMatch) return labelMatch.deviceId;
+      }
+      const labelMatch = devices.find((item) => item.label.toLowerCase().includes(requested.toLowerCase()));
+      return labelMatch?.deviceId || '';
     }
 
-    async function openCamera(deviceId = '') {
+    async function openCamera(preferredId = '', allowFallback = true) {
       if (connecting || connection) return;
       if (camera) camera.getTracks().forEach((track) => track.stop());
       camera = null;
       cameraVideo.srcObject = null;
-      selectedCamera = deviceId;
+      const deviceId = await resolvePreferredCameraId(preferredId);
+      selectedCamera = preferredId;
       try {
         camera = await navigator.mediaDevices.getUserMedia({
           video: {
@@ -59,10 +67,22 @@
         cameraVideo.hidden = false;
         resultVideo.hidden = true;
         await cameraVideo.play();
-        await cameras();
+        const actualDeviceId = camera.getVideoTracks()[0]?.getSettings().deviceId || '';
+        const resolvedAfterPermission = deviceId || await resolvePreferredCameraId(preferredId);
+        if (preferredId && resolvedAfterPermission && actualDeviceId && resolvedAfterPermission !== actualDeviceId) {
+          camera.getTracks().forEach((track) => track.stop());
+          camera = null;
+          cameraVideo.srcObject = null;
+          await openCamera(preferredId, allowFallback);
+          return;
+        }
         post({ type: 'cameraReady' });
       } catch (_) {
-        fail('Camera could not be opened. Choose another camera or try again.');
+        if (allowFallback && deviceId) {
+          await openCamera('', false);
+          return;
+        }
+        fail('Camera could not be opened. Check Kiosk Settings and try again.');
       }
     }
 
@@ -124,6 +144,18 @@
       }
     }
 
+    function captureSnapshot() {
+      const source = resultVideo.hidden ? cameraVideo : resultVideo;
+      if (source.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !source.videoWidth || !source.videoHeight) return;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = source.videoWidth;
+        canvas.height = source.videoHeight;
+        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+        post({ type: 'snapshot', data: canvas.toDataURL('image/jpeg', 0.88).split(',')[1] });
+      } catch (_) {}
+    }
+
     async function start() {
       if (!camera || !reference || connecting || connection) return;
       ending = false;
@@ -169,11 +201,12 @@
       }
     }
 
-    async function stop(reopen = true) {
+    async function stop() {
       if (ending) return;
       ending = true;
       controller?.abort();
       try {
+        captureSnapshot();
         if (recorder?.state === 'recording') {
           recorder.stop();
           await recorderDone;
@@ -190,10 +223,7 @@
         if (camera) camera.getTracks().forEach((track) => track.stop());
         camera = null;
         post({ type: 'stopped' });
-        if (reopen) {
-          ending = false;
-          await openCamera(selectedCamera);
-        }
+        selectedCamera = '';
       }
     }
 
