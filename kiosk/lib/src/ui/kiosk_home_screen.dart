@@ -943,7 +943,7 @@ class _CustomerConsentDialog extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   liveTryOn
-                      ? 'Allow live camera processing and session recording for your try-on?'
+                      ? 'Allow live camera processing for your try-on?'
                       : photoBooth
                       ? 'Your photo will be used to create your selected look. The generated photo can be downloaded for 24 hours.'
                       : 'Your photo and garment image are used only for this try-on session.',

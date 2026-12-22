@@ -974,7 +974,7 @@ export class StoreVirtualTryOnSettingsResponseDto {
 
 export class UpdateStoreKioskModulesDto {
   @IsArray()
-  @ArrayMinSize(2)
+  @ArrayMinSize(1)
   @ArrayMaxSize(2)
   @ArrayUnique()
   @IsIn(STORE_KIOSK_MODULES, { each: true })

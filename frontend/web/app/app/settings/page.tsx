@@ -340,7 +340,13 @@ export default function SettingsPage() {
               <TabsContent value="platform" className={styles.tabContent}>
                 {accessToken && canBrand && (
                   <div className={styles.platformLogo}>
-                    <BrandingLogoEditor accessToken={accessToken} />
+                    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm" aria-label="Platform branding">
+                      <div><h2 className="text-xl font-semibold">Platform branding</h2><p className="text-sm text-muted-foreground">Used across SelfX unless a Store has its own branding.</p></div>
+                      <div className="grid gap-4 lg:grid-cols-2">
+                        <BrandingLogoEditor accessToken={accessToken} />
+                        <BrandingLogoEditor accessToken={accessToken} kind="favicon" />
+                      </div>
+                    </section>
                   </div>
                 )}
                 <div className={styles.platformGrid}>

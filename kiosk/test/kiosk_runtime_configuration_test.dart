@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -26,6 +26,9 @@ import 'package:selfx_kiosk/src/tryon/kiosk_try_on_gateway.dart';
 import 'package:selfx_kiosk/src/tryon/kiosk_try_on_models.dart';
 import 'package:selfx_kiosk/src/tryon/kiosk_try_on_session_controller.dart';
 import 'package:selfx_kiosk/src/tryon/model_garment_compatibility.dart';
+import 'package:selfx_kiosk/src/ui/kiosk_startup_screen.dart';
+
+import 'kiosk_camera_foundation_test.dart' as fixtures;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -172,6 +175,74 @@ void main() {
     expect(harness.controller.configuration.version, 3);
     expect(harness.gateway.configurationCalls, 0);
   });
+
+  testWidgets(
+    'heartbeat refreshes Store modules without restarting the kiosk',
+    (tester) async {
+      final harness = RuntimeConfigHarness(
+        cache: MemoryRuntimeConfigurationCache(
+          jsonEncode(_configurationJson(version: 2)),
+        ),
+        latestConfigurationVersion: 2,
+      );
+      harness.credentialStore.refreshToken = 'stored-refresh-token';
+      harness.gateway.refreshedCredentials = _credentials(
+        latestConfigurationVersion: 2,
+      );
+      harness.gateway.remote = _runtimeConfiguration(version: 2);
+      final capture = fixtures.testController();
+      final tryOn = KioskTryOnSessionController(gateway: FakeTryOnGateway());
+      final uploads = fixtures.testUploadController(capture.captureStore);
+      addTearDown(() {
+        uploads.dispose();
+        tryOn.dispose();
+        capture.dispose();
+        harness.controller.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: KioskStartupScreen(
+            deviceController: harness.deviceController,
+            captureController: capture,
+            tryOnController: tryOn,
+            uploadController: uploads,
+            catalogGateway: const fixtures.FakeKioskCatalogGateway(
+              products: [],
+            ),
+            configurationController: harness.controller,
+            operatorAccessController: fixtures.testOperatorAccessController(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.byKey(const Key('home-garments-category')), findsOneWidget);
+      expect(find.byKey(const Key('home-photo-booth-category')), findsNothing);
+
+      harness.gateway.remote = _runtimeConfiguration(
+        version: 2,
+        selectedModules: ['GARMENTS', 'FUNNY_IMAGES'],
+      );
+      harness.gateway.heartbeatDevice = _device(
+        2,
+        lastSeenAt: DateTime.utc(2026, 12, 21, 12),
+      );
+      await harness.deviceController.heartbeat();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+
+      expect(harness.gateway.configurationCalls, 2);
+      expect(find.byKey(const Key('home-garments-category')), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-photo-booth-category')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('home-jewellery-category')), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      harness.deviceController.dispose();
+    },
+  );
 
   test('downloads and activates newer configuration when safe', () async {
     final harness = RuntimeConfigHarness(latestConfigurationVersion: 5);
@@ -589,6 +660,7 @@ class MemoryRuntimeConfigurationCache
 
 class FakeDeviceGateway implements KioskDeviceGateway {
   KioskRuntimeConfiguration remote = _runtimeConfiguration(version: 2);
+  KioskDeviceIdentity? heartbeatDevice;
   Completer<KioskRuntimeConfiguration>? remoteCompleter;
   List<KioskDeviceException> configurationFailures = [];
   KioskDeviceCredentials? refreshedCredentials;
@@ -625,9 +697,7 @@ class FakeDeviceGateway implements KioskDeviceGateway {
     required String accessToken,
     required String platform,
     required String appVersion,
-  }) {
-    throw UnimplementedError();
-  }
+  }) async => heartbeatDevice ?? _device(1);
 
   @override
   Future<KioskPairingSession> createPairingSession({
@@ -771,6 +841,7 @@ KioskRuntimeConfiguration _runtimeConfiguration({
   String ctaLabel = 'Start Try-On',
   List<KioskRuntimeAsset>? assets,
   List<KioskGarmentIntent>? intents,
+  List<String>? selectedModules,
 }) {
   return KioskRuntimeConfiguration.fromJson(
     _configurationJson(
@@ -778,6 +849,7 @@ KioskRuntimeConfiguration _runtimeConfiguration({
       ctaLabel: ctaLabel,
       assets: assets?.map((asset) => asset.toJson()).toList(),
       intents: intents?.map((intent) => intent.apiValue).toList(),
+      selectedModules: selectedModules,
     ),
   );
 }
@@ -787,6 +859,7 @@ Map<String, dynamic> _configurationJson({
   String ctaLabel = 'Start Try-On',
   List<Map<String, dynamic>>? assets,
   List<String>? intents,
+  List<String>? selectedModules,
 }) {
   return {
     'version': version,
@@ -805,6 +878,7 @@ Map<String, dynamic> _configurationJson({
       'guidanceAudioEnabled': false,
     },
     'experience': {
+      'selectedModules': selectedModules ?? ['GARMENTS', 'JEWELLERY'],
       'enabledGarmentIntents': intents ?? ['TOP', 'BOTTOM', 'FULL_OUTFIT'],
       'multiGarmentSelectionEnabled': true,
       'maxTryOnPicks': 5,
@@ -833,7 +907,10 @@ KioskRuntimeAsset _remoteAsset(String id, String url) {
   );
 }
 
-KioskDeviceIdentity _device(int latestConfigurationVersion) {
+KioskDeviceIdentity _device(
+  int latestConfigurationVersion, {
+  DateTime? lastSeenAt,
+}) {
   return KioskDeviceIdentity(
     id: 'device-1',
     displayName: 'SelfX Kiosk',
@@ -847,7 +924,7 @@ KioskDeviceIdentity _device(int latestConfigurationVersion) {
     ),
     platform: 'windows',
     appVersion: '1.0.0',
-    lastSeenAt: DateTime.now(),
+    lastSeenAt: lastSeenAt ?? DateTime.now(),
     latestConfigurationVersion: latestConfigurationVersion,
   );
 }

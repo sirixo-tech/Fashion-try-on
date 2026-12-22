@@ -1,27 +1,42 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useState, useRef } from "react";
 import { ImageIcon } from "lucide-react";
 import { Button, Input, Label } from "@selfx/ui";
 import { selfxApi } from "@/lib/api";
 import type { Branding } from "./runtime-branding";
-export function BrandingLogoEditor({
-  accessToken,
-  storeId,
-  canEdit = true,
-}: {
+export type BrandingLogoEditorHandle = { savePending: () => Promise<void> };
+
+export const BrandingLogoEditor = forwardRef<BrandingLogoEditorHandle, {
   accessToken: string;
   storeId?: string;
   canEdit?: boolean;
-}) {
+  deferred?: boolean;
+  kind?: "logo" | "favicon";
+  onPendingChange?: (pending: boolean) => void;
+}>(function BrandingLogoEditor({
+  accessToken,
+  storeId,
+  canEdit = true,
+  deferred = false,
+  kind = "logo",
+  onPendingChange,
+}, ref) {
   const [data, setData] = useState<Branding | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [selectedPreview, setSelectedPreview] = useState<string | null>(null),
-    [selectedName, setSelectedName] = useState("");
+    [selectedName, setSelectedName] = useState(""),
+    [pendingFile, setPendingFile] = useState<File | null>(null),
+    [pendingRemoval, setPendingRemoval] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     scope = useRef(0);
-  const url = `/api/v1/admin/branding${storeId ? "?storeId=" + encodeURIComponent(storeId) : ""}`;
+  const url = `/api/v1/admin/branding${kind === "favicon" ? "/favicon" : ""}${storeId ? "?storeId=" + encodeURIComponent(storeId) : ""}`;
+  const isFavicon = kind === "favicon";
+  const allowedTypes = isFavicon ? ["image/png", "image/x-icon", "image/vnd.microsoft.icon"] : ["image/png", "image/jpeg", "image/webp"];
+  const maxBytes = isFavicon ? 1024 * 1024 : 2 * 1024 * 1024;
+  const invalidMessage = isFavicon ? "Choose a PNG or ICO favicon up to 1 MB." : "Choose a PNG, JPEG or WebP logo up to 2 MB.";
+  const validFile = (file: File) => (allowedTypes.includes(file.type) || (isFavicon && file.name.toLowerCase().endsWith(".ico") && !file.type)) && file.size <= maxBytes;
   useEffect(() => {
     if (!selectedPreview) return;
     return () => URL.revokeObjectURL(selectedPreview);
@@ -34,6 +49,9 @@ export function BrandingLogoEditor({
     setBusy(false);
     setSelectedPreview(null);
     setSelectedName("");
+    setPendingFile(null);
+    setPendingRemoval(false);
+    onPendingChange?.(false);
     void selfxApi<Branding>(url, { accessToken, cache: "no-store" })
       .then((result) => {
         if (scope.current === token) setData(result);
@@ -41,7 +59,7 @@ export function BrandingLogoEditor({
       .catch((e) => {
         if (scope.current === token)
           setError(
-            e instanceof Error ? e.message : "Logo could not be loaded.",
+            e instanceof Error ? e.message : `${isFavicon ? "Favicon" : "Logo"} could not be loaded.`,
           );
       });
     return () => {
@@ -52,10 +70,10 @@ export function BrandingLogoEditor({
     if (busy || !canEdit) return;
     if (
       file &&
-      (!["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-        file.size > 2 * 1024 * 1024)
+      !validFile(file)
     ) {
-      setError("Choose a PNG, JPEG or WebP logo up to 2 MB.");
+      setError(invalidMessage);
+      if (deferred) throw new Error(invalidMessage);
       return;
     }
     if (file) {
@@ -68,7 +86,7 @@ export function BrandingLogoEditor({
     setNotice("");
     try {
       const body = file ? new FormData() : undefined;
-      body?.append("logo", file!);
+      body?.append(kind, file!);
       const result = await selfxApi<Branding>(url, {
         accessToken,
         method: file ? "POST" : "DELETE",
@@ -78,11 +96,15 @@ export function BrandingLogoEditor({
       setData(result);
       setSelectedPreview(null);
       setSelectedName("");
-      setNotice(file ? "Logo saved." : "Using the default logo.");
+      setPendingFile(null);
+      setPendingRemoval(false);
+      onPendingChange?.(false);
+      setNotice(file ? `${isFavicon ? "Favicon" : "Logo"} saved.` : `Using the default ${kind}.`);
       window.dispatchEvent(new Event("selfx:branding-changed"));
     } catch (e) {
       if (scope.current === token)
-        setError(e instanceof Error ? e.message : "Logo could not be saved.");
+        setError(e instanceof Error ? e.message : `${isFavicon ? "Favicon" : "Logo"} could not be saved.`);
+      if (deferred) throw e;
     } finally {
       if (scope.current === token) {
         setBusy(false);
@@ -90,25 +112,33 @@ export function BrandingLogoEditor({
       }
     }
   }
+  useImperativeHandle(ref, () => ({
+    savePending: async () => {
+      if (pendingFile || pendingRemoval) await save(pendingFile ?? undefined);
+    },
+  }));
   return (
     <section
-      className="grid gap-3 rounded-xl border bg-card p-4"
-      aria-label={storeId ? "Store logo" : "Default platform logo"}
+      className={`grid gap-3 rounded-xl border bg-card shadow-sm ${deferred ? "p-5 sm:p-6" : "p-4"}`}
+      aria-label={storeId ? `Store ${kind}` : `Default platform ${kind}`}
     >
-      <h3 className="font-semibold">
-        {storeId ? "Store logo" : "Default platform logo"}
+      <h3 className={`font-semibold ${deferred ? "flex items-center gap-3 text-lg" : ""}`}>
+        {deferred && <ImageIcon aria-hidden="true" className="size-5" />}
+        {storeId ? `Store ${kind}` : `Default platform ${kind}`}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {storeId
-          ? "Used across this Store’s dashboard, mobile Store page and online store. Without a custom logo, the platform default is used."
+        {isFavicon ? storeId ? "Shown in browser tabs for this Store, with the platform favicon as fallback." : "Shown in SelfX browser tabs unless a Store has its own favicon." : storeId
+          ? deferred
+            ? "Used across dashboard, mobile and online store."
+            : "Used across this Store’s dashboard, mobile Store page and online store. Without a custom logo, the platform default is used."
           : "Used across SelfX unless a Store has its own logo."}
       </p>
       <div className="flex flex-col gap-4 rounded-xl border border-dashed bg-muted/10 p-4 sm:flex-row sm:items-center">
-        <div className="flex h-24 w-44 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background p-3">
-          {selectedPreview || data?.logoUrl ? (
+        <div className={`flex h-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background p-3 ${isFavicon ? "w-24" : "w-44"}`}>
+          {selectedPreview || (!pendingRemoval && (isFavicon ? data?.faviconUrl : data?.logoUrl)) ? (
             <img
-              src={selectedPreview ?? data?.logoUrl ?? ""}
-              alt={selectedName ? `Preview of ${selectedName}` : "Current logo preview"}
+            src={selectedPreview ?? (isFavicon ? data?.faviconUrl : data?.logoUrl) ?? ""}
+              alt={selectedName ? `Preview of ${selectedName}` : `Current ${kind} preview`}
               className="h-full w-full object-contain"
             />
           ) : (
@@ -119,8 +149,8 @@ export function BrandingLogoEditor({
           )}
         </div>
         <div className="grid min-w-0 gap-2">
-          <Label htmlFor={`branding-logo-${storeId ?? "platform"}`}>
-            Upload logo
+          <Label htmlFor={`branding-${kind}-${storeId ?? "platform"}`}>
+            Upload {kind}
           </Label>
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -133,18 +163,18 @@ export function BrandingLogoEditor({
             </Button>
             <span className="max-w-full truncate text-sm text-muted-foreground">
               {selectedName ||
-                (data?.customLogo
-                  ? "Current logo"
+                ((isFavicon ? data?.customFavicon : data?.customLogo)
+                  ? `Current ${kind}`
                   : storeId
                     ? "Using platform default"
-                    : "Default SelfX logo")}
+                    : `Default SelfX ${kind}`)}
             </span>
           </div>
           <Input
             ref={input}
-            id={`branding-logo-${storeId ?? "platform"}`}
+            id={`branding-${kind}-${storeId ?? "platform"}`}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept={isFavicon ? "image/png,image/x-icon,image/vnd.microsoft.icon,.ico" : "image/png,image/jpeg,image/webp"}
             disabled={!canEdit || busy || !data}
             className="sr-only"
             aria-hidden="true"
@@ -152,27 +182,51 @@ export function BrandingLogoEditor({
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (!file) return;
-              void save(file);
+              if (deferred) {
+                if (!validFile(file)) {
+                  setError(invalidMessage);
+                  event.target.value = "";
+                  return;
+                }
+                setError("");
+                setSelectedPreview(URL.createObjectURL(file));
+                setSelectedName(file.name);
+                setPendingFile(file);
+                setPendingRemoval(false);
+                onPendingChange?.(true);
+              } else {
+                void save(file);
+              }
             }}
           />
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        PNG, JPEG or WebP, up to 2 MB.
+        {isFavicon ? "PNG or ICO, up to 1 MB. Recommended 32 × 32 px." : "PNG, JPEG or WebP, up to 2 MB."}
       </p>
-      {data?.customLogo && (
+      {(isFavicon ? data?.customFavicon : data?.customLogo) && !pendingRemoval && (
         <Button
           type="button"
           variant="outline"
           disabled={!canEdit || busy}
-          onClick={() => void save()}
+          onClick={() => {
+            if (deferred) {
+              setSelectedPreview(null);
+              setSelectedName("");
+              setPendingFile(null);
+              setPendingRemoval(true);
+              onPendingChange?.(true);
+            } else {
+              void save();
+            }
+          }}
         >
-          Remove logo
+          Remove {kind}
         </Button>
       )}
-      {busy && <p role="status">Saving logo…</p>}
+      {busy && <p role="status">Saving {kind}…</p>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
     </section>
   );
-}
+});

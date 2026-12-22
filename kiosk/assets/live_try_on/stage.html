@@ -23,13 +23,11 @@
     let sdk = null;
     let connection = null;
     let controller = null;
-    let recorder = null;
-    let recorderDone = null;
-    let chunkDelivery = Promise.resolve();
     let reference = null;
     let selectedCamera = '';
     let ending = false;
     let connecting = false;
+    let openingCamera = false;
 
     const post = (message) => SelfxLive.postMessage(JSON.stringify(message));
     const fail = (message) => post({ type: 'error', message });
@@ -37,25 +35,34 @@
     async function resolvePreferredCameraId(requested) {
       if (!requested) return '';
       const devices = (await navigator.mediaDevices.enumerateDevices()).filter((item) => item.kind === 'videoinput');
-      const exact = devices.find((item) => item.deviceId === requested || item.label === requested);
-      if (exact) return exact.deviceId;
-      const trailingNumber = requested.match(/(?:^|\D)(\d+)$/)?.[1];
-      if (trailingNumber) {
-        const labelMatch = devices.find((item) => item.label.toLowerCase().includes(`camera ${trailingNumber}`));
-        if (labelMatch) return labelMatch.deviceId;
-      }
-      const labelMatch = devices.find((item) => item.label.toLowerCase().includes(requested.toLowerCase()));
-      return labelMatch?.deviceId || '';
+      const exact = devices.filter((item) => item.deviceId === requested || item.label === requested);
+      if (exact.length === 1) return exact[0].deviceId;
+      if (exact.length > 1) return '';
+      const number = requested.match(/^(?:camera(?:2)?[\s_-]*)?(\d+)$/i)?.[1];
+      const labelMatches = devices.filter((item) => {
+        const label = item.label.toLowerCase();
+        return number
+          ? new RegExp(`(?:^|camera(?:2)?\\s*)${number}(?:\\D|$)`).test(label)
+          : label === requested.toLowerCase();
+      });
+      return labelMatches.length === 1 ? labelMatches[0].deviceId : '';
     }
 
-    async function openCamera(preferredId = '', allowFallback = true) {
-      if (connecting || connection) return;
+    async function openCamera(preferredId = '') {
+      if (connecting || connection || openingCamera) return;
+      openingCamera = true;
       if (camera) camera.getTracks().forEach((track) => track.stop());
       camera = null;
       cameraVideo.srcObject = null;
-      const deviceId = await resolvePreferredCameraId(preferredId);
       selectedCamera = preferredId;
       try {
+        let deviceId = await resolvePreferredCameraId(preferredId);
+        if (preferredId && !deviceId) {
+          const permissionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          permissionStream.getTracks().forEach((track) => track.stop());
+          deviceId = await resolvePreferredCameraId(preferredId);
+        }
+        if (preferredId && !deviceId) throw new Error('selected-camera-unavailable');
         camera = await navigator.mediaDevices.getUserMedia({
           video: {
             ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'user' } }),
@@ -68,21 +75,15 @@
         resultVideo.hidden = true;
         await cameraVideo.play();
         const actualDeviceId = camera.getVideoTracks()[0]?.getSettings().deviceId || '';
-        const resolvedAfterPermission = deviceId || await resolvePreferredCameraId(preferredId);
-        if (preferredId && resolvedAfterPermission && actualDeviceId && resolvedAfterPermission !== actualDeviceId) {
-          camera.getTracks().forEach((track) => track.stop());
-          camera = null;
-          cameraVideo.srcObject = null;
-          await openCamera(preferredId, allowFallback);
-          return;
-        }
+        if (deviceId && actualDeviceId && deviceId !== actualDeviceId) throw new Error('selected-camera-mismatch');
         post({ type: 'cameraReady' });
       } catch (_) {
-        if (allowFallback && deviceId) {
-          await openCamera('', false);
-          return;
-        }
-        fail('Camera could not be opened. Check Kiosk Settings and try again.');
+        camera?.getTracks().forEach((track) => track.stop());
+        camera = null;
+        cameraVideo.srcObject = null;
+        fail('The camera selected in Operator Settings is unavailable for Live Try-On. Check the camera setting and try again.');
+      } finally {
+        openingCamera = false;
       }
     }
 
@@ -108,54 +109,6 @@
       else callbacks.resolve(response);
     }
 
-    function sendChunk(blob) {
-      chunkDelivery = chunkDelivery.then(async () => {
-        const data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(reader.error);
-          reader.readAsDataURL(blob);
-        });
-        post({ type: 'recordingChunk', data: String(data).split(',')[1] });
-      });
-    }
-
-    function startRecording(stream) {
-      if (!window.MediaRecorder) {
-        post({ type: 'recordingUnavailable' });
-        return;
-      }
-      try {
-        const mimeType = ['video/webm;codecs=vp8', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type));
-        if (!mimeType) throw new Error('unsupported');
-        recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_500_000 });
-        recorder.ondataavailable = (event) => { if (event.data.size) sendChunk(event.data); };
-        recorderDone = new Promise((resolve) => {
-          recorder.onstop = async () => {
-            try { await chunkDelivery; post({ type: 'recordingComplete' }); }
-            catch (_) { post({ type: 'recordingUnavailable' }); }
-            resolve();
-          };
-        });
-        recorder.start(1000);
-      } catch (_) {
-        recorder = null;
-        post({ type: 'recordingUnavailable' });
-      }
-    }
-
-    function captureSnapshot() {
-      const source = resultVideo.hidden ? cameraVideo : resultVideo;
-      if (source.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !source.videoWidth || !source.videoHeight) return;
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = source.videoWidth;
-        canvas.height = source.videoHeight;
-        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-        post({ type: 'snapshot', data: canvas.toDataURL('image/jpeg', 0.88).split(',')[1] });
-      } catch (_) {}
-    }
-
     async function start() {
       if (!camera || !reference || connecting || connection) return;
       ending = false;
@@ -178,7 +131,6 @@
             resultVideo.hidden = false;
             cameraVideo.hidden = true;
             resultVideo.play().catch(() => fail('Live video could not be played.'));
-            startRecording(stream);
             post({ type: 'live' });
           },
         });
@@ -206,18 +158,11 @@
       ending = true;
       controller?.abort();
       try {
-        captureSnapshot();
-        if (recorder?.state === 'recording') {
-          recorder.stop();
-          await recorderDone;
-        }
         await connection?.disconnect();
       } catch (_) {
         fail('Session closure could not be confirmed.');
       } finally {
         connection = null;
-        recorder = null;
-        recorderDone = null;
         resultVideo.srcObject = null;
         resultVideo.hidden = true;
         if (camera) camera.getTracks().forEach((track) => track.stop());
@@ -228,9 +173,6 @@
     }
 
     window.selfxLive = { openCamera, setReference, resolveSession, start, stop };
-    if (!window.MediaRecorder || !['video/webm;codecs=vp8', 'video/webm'].some((type) => MediaRecorder.isTypeSupported(type))) {
-      post({ type: 'recordingUnavailable' });
-    }
     post({ type: 'ready' });
   </script>
 </body>

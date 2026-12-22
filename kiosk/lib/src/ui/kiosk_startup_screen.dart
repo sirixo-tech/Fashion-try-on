@@ -46,23 +46,59 @@ class KioskStartupScreen extends StatefulWidget {
   State<KioskStartupScreen> createState() => _KioskStartupScreenState();
 }
 
-class _KioskStartupScreenState extends State<KioskStartupScreen> {
+class _KioskStartupScreenState extends State<KioskStartupScreen>
+    with WidgetsBindingObserver {
   int? _lastRequestedConfigurationVersion;
+  String? _lastObservedDeviceId;
+  DateTime? _lastObservedHeartbeatAt;
   bool _catalogAutoRefreshStarted = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(widget.configurationController.loadCachedOrDefault());
+    WidgetsBinding.instance.addObserver(this);
+    widget.deviceController.addListener(_deviceChanged);
     final catalogRepository = _catalogRepository;
     if (catalogRepository != null) {
       unawaited(catalogRepository.loadCachedOrDefault());
     }
-    unawaited(widget.deviceController.start());
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    await widget.configurationController.loadCachedOrDefault();
+    if (mounted) {
+      await widget.deviceController.start();
+    }
+  }
+
+  void _deviceChanged() {
+    if (!mounted || widget.deviceController.state != KioskStartupState.active) {
+      return;
+    }
+    _startCatalogAutoRefresh();
+    final device = widget.deviceController.device;
+    final force =
+        device != null &&
+        (device.id != _lastObservedDeviceId ||
+            device.lastSeenAt != _lastObservedHeartbeatAt);
+    _lastObservedDeviceId = device?.id;
+    _lastObservedHeartbeatAt = device?.lastSeenAt;
+    _syncConfigurationIfNeeded(force: force);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.deviceController.state == KioskStartupState.active) {
+      unawaited(widget.deviceController.heartbeat());
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.deviceController.removeListener(_deviceChanged);
     _catalogRepository?.stopAutoRefresh();
     super.dispose();
   }
@@ -74,8 +110,6 @@ class _KioskStartupScreenState extends State<KioskStartupScreen> {
       builder: (context, _) {
         switch (widget.deviceController.state) {
           case KioskStartupState.active:
-            _startCatalogAutoRefresh();
-            _syncConfigurationIfNeeded();
             return KioskHomeScreen(
               controller: widget.captureController,
               tryOnController: widget.tryOnController,
@@ -111,10 +145,11 @@ class _KioskStartupScreenState extends State<KioskStartupScreen> {
     );
   }
 
-  void _syncConfigurationIfNeeded() {
+  void _syncConfigurationIfNeeded({bool force = false}) {
     final latest =
         widget.deviceController.device?.latestConfigurationVersion ?? 1;
-    if (_lastRequestedConfigurationVersion == latest &&
+    if (!force &&
+        _lastRequestedConfigurationVersion == latest &&
         widget.configurationController.configuration.version >= latest) {
       return;
     }
@@ -125,6 +160,7 @@ class _KioskStartupScreenState extends State<KioskStartupScreen> {
     unawaited(() async {
       try {
         await widget.configurationController.syncIfNeeded(
+          force: force,
           activateImmediately:
               widget.tryOnController.canActivateRuntimeConfiguration,
         );

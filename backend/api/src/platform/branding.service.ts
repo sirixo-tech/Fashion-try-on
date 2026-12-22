@@ -9,10 +9,10 @@ import { ObjectStorageService } from "../storage/object-storage.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 
 export const BRANDING_KEY = "platform.branding";
-type LogoValue = { logoKey?: string | null };
-function logo(value: unknown): LogoValue {
+type BrandingValue = { logoKey?: string | null; faviconKey?: string | null };
+function brandingValue(value: unknown): BrandingValue {
   return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as LogoValue)
+    ? (value as BrandingValue)
     : {};
 }
 function validKey(value: unknown, prefix: string): string | null {
@@ -35,10 +35,15 @@ export class BrandingService {
       select: { value: true },
     });
     const platformKey = validKey(
-      logo(platform?.value).logoKey,
+      brandingValue(platform?.value).logoKey,
+      "branding/platform/",
+    );
+    const platformFaviconKey = validKey(
+      brandingValue(platform?.value).faviconKey,
       "branding/platform/",
     );
     let storeKey: string | null = null,
+      storeFaviconKey: string | null = null,
       legacyUrl: string | null = null;
     if (storeId) {
       const store = await this.db.organization.findFirst({
@@ -51,11 +56,12 @@ export class BrandingService {
           "STORE_NOT_FOUND",
           "This Store is unavailable.",
         );
-      const branding = (store.settings as { branding?: LogoValue } | null)
+      const branding = (store.settings as { branding?: BrandingValue } | null)
         ?.branding;
       storeKey = validKey(branding?.logoKey, `branding/stores/${storeId}/`);
+      storeFaviconKey = validKey(branding?.faviconKey, `branding/stores/${storeId}/`);
       // Keep existing Store logos until General settings is explicitly configured.
-      if (!branding) {
+      if (!branding || !Object.prototype.hasOwnProperty.call(branding, "logoKey")) {
         const draft = await this.db.storefrontHomepageDraft.findUnique({
           where: { storeId },
           select: { heroSettings: true },
@@ -89,13 +95,19 @@ export class BrandingService {
       key ? this.storage.createReadUrl({ key, expiresInSeconds: 3600 }) : null;
     const platformLogoUrl = signed(platformKey),
       storeLogoUrl = signed(storeKey) ?? legacyUrl;
+    const platformFaviconUrl = signed(platformFaviconKey),
+      storeFaviconUrl = signed(storeFaviconKey);
     return {
       logoUrl: storeLogoUrl ?? platformLogoUrl,
       platformLogoUrl,
       storeLogoUrl,
       customLogo: storeId ? !!storeLogoUrl : !!platformKey,
+      faviconUrl: storeFaviconUrl ?? platformFaviconUrl,
+      platformFaviconUrl,
+      storeFaviconUrl,
+      customFavicon: storeId ? !!storeFaviconKey : !!platformFaviconKey,
       version: createHash("sha256")
-        .update(storeKey ?? legacyUrl ?? platformKey ?? "bundled")
+        .update([storeKey ?? legacyUrl ?? platformKey ?? "bundled", storeFaviconKey ?? platformFaviconKey ?? "bundled"].join(":"))
         .digest("hex")
         .slice(0, 24),
     };
@@ -143,16 +155,19 @@ export class BrandingService {
     bytes?: Buffer;
     mime?: string;
     authorize: () => Promise<unknown>;
+    kind?: "logo" | "favicon";
   }) {
+    const kind = input.kind ?? "logo";
+    const field = kind === "logo" ? "logoKey" : "faviconKey";
     const scope = input.storeId ? `stores/${input.storeId}` : "platform";
     const key = input.bytes
-      ? `branding/${scope}/${createSelfxId()}.webp`
+      ? `branding/${scope}/${createSelfxId()}.${kind === "logo" ? "webp" : input.mime === "image/png" ? "png" : "ico"}`
       : null;
     if (key)
       await this.storage.putObject({
         key,
-        contentType: "image/webp",
-        body: await this.normalize(input.bytes!, input.mime ?? ""),
+        contentType: kind === "logo" ? "image/webp" : input.mime === "image/png" ? "image/png" : "image/x-icon",
+        body: kind === "logo" ? await this.normalize(input.bytes!, input.mime ?? "") : await this.normalizeFavicon(input.bytes!, input.mime ?? ""),
       });
     try {
       await this.db.$transaction(async (tx) => {
@@ -168,11 +183,11 @@ export class BrandingService {
             );
           await input.authorize();
           const old = validKey(
-            (rows[0]!.settings as { branding?: LogoValue } | null)?.branding
-              ?.logoKey,
+            (rows[0]!.settings as { branding?: BrandingValue } | null)?.branding
+              ?.[field],
             `branding/stores/${input.storeId}/`,
           );
-          await tx.$executeRaw`UPDATE organizations SET settings=jsonb_set(COALESCE(settings,'{}'::jsonb),'{branding}',${JSON.stringify({ logoKey: key })}::jsonb),updated_at=CURRENT_TIMESTAMP WHERE id=${input.storeId}::uuid`;
+          await tx.$executeRaw`UPDATE organizations SET settings=jsonb_set(COALESCE(settings,'{}'::jsonb),'{branding}',(CASE WHEN jsonb_typeof(settings->'branding')='object' THEN settings->'branding' ELSE '{}'::jsonb END) || jsonb_build_object(${field},${key}::text),true),updated_at=CURRENT_TIMESTAMP WHERE id=${input.storeId}::uuid`;
           if (old)
             await tx.deletedStoreObject.upsert({
               where: { storageKey: old },
@@ -188,11 +203,11 @@ export class BrandingService {
           });
           await tx.platformSetting.upsert({
             where: { key: BRANDING_KEY },
-            create: { key: BRANDING_KEY, value: { logoKey: key } },
-            update: { value: { logoKey: key } },
+            create: { key: BRANDING_KEY, value: { [field]: key } },
+            update: { value: { ...brandingValue(old?.value), [field]: key } },
           });
           const oldKey = validKey(
-            logo(old?.value).logoKey,
+            brandingValue(old?.value)[field],
             "branding/platform/",
           );
           if (oldKey)
@@ -207,10 +222,10 @@ export class BrandingService {
             id: createSelfxId(),
             actorUserId: input.actorId,
             organizationId: input.storeId ?? null,
-            action: "BRANDING_LOGO_UPDATED",
+            action: kind === "logo" ? "BRANDING_LOGO_UPDATED" : "BRANDING_FAVICON_UPDATED",
             resourceType: "branding",
             resourceId: input.storeId ?? "platform",
-            metadata: { customLogo: key != null },
+            metadata: { [kind === "logo" ? "customLogo" : "customFavicon"]: key != null },
           },
         });
       });
@@ -220,6 +235,29 @@ export class BrandingService {
     }
     return this.read(input.storeId);
   }
+  async normalizeFavicon(bytes: Buffer, mime: string) {
+    if (!bytes.length || bytes.length > 1024 * 1024) throw invalidFavicon();
+    if (mime === "image/png") {
+      try {
+        const image = sharp(bytes, { limitInputPixels: 1_048_576 });
+        const meta = await image.metadata();
+        if (meta.format !== "png" || !meta.width || !meta.height || (meta.pages ?? 1) > 1) throw invalidFavicon();
+        return await image.resize({ width: 256, height: 256, fit: "inside", withoutEnlargement: true }).png().toBuffer();
+      } catch { throw invalidFavicon(); }
+    }
+    if (!["image/x-icon", "image/vnd.microsoft.icon", "application/octet-stream"].includes(mime) || bytes.length < 22 || bytes.readUInt16LE(0) !== 0 || bytes.readUInt16LE(2) !== 1) throw invalidFavicon();
+    const count = bytes.readUInt16LE(4);
+    if (count < 1 || count > 16 || bytes.length < 6 + count * 16) throw invalidFavicon();
+    for (let i = 0; i < count; i++) {
+      const entry = 6 + i * 16;
+      const size = bytes.readUInt32LE(entry + 8), offset = bytes.readUInt32LE(entry + 12);
+      if (!size || offset < 6 + count * 16 || offset + size > bytes.length) throw invalidFavicon();
+    }
+    return bytes;
+  }
+}
+function invalidFavicon() {
+  return new ApiErrorException(400, "BRANDING_FAVICON_INVALID", "Choose a PNG or ICO favicon up to 1 MB.");
 }
 function invalid() {
   return new ApiErrorException(

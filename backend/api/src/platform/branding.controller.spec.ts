@@ -18,6 +18,7 @@ function subject() {
   const impersonation = { resolveStoreContext: vi.fn(async () => ({})) };
   const rbac = { requireStoreResourcePermission: vi.fn(async () => ({})) };
   const file = vi.fn(async () => ({
+    fieldname: "favicon",
     mimetype: "image/png",
     file: { truncated: false },
     toBuffer: async () => Buffer.from("png"),
@@ -50,8 +51,16 @@ describe("Branding permission boundaries", () => {
     await expect(t.controller.remove(t.req as never, {})).rejects.toMatchObject(
       { status: 403 },
     );
+    await expect(t.controller.uploadFavicon(t.req as never, {})).rejects.toMatchObject({ status: 403 });
     expect(t.file).not.toHaveBeenCalled();
     expect(t.branding.save).not.toHaveBeenCalled();
+  });
+  it("uploads a Store favicon with Store permission and favicon scope", async () => {
+    const t = subject();
+    await t.controller.uploadFavicon(t.req as never, { storeId: "store-a" });
+    expect(t.branding.save).toHaveBeenCalledWith(expect.objectContaining({ storeId: "store-a", kind: "favicon", mime: "image/png" }));
+    await t.controller.removeFavicon(t.req as never, { storeId: "store-a" });
+    expect(t.branding.save).toHaveBeenLastCalledWith(expect.objectContaining({ storeId: "store-a", kind: "favicon" }));
   });
   it("checks current Store scope and write permission, including a second check at save", async () => {
     const t = subject();

@@ -92,11 +92,11 @@ beforeEach(() => {
     contactEmail: "new@store.example",
     contactPhone: "987654321",
   } as Awaited<ReturnType<typeof updateStore>>);
-  vi.mocked(selfxApi).mockImplementation(async (url) =>
+  vi.mocked(selfxApi).mockImplementation(async (url, options) =>
     url.endsWith("/kiosk-modules")
       ? {
-          selectedModules: ["GARMENTS", "JEWELLERY"],
-          eligibleModules: ["GARMENTS", "JEWELLERY"],
+          selectedModules: options?.method === "PUT" ? JSON.parse(String(options.body)).selectedModules : ["GARMENTS", "JEWELLERY"],
+          eligibleModules: ["GARMENTS", "JEWELLERY", "FUNNY_IMAGES", "LIVE_TRY_ON"],
           maximumSelectable: 2,
         } as never
       : {
@@ -503,7 +503,7 @@ it("uses the shared Store name and keeps branding out of Online Store settings",
 it("saves shared Store profile fields through the Store API", async () => {
   render(<HomepageEditorPage />);
   const save = await screen.findByRole("button", { name: "Save changes" });
-  expect(save.className).toContain("fixed bottom-4 right-4");
+  expect(save.className).toContain("ml-auto");
   fireEvent.change(await screen.findByRole("textbox", { name: "Store name" }), {
     target: { value: "Maison A" },
   });
@@ -523,6 +523,55 @@ it("saves shared Store profile fields through the Store API", async () => {
       .value,
   ).toBe("Maison A");
   expect(saveStorefrontHomepageDraft).not.toHaveBeenCalled();
+});
+
+it("saves kiosk modules with the page's Save changes button", async () => {
+  render(<HomepageEditorPage />);
+  await screen.findByRole("textbox", { name: "Store name" });
+  fireEvent.click(screen.getByLabelText("Jewellery"));
+  fireEvent.click(screen.getByLabelText("Live Try-On"));
+  expect(screen.queryByRole("button", { name: "Save modules" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(selfxApi).toHaveBeenCalledWith(
+    "/api/v1/admin/stores/store-a/kiosk-modules",
+    expect.objectContaining({ method: "PUT", body: JSON.stringify({ selectedModules: ["GARMENTS", "LIVE_TRY_ON"] }) }),
+  ));
+});
+
+it("waits for Save changes before removing the Store logo", async () => {
+  vi.mocked(selfxApi).mockImplementation(async (url, options) =>
+    url.includes("/admin/branding")
+      ? { customLogo: options?.method !== "DELETE", logoUrl: options?.method === "DELETE" ? null : "https://example.com/logo.png" } as never
+      : url.endsWith("/kiosk-modules")
+        ? { selectedModules: ["GARMENTS", "JEWELLERY"], eligibleModules: ["GARMENTS", "JEWELLERY"], maximumSelectable: 2 } as never
+        : { catalogCurrency: "INR", platformCurrency: "INR", timezone: "Asia/Kolkata", dateFormat: "DMY", timeFormat: "H12" } as never,
+  );
+  render(<HomepageEditorPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove logo" }));
+  expect(vi.mocked(selfxApi).mock.calls.some(([url, options]) => url.includes("/admin/branding") && options?.method === "DELETE")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(selfxApi).toHaveBeenCalledWith(
+    "/api/v1/admin/branding?storeId=store-a",
+    expect.objectContaining({ method: "DELETE" }),
+  ));
+});
+
+it("saves the Store favicon with the same Save changes button", async () => {
+  vi.mocked(selfxApi).mockImplementation(async (url, options) =>
+    url.includes("/admin/branding")
+      ? { customFavicon: options?.method !== "DELETE", faviconUrl: options?.method === "DELETE" ? null : "https://example.com/favicon.png" } as never
+      : url.endsWith("/kiosk-modules")
+        ? { selectedModules: ["GARMENTS", "JEWELLERY"], eligibleModules: ["GARMENTS", "JEWELLERY"], maximumSelectable: 2 } as never
+        : { catalogCurrency: "INR", platformCurrency: "INR", timezone: "Asia/Kolkata", dateFormat: "DMY", timeFormat: "H12" } as never,
+  );
+  render(<HomepageEditorPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove favicon" }));
+  expect(vi.mocked(selfxApi).mock.calls.some(([url, options]) => url.includes("/branding/favicon") && options?.method === "DELETE")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(selfxApi).toHaveBeenCalledWith(
+    "/api/v1/admin/branding/favicon?storeId=store-a",
+    expect.objectContaining({ method: "DELETE" }),
+  ));
 });
 
 it("saves regional preferences through the existing Store regional API", async () => {

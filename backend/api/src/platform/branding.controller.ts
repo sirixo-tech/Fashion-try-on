@@ -61,7 +61,7 @@ export class BrandingController {
       throw new ApiErrorException(
         403,
         "PLATFORM_PERMISSION_DENIED",
-        "Only Superadmin can manage the default logo.",
+        "Only Superadmin can manage platform branding.",
       );
     return user;
   }
@@ -109,6 +109,38 @@ export class BrandingController {
     return this.branding.save({
       storeId: q.storeId,
       actorId: actor.id,
+      authorize: () => this.authorize(req, q.storeId, true),
+    });
+  }
+  @Post("favicon") @Header("Cache-Control", "private, no-store") async uploadFavicon(
+    @Req() req: FastifyRequest,
+    @Query() q: BrandingQuery,
+  ) {
+    const actor = await this.authorize(req, q.storeId, true);
+    const file = await req.file({ limits: { files: 1, fileSize: 1024 * 1024, fields: 0 } });
+    if (!file || file.fieldname !== "favicon")
+      throw new ApiErrorException(400, "BRANDING_FAVICON_REQUIRED", "Choose a favicon to upload.");
+    const bytes = await file.toBuffer();
+    if (file.file.truncated)
+      throw new ApiErrorException(400, "BRANDING_FAVICON_INVALID", "Choose a favicon up to 1 MB.");
+    return this.branding.save({
+      storeId: q.storeId,
+      actorId: actor.id,
+      bytes,
+      mime: file.mimetype,
+      kind: "favicon",
+      authorize: () => this.authorize(req, q.storeId, true),
+    });
+  }
+  @Delete("favicon") @Header("Cache-Control", "private, no-store") async removeFavicon(
+    @Req() req: FastifyRequest,
+    @Query() q: BrandingQuery,
+  ) {
+    const actor = await this.authorize(req, q.storeId, true);
+    return this.branding.save({
+      storeId: q.storeId,
+      actorId: actor.id,
+      kind: "favicon",
       authorize: () => this.authorize(req, q.storeId, true),
     });
   }

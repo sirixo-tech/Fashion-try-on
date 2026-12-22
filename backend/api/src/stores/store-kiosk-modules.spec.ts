@@ -44,16 +44,26 @@ describe("Store kiosk module foundation", () => {
     expect(selectedStoreKioskModules({ kioskModules: { selectedModules: ["FUNNY_IMAGES", "GARMENTS"] } }, ["GARMENTS"])).toEqual(["GARMENTS"]);
   });
 
-  it("rejects selections outside the active Store plan and more than two modules", async () => {
+  it("requires one or two unique modules included in the active Store plan", async () => {
     const { service, prisma } = serviceFor(["GARMENT_TRY_ON", "JEWELLERY_TRY_ON"]);
-    await expect(service.updateKioskModules("store-1", ["FUNNY_IMAGES"])).rejects.toBeInstanceOf(ApiErrorException);
+    await expect(service.updateKioskModules("store-1", [])).rejects.toBeInstanceOf(ApiErrorException);
     await expect(service.updateKioskModules("store-1", ["GARMENTS", "JEWELLERY", "FUNNY_IMAGES"])).rejects.toBeDefined();
-    await expect(service.updateKioskModules("store-1", ["GARMENTS"])).rejects.toBeDefined();
+    await expect(service.updateKioskModules("store-1", ["GARMENTS", "GARMENTS"])).rejects.toBeDefined();
+    await expect(service.updateKioskModules("store-1", ["FUNNY_IMAGES"])).rejects.toBeDefined();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
-  it("saves a two-module preference in the requested Store's settings", async () => {
+  it("saves one-module and two-module preferences in the requested Store's settings", async () => {
     const { service, prisma, entitlements } = serviceFor(["GARMENT_TRY_ON", "JEWELLERY_TRY_ON", "FUNNY_IMAGES"]);
+    prisma.organization.findUnique
+      .mockResolvedValueOnce(store)
+      .mockResolvedValueOnce({ ...store, settings: { ...store.settings, kioskModules: { selectedModules: ["FUNNY_IMAGES"] } } });
+    await expect(service.updateKioskModules("store-1", ["FUNNY_IMAGES"])).resolves.toMatchObject({
+      selectedModules: ["FUNNY_IMAGES"],
+      maximumSelectable: 2,
+    });
+    expect(prisma.$executeRaw.mock.calls[0]).toContain('{"selectedModules":["FUNNY_IMAGES"]}');
+
     prisma.organization.findUnique
       .mockResolvedValueOnce(store)
       .mockResolvedValueOnce({ ...store, settings: { ...store.settings, kioskModules: { selectedModules: ["GARMENTS", "FUNNY_IMAGES"] } } });
@@ -62,8 +72,8 @@ describe("Store kiosk module foundation", () => {
       maximumSelectable: 2,
     });
     expect(entitlements.getStoreFeatureKeys).toHaveBeenCalledWith("store-1");
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     expect(prisma.$executeRaw.mock.calls[0]).toContain("store-1");
-    expect(prisma.$executeRaw.mock.calls[0]).toContain('{"selectedModules":["GARMENTS","FUNNY_IMAGES"]}');
+    expect(prisma.$executeRaw.mock.calls[1]).toContain('{"selectedModules":["GARMENTS","FUNNY_IMAGES"]}');
   });
 });

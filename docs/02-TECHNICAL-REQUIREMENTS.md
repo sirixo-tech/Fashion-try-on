@@ -3619,20 +3619,17 @@ snapshots that previously relied on rental or management.
 The kiosk Try-On generation endpoint also checks the requested Garment or
 Jewellery module against the active plan and the Store's selected modules.
 
-Store plan entitlement and the Store's two selected kiosk modules both gate
-Live Try-On. The device-authenticated SelfX API checks the assigned Store and
-selected garment before minting a scoped provider session. The server alone
+Store plan entitlement and the Store's selection of one or two kiosk modules
+both gate Live Try-On. The device-authenticated SelfX API checks the assigned
+Store and selected garment before minting a scoped provider session. The server alone
 holds `IKAWN_API_KEY`; the kiosk receives a short-lived session response, not
 the API key. The Android kiosk hosts the browser live client in WebView so it
-can retain camera selection, processed preview and WebM recording. Only the
-processed stream is recorded. The configured Platform Settings duration starts
+can retain camera selection and the processed preview. The configured Platform Settings duration starts
 counting down when the processed stream begins and ends the connection at zero.
 The camera itself may open only after the dedicated Live Try-On consent dialog.
 
-The Android kiosk records the processed stream in bounded local memory during
-the session. On stop, it keeps a temporary local WebM preview and a still frame
-for the result screen, then deletes both when the customer leaves the flow or
-chooses another item. The customer UI has no video download action and does not
-upload the recording to SelfX. Camera and WebView recording support require
-acceptance on certified Android hardware. Windows retains its existing static
+The Android kiosk does not record or offer the live session for download. The
+processed view shows catalog categories and products during the session.
+Camera selection and WebView processing require acceptance on certified Android
+hardware. Windows retains its existing static
 Try-On path for this slice.

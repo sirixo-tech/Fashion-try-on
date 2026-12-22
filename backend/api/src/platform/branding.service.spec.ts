@@ -48,6 +48,33 @@ describe("Runtime branding", () => {
     } as never);
     expect((await service.read()).logoUrl).toBeNull();
   });
+  it("resolves a Store favicon, platform fallback, and rejects another Store's key", async () => {
+    const { db, service } = subject();
+    db.platformSetting.findUnique.mockResolvedValue({
+      value: { logoKey: "branding/platform/default.webp", faviconKey: "branding/platform/favicon.png" },
+    } as never);
+    db.organization.findFirst.mockResolvedValueOnce({
+      settings: { branding: { logoKey: null, faviconKey: "branding/stores/store-a/favicon.ico" } },
+    } as never);
+    expect((await service.read("store-a")).faviconUrl).toContain("branding/stores/store-a/favicon.ico");
+    db.organization.findFirst.mockResolvedValueOnce({
+      settings: { branding: { logoKey: null, faviconKey: "branding/stores/store-b/private.ico" } },
+    } as never);
+    expect((await service.read("store-a")).faviconUrl).toContain("branding/platform/favicon.png");
+  });
+  it("accepts valid PNG and ICO favicons and rejects corrupt files", async () => {
+    const { service } = subject();
+    const png = await sharp({ create: { width: 32, height: 32, channels: 4, background: "#ff7119" } }).png().toBuffer();
+    expect((await sharp(await service.normalizeFavicon(png, "image/png")).metadata()).format).toBe("png");
+    const ico = Buffer.alloc(22);
+    ico.writeUInt16LE(1, 2);
+    ico.writeUInt16LE(1, 4);
+    ico.writeUInt32LE(1, 14);
+    ico.writeUInt32LE(22, 18);
+    await expect(service.normalizeFavicon(Buffer.concat([ico, Buffer.from([0])]), "image/x-icon")).resolves.toBeInstanceOf(Buffer);
+    await expect(service.normalizeFavicon(png, "image/x-icon")).rejects.toMatchObject({ status: 400 });
+    await expect(service.normalizeFavicon(Buffer.from("bad"), "image/png")).rejects.toMatchObject({ status: 400 });
+  });
   it("normalizes valid logos and rejects corrupt, oversized and mismatched image uploads", async () => {
     const { service } = subject();
     const png = await sharp({

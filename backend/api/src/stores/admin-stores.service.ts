@@ -495,14 +495,15 @@ export class AdminStoresService {
     const current = await this.getKioskModules(storeId);
     if (
       !Array.isArray(selectedModules) ||
-      selectedModules.length !== 2 ||
+      selectedModules.length < 1 ||
+      selectedModules.length > current.maximumSelectable ||
       new Set(selectedModules).size !== selectedModules.length ||
       selectedModules.some((module) => !current.eligibleModules.includes(module))
     ) {
       throw new ApiErrorException(
         HttpStatus.CONFLICT,
         STORE_ERROR_CODES.storeFeatureUnavailable,
-        "Select exactly two modules included in this Store's current plan.",
+        "Select one or two modules included in this Store's current plan.",
       );
     }
     await this.prisma.$executeRaw`

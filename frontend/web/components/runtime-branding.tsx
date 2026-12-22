@@ -7,6 +7,10 @@ export type Branding = {
   platformLogoUrl: string | null;
   storeLogoUrl: string | null;
   customLogo: boolean;
+  faviconUrl: string | null;
+  platformFaviconUrl: string | null;
+  storeFaviconUrl: string | null;
+  customFavicon: boolean;
   version: string;
 };
 export function RuntimeBranding({
@@ -50,6 +54,34 @@ export function RuntimeBranding({
   const logoUrl = storeId
     ? (data?.storeLogoUrl ?? parent.logoUrl)
     : (data?.logoUrl ?? parent.logoUrl);
+  useEffect(() => {
+    const apply = () => {
+      if (storeId && !data) return;
+      let link = document.querySelector<HTMLLinkElement>('link[data-selfx-runtime-favicon]');
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        link.dataset.selfxRuntimeFavicon = "true";
+        document.head.appendChild(link);
+      }
+      if (!storeId && link.dataset.selfxFaviconScope === "store") return;
+      link.dataset.selfxFaviconScope = storeId ? "store" : "platform";
+      link.href = data?.faviconUrl ?? "/brand/selfx-favicon-32.png";
+    };
+    apply();
+    if (!storeId) window.addEventListener("selfx:favicon-release", apply);
+    return () => {
+      if (!storeId) {
+        window.removeEventListener("selfx:favicon-release", apply);
+      } else {
+        const link = document.querySelector<HTMLLinkElement>('link[data-selfx-runtime-favicon]');
+        if (link?.dataset.selfxFaviconScope === "store") {
+          link.dataset.selfxFaviconScope = "platform";
+          window.dispatchEvent(new Event("selfx:favicon-release"));
+        }
+      }
+    };
+  }, [storeId, data]);
   return (
     <SelfxBrandingProvider
       value={{ logoUrl, fallbackLogoUrl: storeId ? parent.logoUrl : null }}

@@ -2837,6 +2837,7 @@ Customer selects Live Try-On on an eligible kiosk, accepts the short dedicated
 consent, chooses one garment from the existing catalog, confirms the live
 camera, and starts processing. The preview switches from local to processed
 video. The countdown ends the session automatically; End session can stop it
-earlier. The kiosk saves the recording and displays a QR download handoff.
+earlier. The processed view includes catalog categories and products, with no
+kiosk recording or download.
 If session creation reports insufficient credits, the customer sees that state
 and can return without waiting on a pending session.

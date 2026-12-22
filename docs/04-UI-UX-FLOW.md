@@ -3993,28 +3993,27 @@ Merchant billing displays Buy credits, one-time pack price, non-expiring balance
 
 ### KIOSK-MODULES — Store selection and Photo Booth (2026-12-17)
 
-Store General settings includes a Kiosk modules section. A Store must save exactly
-two modules from Garments, Jewellery, Funny Images and Live Try-On when its
+Store General settings includes a Kiosk modules section. A Store must save one
+or two modules from Garments, Jewellery, Funny Images and Live Try-On when its
 active plan includes the corresponding module feature. The plan editor has a
 Kiosk modules group with separate Garment Try-On, Jewellery Try-On, Funny Images
 and Live Try-On choices. Kiosk rental and management remain separate features.
 The API enforces Store
-authorization, plan eligibility and exactly two selected modules.
+authorization, plan eligibility and the one-to-two selection limit.
 Kiosk configuration sync carries the Store selection; the customer home screen
-shows exactly those two module buttons.
+shows the selected module buttons.
 
 On Android, Live Try-On follows the existing customer home and garment catalog
 pattern. Before opening the camera it shows a dedicated dialog: "Allow live
-camera processing and session recording for your try-on?" with Cancel and
+camera processing for your try-on?" with Cancel and
 Allow & start. The full-screen live view has no logo or title, keeps the whole
 camera/provider frame visible without cropping or stretching, and uses the
 camera preference saved in Kiosk Settings. Back and Start/End controls overlay
 the view; the session timer sits beside them and counts down only while the
-processed stream is live. On end, the result screen shows a local video preview,
-catalog category tabs and item thumbnails. Selecting an item starts a fresh
-session. Back to Home is the only result action; no customer video download is
-shown. Temporary local video and still previews are deleted when leaving the
-flow or selecting another item. The kiosk shows Insufficient credits when the
+processed stream is live. The processed result view includes catalog category
+tabs and item thumbnails. Selecting an item and continuing starts a fresh
+session. After a session ends, the local camera returns for another selection.
+No kiosk recording or video download is offered. The kiosk shows Insufficient credits when the
 provider reports that condition. Provider details are absent from customer
 screens.
 

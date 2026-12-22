@@ -5,6 +5,7 @@ import { getCurrentMerchantStoreAccess } from "@/lib/current-store";
 import { getStore } from "@/lib/stores";
 import { getStorefrontHomepageDraft } from "@/lib/storefront-homepage";
 import { listStoreProducts } from "@/lib/stores";
+import { selfxApi } from "@/lib/api";
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ status: "authenticated", accessToken: "test-token" }),
@@ -20,6 +21,7 @@ vi.mock("@/lib/stores", () => ({
   listStoreProducts: vi.fn(),
   getStore: vi.fn(),
 }));
+vi.mock("@/lib/api", () => ({ selfxApi: vi.fn() }));
 
 const permissions = {
   storeId: "store-a",
@@ -31,6 +33,11 @@ const permissions = {
 };
 
 beforeEach(() => {
+  vi.mocked(selfxApi).mockImplementation(async (url) =>
+    url.endsWith("/kiosk-modules")
+      ? { selectedModules: ["GARMENTS", "JEWELLERY"], eligibleModules: ["GARMENTS", "JEWELLERY"], maximumSelectable: 2 } as never
+      : { catalogCurrency: "INR", platformCurrency: "INR", timezone: "Asia/Kolkata", dateFormat: "DMY", timeFormat: "H12" } as never,
+  );
   vi.mocked(getStore).mockResolvedValue({
     id: "store-a",
     name: "Store A",

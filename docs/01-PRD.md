@@ -3221,13 +3221,13 @@ The user superseded monthly merchant credit plans and renewal-based fixed-plan c
 ### Android kiosk Live Try-On pilot (2026-12-19)
 
 Each plan can include Garment Try-On, Jewellery Try-On, Funny Images and Live
-Try-On independently. A Store chooses two of the modules included in its active
-plan. Kiosk rental and management are separate plan features.
+Try-On independently. A Store chooses one or two of the modules included in its
+active plan. Kiosk rental and management are separate plan features.
 
-An eligible Store may select Live Try-On as one of its two kiosk modules.
-After dedicated camera and recording consent, a customer chooses a catalog
+An eligible Store may select Live Try-On as one of up to two kiosk modules.
+After dedicated live camera consent, a customer chooses a catalog
 garment, starts a live processed view, sees a configured session countdown and
-may end the session early. The completed video can be handed off by QR for
-download for 24 hours. The kiosk reports insufficient provider credits clearly
+may end the session early. The live result shows catalog categories and products
+without recording or download. The kiosk reports insufficient provider credits clearly
 and does not expose provider details to customers. Windows Live Try-On remains
 a later hardware and integration decision.

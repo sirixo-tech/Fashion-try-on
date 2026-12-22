@@ -77,7 +77,7 @@ export default function HomepageEditorPage() {
   const [productsError, setProductsError] = useState(false);
   const [productsRevision, setProductsRevision] = useState(0);
   const [selectedSection, setSelectedSection] = useState<EditorSection>("page");
-  const settingsRef = useRef<HTMLFormElement>(null);
+  const settingsRef = useRef<HTMLElement>(null);
   const currentStoreIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -466,13 +466,14 @@ export default function HomepageEditorPage() {
           <LoadingState label="Loading homepage draft" />
         ) : draft ? (
           <main
-            className="mx-auto grid w-full max-w-[1600px] items-start gap-5 p-4 pb-28 lg:p-8 lg:pb-28 xl:grid-cols-[17rem_minmax(0,1fr)]"
+            ref={settingsRef}
+            className="mx-auto grid w-full max-w-[1600px] items-start gap-5 p-4 pb-28 lg:p-8 lg:pb-28"
           >
             <nav
                 aria-label="General settings sections"
-                className="rounded-xl border bg-card p-2 shadow-sm xl:sticky xl:top-6"
+                className="overflow-x-auto border-b"
               >
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-max items-center gap-2">
                   {(
                     [
                       ["page", "General settings", StoreIcon],
@@ -486,20 +487,15 @@ export default function HomepageEditorPage() {
                       key={section}
                       type="button"
                       variant="ghost"
-                      className={`relative min-h-11 w-full justify-start gap-3 rounded-lg px-3 text-sm ${selectedSection === section ? "bg-primary/10 font-semibold text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                      className={`relative min-h-12 justify-start gap-3 rounded-none border-b-[3px] px-4 text-sm ${selectedSection === section ? "border-primary font-semibold text-primary hover:bg-primary/5" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}
                       aria-pressed={selectedSection === section}
                       onClick={() => selectSection(section)}
                     >
-                      {selectedSection === section && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary"
-                        />
-                      )}
                       <Icon aria-hidden="true" className="size-4 shrink-0" />
                       {label}
                     </Button>
                   ))}
+                  <span className="ml-auto pl-4">{viewStoreLink}</span>
                 </div>
             </nav>
             {token && storeId && (
@@ -509,7 +505,6 @@ export default function HomepageEditorPage() {
                 accessToken={token}
                 canEdit={canEdit}
                 hidden={selectedSection !== "page"}
-                viewStoreLink={viewStoreLink}
                 onStoreNameSaved={(name) => {
                   setSaved((current) =>
                     current ? { ...current, storeName: name } : current,
@@ -522,7 +517,6 @@ export default function HomepageEditorPage() {
             )}
             <form
               id="storefront-editor-form"
-              ref={settingsRef}
               onSubmit={(event) => void save(event)}
               hidden={selectedSection === "page"}
               className="min-w-0 space-y-6 rounded-xl border bg-card p-5 shadow-sm sm:p-7"

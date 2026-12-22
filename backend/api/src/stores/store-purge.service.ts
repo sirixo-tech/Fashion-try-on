@@ -223,6 +223,7 @@ export class StorePurgeService implements OnModuleInit, OnModuleDestroy {
             select: { id: true },
           });
           await tx.$executeRaw`INSERT INTO deleted_store_objects(storage_key) SELECT settings#>>'{branding,logoKey}' FROM organizations WHERE id=${storeId}::uuid AND settings#>>'{branding,logoKey}' LIKE ${'branding/stores/'+storeId+'/%'} ON CONFLICT DO NOTHING`;
+          await tx.$executeRaw`INSERT INTO deleted_store_objects(storage_key) SELECT settings#>>'{branding,faviconKey}' FROM organizations WHERE id=${storeId}::uuid AND settings#>>'{branding,faviconKey}' LIKE ${'branding/stores/'+storeId+'/%'} ON CONFLICT DO NOTHING`;
           const deviceIds = devices.map((d) => d.id);
           await tx.kioskDeviceSession.updateMany({
             where: { kioskDeviceId: { in: deviceIds }, revokedAt: null },

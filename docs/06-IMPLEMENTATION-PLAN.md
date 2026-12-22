@@ -3635,13 +3635,14 @@ Implement explicit purchase contracts and the additive migration, central non-ex
 
 ### Android kiosk Live Try-On pilot (2026-12-19)
 
-Add the Store module gate, device-authenticated session and recording API,
-private 24-hour QR video delivery, and Android WebView live screen with dedicated
+Add the Store module gate, device-authenticated session API, and Android WebView
+live screen with dedicated
 consent and configured countdown. Apply migration
 `20261219000000_kiosk_live_try_on` before the matched API and kiosk build.
 Verify Store/device/product isolation, expired links, insufficient credits,
-camera selection, WebView camera permission, processed preview, MediaRecorder
-support, countdown and QR download on certified Android kiosk hardware.
+camera selection, WebView camera permission, processed preview, result catalog
+and countdown on certified Android kiosk hardware. The kiosk does not record or
+download live sessions.
 Windows retains the existing static flow. Provider credit/accounting policy
 beyond the provider's insufficient-credit response is a separate rollout gate.
 
@@ -3651,4 +3652,4 @@ Expose four separate module features in each plan editor. Apply
 `20261219010000_kiosk_module_plan_features` before the matching API and web
 release so existing kiosk plans and subscription snapshots retain Garment and
 Jewellery access. Verify independent plan checkboxes, Store eligibility and
-two-module selection, plus kiosk configuration after a plan change.
+selection of one or two modules, plus kiosk configuration after a plan change.
