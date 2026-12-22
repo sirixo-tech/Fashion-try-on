@@ -74,6 +74,7 @@ export { SecretInput } from "./components/secret-input";
 export { Label } from "./components/label";
 export { Progress } from "./components/progress";
 export {
+  DataPagination,
   Pagination,
   PaginationContent,
   PaginationEllipsis,

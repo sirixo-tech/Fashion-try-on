@@ -21,8 +21,9 @@ function setup(featureKeys = ["KIOSK_MANAGEMENT", "FUNNY_IMAGES"], selectedModul
   const kiosks = { requireDevice: vi.fn().mockResolvedValue({ id: "device-1", organizationId: "store-1" }) };
   const prisma = { organization: { findUnique: vi.fn().mockResolvedValue({ settings: { kioskModules: { selectedModules } } }) } };
   const entitlements = { getStoreFeatureKeys: vi.fn().mockResolvedValue(featureKeys) };
-  const generator = { generateForKiosk: vi.fn().mockResolvedValue({ imageDataUri: "data:image/png;base64,dGVzdA==" }) };
-  const controller = new KioskPhotoBoothController(kiosks as never, prisma as never, entitlements as never, generator as never);
+  const generator = { generatePhotoBoothPreset: vi.fn().mockResolvedValue({ imageDataUri: "data:image/png;base64,dGVzdA==" }) };
+  const presets = { requirePublished: vi.fn().mockResolvedValue({ category: "FUNNY", code: "SPACE", instructions: "", frameConfig: null }) };
+  const controller = new KioskPhotoBoothController(kiosks as never, prisma as never, entitlements as never, generator as never, presets as never);
   return { controller, kiosks, generator };
 }
 
@@ -30,27 +31,27 @@ describe("kiosk Photo Booth", () => {
   it("rejects a Store without the Funny Images plan feature", async () => {
     const { controller, generator } = setup(["KIOSK_MANAGEMENT"]);
     await expect(controller.generate(await photoRequest() as never)).rejects.toBeDefined();
-    expect(generator.generateForKiosk).not.toHaveBeenCalled();
+    expect(generator.generatePhotoBoothPreset).not.toHaveBeenCalled();
   });
 
   it("rejects a Store that has not selected Photo Booth", async () => {
     const { controller, generator } = setup(undefined, ["GARMENTS", "JEWELLERY"]);
     await expect(controller.generate(await photoRequest() as never)).rejects.toBeDefined();
-    expect(generator.generateForKiosk).not.toHaveBeenCalled();
+    expect(generator.generatePhotoBoothPreset).not.toHaveBeenCalled();
   });
 
   it("passes a selected look and validated photo to the generator", async () => {
     const { controller, kiosks, generator } = setup();
     await expect(controller.generate(await photoRequest() as never)).resolves.toHaveProperty("imageDataUri");
     expect(kiosks.requireDevice).toHaveBeenCalledWith("Bearer device");
-    expect(generator.generateForKiosk).toHaveBeenCalledWith(expect.objectContaining({
-      mimeType: "image/png", funny: "SPACE", background: "NONE", frame: "NONE",
+    expect(generator.generatePhotoBoothPreset).toHaveBeenCalledWith(expect.objectContaining({
+      mimeType: "image/png", category: "FUNNY", code: "SPACE", instructions: "", frameConfig: null,
     }));
   });
 
   it("rejects unsupported looks before generation", async () => {
     const { controller, generator } = setup();
     await expect(controller.generate(await photoRequest("FUNNY", "UNKNOWN") as never)).rejects.toBeDefined();
-    expect(generator.generateForKiosk).not.toHaveBeenCalled();
+    expect(generator.generatePhotoBoothPreset).not.toHaveBeenCalled();
   });
 });

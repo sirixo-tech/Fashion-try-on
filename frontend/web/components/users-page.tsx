@@ -12,6 +12,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  DataPagination,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -284,42 +285,9 @@ export function UsersPage() {
         <div className="selfx-users-directory">
           <TableContainer
             footer={
-              <div className="selfx-users-pagination flex w-full flex-wrap items-center justify-between gap-3 text-sm">
-                <span>
-                  {result?.pagination.total ?? 0} users · Page {page} of{" "}
-                  {result?.pagination.totalPages ?? 1}
-                </span>
-                <div className="flex items-center gap-2">
-                  <SelectMenu
-                    ariaLabel="Rows per page"
-                    value={pageSize}
-                    onChange={(value) => {
-                      setPageSize(value);
-                      setPage(1);
-                    }}
-                    options={["25", "50", "100"].map((value) => ({
-                      value,
-                      label: `${value} rows`,
-                    }))}
-                  />
-                  <Button
-                    variant="outline"
-                    disabled={loading || page <= 1}
-                    onClick={() => setPage((v) => v - 1)}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={
-                      loading || !result || page >= result.pagination.totalPages
-                    }
-                    onClick={() => setPage((v) => v + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
+              <DataPagination className="selfx-users-pagination" page={page} totalPages={result?.pagination.totalPages ?? 1} totalItems={result?.pagination.total ?? 0} pageSize={Number(pageSize)} itemLabel="users" disabled={loading || !result} onPageChange={setPage} controls={
+                <SelectMenu ariaLabel="Rows per page" value={pageSize} onChange={(value) => { setPageSize(value); setPage(1); }} options={["25", "50", "100"].map((value) => ({ value, label: `${value} rows` }))} />
+              } />
             }
           >
             <Table aria-label="User accounts" aria-busy={loading}>

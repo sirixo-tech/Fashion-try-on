@@ -113,12 +113,12 @@ it("shows an honest empty state after an authorized successful read", async () =
   await screen.findByText("No activity matches these filters.");
   expect(screen.queryByText("Kiosk added")).toBeNull();
 });
-it("uses cursor Next/Previous and resets pagination when search changes", async () => {
+it("uses numbered pages and resets pagination when search changes", async () => {
   vi.mocked(listActivityEvents).mockImplementation(async (_token, query) => ({
     data: [
-      { ...event, description: query.cursor ? "Second page" : "First page" },
+      { ...event, description: query.page === 2 ? "Second page" : "First page" },
     ],
-    pagination: { nextCursor: query.cursor ? null : "page-two", pageSize: 25 },
+    pagination: { nextCursor: null, pageSize: 25, page: query.page, total: 26, totalPages: 2 },
   }));
   render(<ActivityPage />);
   await screen.findByText("First page");
@@ -126,7 +126,7 @@ it("uses cursor Next/Previous and resets pagination when search changes", async 
   await screen.findByText("Second page");
   expect(listActivityEvents).toHaveBeenLastCalledWith(
     "test-token",
-    expect.objectContaining({ cursor: "page-two" }),
+    expect.objectContaining({ page: 2 }),
     expect.any(AbortSignal),
   );
   fireEvent.click(screen.getByRole("button", { name: "Previous" }));
@@ -139,7 +139,7 @@ it("uses cursor Next/Previous and resets pagination when search changes", async 
   await waitFor(() =>
     expect(listActivityEvents).toHaveBeenLastCalledWith(
       "test-token",
-      expect.objectContaining({ search: "Alex", cursor: undefined }),
+      expect.objectContaining({ search: "Alex", page: 1 }),
       expect.any(AbortSignal),
     ),
   );

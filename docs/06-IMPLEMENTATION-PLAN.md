@@ -3653,3 +3653,18 @@ Expose four separate module features in each plan editor. Apply
 release so existing kiosk plans and subscription snapshots retain Garment and
 Jewellery access. Verify independent plan checkboxes, Store eligibility and
 selection of one or two modules, plus kiosk configuration after a plan change.
+### PHOTO-BOOTH-LIBRARY — Shared editable kiosk presets (2026-12-22)
+
+Deploy the Photo Booth preset migration and API, then run
+`npm run photo-booth:sync-default-presets --workspace=@selfx/api` to upload and
+publish all current defaults. The APK bundles 12 or more presets per category;
+the remaining defaults and future additions arrive through the online
+catalogue. Deploy the web Photo Booth Library and grant the view/manage
+Platform permissions to designated users. Kiosks cache published thumbnails
+while retaining bundled presets for offline startup. Verify create/edit/draft/publish/archive,
+permission denial, thumbnail validation, server-side prompt resolution, Store
+module/plan gating, online refresh and offline cached/default browsing before
+rolling out. A new APK is only needed later to receive kiosk client changes;
+this source implementation does not build or deploy it.
+
+\n

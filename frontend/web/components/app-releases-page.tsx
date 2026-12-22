@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge,
   Button,
+  DataPagination,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -60,6 +61,10 @@ type ReleasePage = {
   apps?: CustomApp[];
   nextCursor: string | null;
   hasMore: boolean;
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  totalPages?: number;
 };
 type UploadJob = {
   id: string;
@@ -179,8 +184,7 @@ export function AppReleasesPage({ platform = false }: { platform?: boolean }) {
     nextCursor: null,
     hasMore: false,
   });
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [previous, setPrevious] = useState<Array<string | undefined>>([]);
+  const [pageNumber, setPageNumber] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -260,10 +264,14 @@ export function AppReleasesPage({ platform = false }: { platform?: boolean }) {
         }
         const appQuery = platform && usePlatformReleases ? "&app=ALL" : "";
         const result = await selfxApi<ReleasePage>(
-          `${path}?pageSize=100${appQuery}${cursor ? `&cursor=${cursor}` : ""}`,
+          `${path}?pageSize=15&page=${pageNumber}${appQuery}`,
           { accessToken: token },
         );
         if (revision !== loadRevision.current) return;
+        if (result.totalPages && pageNumber > result.totalPages) {
+          setPageNumber(result.totalPages);
+          return;
+        }
         setBase(path);
         setPage(result);
         if (platform && usePlatformReleases && canManagePlatformReleases) {
@@ -303,7 +311,7 @@ export function AppReleasesPage({ platform = false }: { platform?: boolean }) {
         if (revision === loadRevision.current && !silent) setLoading(false);
       }
     },
-    [token, platform, cursor, showToast],
+    [token, platform, pageNumber, showToast],
   );
 
   useEffect(() => {
@@ -402,8 +410,7 @@ export function AppReleasesPage({ platform = false }: { platform?: boolean }) {
         "APK uploaded. SelfX is validating it in the background; the draft will appear when it is ready.",
       );
       setUploadOpen(false);
-      setCursor(undefined);
-      setPrevious([]);
+      setPageNumber(1);
       await load();
     } catch (caught) {
       setError(
@@ -719,30 +726,16 @@ export function AppReleasesPage({ platform = false }: { platform?: boolean }) {
           ))}
         </div>
       )}
-      {(previous.length > 0 || page.hasMore) && (
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            disabled={loading || busy || previous.length === 0}
-            onClick={() => {
-              setCursor(previous.at(-1));
-              setPrevious(previous.slice(0, -1));
-            }}
-          >
-            Previous
-          </Button>
-          <span>Page {previous.length + 1}</span>
-          <Button
-            variant="outline"
-            disabled={loading || busy || !page.nextCursor}
-            onClick={() => {
-              setPrevious([...previous, cursor]);
-              setCursor(page.nextCursor!);
-            }}
-          >
-            Next
-          </Button>
-        </div>
+      {(page.total ?? 0) > 0 && (
+        <DataPagination
+          page={pageNumber}
+          totalPages={page.totalPages ?? 1}
+          totalItems={page.total ?? 0}
+          pageSize={page.pageSize ?? 15}
+          itemLabel="releases"
+          disabled={loading || busy}
+          onPageChange={setPageNumber}
+        />
       )}
       <p className="text-sm text-muted-foreground">
         Installing a download is manual. Publishing does not update installed

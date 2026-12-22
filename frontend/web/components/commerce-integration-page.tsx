@@ -16,6 +16,7 @@ import {
 import {
   Badge,
   Button,
+  DataPagination,
   EmptyState,
   Input,
   PageContainer,
@@ -497,40 +498,7 @@ function CommerceOverview({
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm text-muted-foreground">
-                <span>
-                  {data.pagination.total} Stores · Page {data.pagination.page}{" "}
-                  of {data.pagination.totalPages}
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={query.page <= 1}
-                    onClick={() =>
-                      setQuery((current) => ({
-                        ...current,
-                        page: current.page - 1,
-                      }))
-                    }
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={!data.pagination.hasMore}
-                    onClick={() =>
-                      setQuery((current) => ({
-                        ...current,
-                        page: current.page + 1,
-                      }))
-                    }
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
+              <DataPagination className="border-t pt-4" page={data.pagination.page} totalPages={data.pagination.totalPages} totalItems={data.pagination.total} pageSize={20} itemLabel="Stores" onPageChange={(page) => setQuery((current) => ({ ...current, page }))} />
             </>
           ) : (
             <EmptyState

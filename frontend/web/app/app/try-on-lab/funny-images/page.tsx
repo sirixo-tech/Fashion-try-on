@@ -6,79 +6,8 @@ import { Alert, Button, Card, CardContent, CardHeader, CardTitle, PageContainer,
 import { SafeApiError, selfxApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
-const choices = {
-  FUNNY: [
-    { value: "NONE", label: "None" },
-    { value: "SURPRISE", label: "Surprise Me" },
-    { value: "CARTOON", label: "Cartoon portrait" },
-    { value: "SPACE", label: "Space tourist" },
-    { value: "MINIATURE", label: "Tiny explorer" },
-    { value: "UNDERWATER", label: "Underwater adventure" },
-    { value: "DINOSAUR", label: "Dinosaur photobomb" },
-    { value: "PIRATE", label: "Pirate captain" },
-    { value: "SUPERHERO", label: "Comic hero" },
-    { value: "GIANT_FOOD", label: "Giant food world" },
-    { value: "CIRCUS", label: "Circus performer" },
-    { value: "ROBOT", label: "Robot companion" },
-    { value: "FAIRY_TALE", label: "Fairy-tale kingdom" },
-    { value: "PENGUIN_SKI", label: "Penguin ski trip" },
-    { value: "Y2K_POP_STAR", label: "Y2K pop star" },
-    { value: "MEME_REACTION", label: "Meme reaction" },
-    { value: "ALIEN_SELFIE", label: "Alien selfie" },
-    { value: "BUBBLE_TEA", label: "Bubble tea world" },
-    { value: "ARCADE_CHAMPION", label: "Arcade champion" },
-    { value: "DANCE_BATTLE", label: "Robot dance battle" },
-    { value: "MAIN_CHARACTER", label: "Main-character moment" },
-    { value: "FESTIVAL_CHAOS", label: "Festival photobomb" },
-  ],
-  BACKGROUND: [
-    { value: "NONE", label: "None" },
-    { value: "BEACH", label: "Sunny beach" },
-    { value: "CITY_NIGHT", label: "City at night" },
-    { value: "GARDEN", label: "Garden" },
-    { value: "MOUNTAINS", label: "Mountains" },
-    { value: "FOREST", label: "Sunlit forest" },
-    { value: "SNOW", label: "Snowy landscape" },
-    { value: "DESERT", label: "Desert dunes" },
-    { value: "SUNSET", label: "Seaside sunset" },
-    { value: "LIBRARY", label: "Cozy library" },
-    { value: "CASTLE", label: "Castle courtyard" },
-    { value: "CAFE", label: "Outdoor cafe" },
-    { value: "STUDIO", label: "Photo studio" },
-    { value: "NEON_ARCADE", label: "Neon arcade" },
-    { value: "ROOFTOP", label: "City rooftop" },
-    { value: "STREET_ART", label: "Street-art wall" },
-    { value: "MUSIC_FESTIVAL", label: "Music festival" },
-    { value: "Y2K_BEDROOM", label: "Y2K bedroom" },
-    { value: "CYBER_CITY", label: "Futuristic city" },
-    { value: "PASTEL_CLOUDS", label: "Pastel clouds" },
-    { value: "SKATE_PARK", label: "Skate park" },
-  ],
-  FRAME: [
-    { value: "NONE", label: "None" },
-    { value: "POLAROID", label: "Polaroid" },
-    { value: "GALLERY", label: "Gallery" },
-    { value: "GOLD", label: "Gold" },
-    { value: "SILVER", label: "Silver" },
-    { value: "BLACK", label: "Black" },
-    { value: "WHITE", label: "White" },
-    { value: "WOOD", label: "Wood" },
-    { value: "ROSE", label: "Rose" },
-    { value: "NEON", label: "Neon" },
-    { value: "PASTEL", label: "Pastel" },
-    { value: "TEAL", label: "Teal" },
-    { value: "VINTAGE", label: "Vintage" },
-    { value: "HOT_PINK", label: "Hot pink" },
-    { value: "ELECTRIC_BLUE", label: "Electric blue" },
-    { value: "LIME_POP", label: "Lime pop" },
-    { value: "LAVENDER", label: "Lavender" },
-    { value: "CORAL", label: "Coral" },
-    { value: "SUNSHINE", label: "Sunshine" },
-    { value: "MIDNIGHT", label: "Midnight" },
-    { value: "MINT", label: "Mint" },
-  ],
-} as const;
 type Result = { imageDataUri: string; model: string; funny: string; background: string; frame: string };
+type PresetOption = { category: "FUNNY" | "BACKGROUND" | "FRAME"; code: string; name: string };
 
 export default function FunnyImageLabPage() {
   const session = useSession();
@@ -91,6 +20,31 @@ export default function FunnyImageLabPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [presets, setPresets] = useState<PresetOption[]>([]);
+  const [presetsLoading, setPresetsLoading] = useState(true);
+  const [presetsError, setPresetsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (session.status !== "authenticated") return;
+    let active = true;
+    selfxApi<{ data: PresetOption[] }>("/api/v1/try-on-lab/funny-images/presets", {
+      accessToken: session.accessToken,
+      cache: "no-store",
+    }).then((response) => {
+      if (active) setPresets(response.data);
+    }).catch(() => {
+      if (active) setPresetsError("Photo Booth options could not be loaded. Refresh the page to try again.");
+    }).finally(() => {
+      if (active) setPresetsLoading(false);
+    });
+    return () => { active = false; };
+  }, [session.status, session.accessToken]);
+
+  const optionsFor = (category: PresetOption["category"]) => [
+    { value: "NONE", label: "None" },
+    ...presets.filter((preset) => preset.category === category)
+      .map((preset) => ({ value: preset.code, label: preset.name })),
+  ];
 
   useEffect(() => {
     if (!file) {
@@ -185,24 +139,25 @@ export default function FunnyImageLabPage() {
               <div>
                 <label htmlFor="funny-image-funny" className="mb-2 block font-medium">Funny image</label>
                 <SelectMenu<string> id="funny-image-funny" ariaLabel="Funny image" value={funny}
-                  options={choices.FUNNY.map((item) => ({ value: item.value, label: item.label }))}
-                  disabled={busy} onChange={(nextFunny) => { setFunny(nextFunny); setResult(null); setError(null); }} />
+                  options={optionsFor("FUNNY")}
+                  disabled={busy || presetsLoading} onChange={(nextFunny) => { setFunny(nextFunny); setResult(null); setError(null); }} />
               </div>
               <div>
                 <label htmlFor="funny-image-background" className="mb-2 block font-medium">Background change</label>
                 <SelectMenu<string> id="funny-image-background" ariaLabel="Background change" value={background}
-                  options={choices.BACKGROUND.map((item) => ({ value: item.value, label: item.label }))}
-                  disabled={busy} onChange={(nextBackground) => { setBackground(nextBackground); setResult(null); setError(null); }} />
+                  options={optionsFor("BACKGROUND")}
+                  disabled={busy || presetsLoading} onChange={(nextBackground) => { setBackground(nextBackground); setResult(null); setError(null); }} />
               </div>
               <div>
                 <label htmlFor="funny-image-frame" className="mb-2 block font-medium">Frame</label>
                 <SelectMenu<string> id="funny-image-frame" ariaLabel="Frame" value={frame}
-                  options={choices.FRAME.map((item) => ({ value: item.value, label: item.label }))}
-                  disabled={busy} onChange={(nextFrame) => { setFrame(nextFrame); setResult(null); setError(null); }} />
+                  options={optionsFor("FRAME")}
+                  disabled={busy || presetsLoading} onChange={(nextFrame) => { setFrame(nextFrame); setResult(null); setError(null); }} />
               </div>
+              {presetsError ? <Alert color="red" title="Options unavailable">{presetsError}</Alert> : null}
               {error ? <Alert color="red" title="Could not create image">{error}</Alert> : null}
               <Button type="button" className="w-full" onClick={() => void generate()}
-                disabled={!file || busy || session.status !== "authenticated" || (funny === "NONE" && background === "NONE" && frame === "NONE")}>
+                disabled={!file || busy || presetsLoading || Boolean(presetsError) || session.status !== "authenticated" || (funny === "NONE" && background === "NONE" && frame === "NONE")}>
                 {busy ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
                 {busy ? "Creating image" : "Generate image"}
               </Button>

@@ -45,15 +45,6 @@ const photoBoothLooks = <String, List<PhotoBoothLook>>{
     PhotoBoothLook('FUNNY', 'CIRCUS', 'Circus Performer'),
     PhotoBoothLook('FUNNY', 'ROBOT', 'Robot Companion'),
     PhotoBoothLook('FUNNY', 'FAIRY_TALE', 'Fairy Tale'),
-    PhotoBoothLook('FUNNY', 'PENGUIN_SKI', 'Penguin Ski Trip'),
-    PhotoBoothLook('FUNNY', 'ALIEN_SELFIE', 'Alien Selfie'),
-    PhotoBoothLook('FUNNY', 'Y2K_POP_STAR', 'Y2K Pop Star'),
-    PhotoBoothLook('FUNNY', 'MEME_REACTION', 'Meme Reaction'),
-    PhotoBoothLook('FUNNY', 'BUBBLE_TEA', 'Bubble Tea World'),
-    PhotoBoothLook('FUNNY', 'ARCADE_CHAMPION', 'Arcade Champion'),
-    PhotoBoothLook('FUNNY', 'DANCE_BATTLE', 'Dance Battle'),
-    PhotoBoothLook('FUNNY', 'MAIN_CHARACTER', 'Main Character'),
-    PhotoBoothLook('FUNNY', 'FESTIVAL_CHAOS', 'Festival Photobomb'),
   ],
   'BACKGROUND': [
     PhotoBoothLook('BACKGROUND', 'BEACH', 'Sunny Beach'),
@@ -68,14 +59,6 @@ const photoBoothLooks = <String, List<PhotoBoothLook>>{
     PhotoBoothLook('BACKGROUND', 'CASTLE', 'Castle'),
     PhotoBoothLook('BACKGROUND', 'CAFE', 'Outdoor Cafe'),
     PhotoBoothLook('BACKGROUND', 'STUDIO', 'Photo Studio'),
-    PhotoBoothLook('BACKGROUND', 'NEON_ARCADE', 'Neon Arcade'),
-    PhotoBoothLook('BACKGROUND', 'ROOFTOP', 'City Rooftop'),
-    PhotoBoothLook('BACKGROUND', 'STREET_ART', 'Street Art'),
-    PhotoBoothLook('BACKGROUND', 'MUSIC_FESTIVAL', 'Music Festival'),
-    PhotoBoothLook('BACKGROUND', 'Y2K_BEDROOM', 'Y2K Bedroom'),
-    PhotoBoothLook('BACKGROUND', 'CYBER_CITY', 'Cyber City'),
-    PhotoBoothLook('BACKGROUND', 'PASTEL_CLOUDS', 'Pastel Clouds'),
-    PhotoBoothLook('BACKGROUND', 'SKATE_PARK', 'Skate Park'),
   ],
   'FRAME': [
     PhotoBoothLook('FRAME', 'POLAROID', 'Polaroid'),
@@ -90,14 +73,6 @@ const photoBoothLooks = <String, List<PhotoBoothLook>>{
     PhotoBoothLook('FRAME', 'PASTEL', 'Pastel'),
     PhotoBoothLook('FRAME', 'TEAL', 'Teal'),
     PhotoBoothLook('FRAME', 'VINTAGE', 'Vintage'),
-    PhotoBoothLook('FRAME', 'HOT_PINK', 'Hot Pink'),
-    PhotoBoothLook('FRAME', 'ELECTRIC_BLUE', 'Electric Blue'),
-    PhotoBoothLook('FRAME', 'LIME_POP', 'Lime Pop'),
-    PhotoBoothLook('FRAME', 'LAVENDER', 'Lavender'),
-    PhotoBoothLook('FRAME', 'CORAL', 'Coral'),
-    PhotoBoothLook('FRAME', 'SUNSHINE', 'Sunshine'),
-    PhotoBoothLook('FRAME', 'MIDNIGHT', 'Midnight'),
-    PhotoBoothLook('FRAME', 'MINT', 'Mint'),
   ],
 };
 
@@ -127,9 +102,37 @@ class PhotoBoothScreen extends StatefulWidget {
 
 class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
   String category = 'FUNNY';
+  Map<String, List<PhotoBoothLook>> looksByCategory = photoBoothLooks;
   int visibleLookCount = _photoBoothLoadMoreCount;
   PhotoBoothLook? selectedLook;
   bool opening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPresets());
+  }
+
+  Future<void> _loadPresets() async {
+    final online = await widget.gateway.loadPresets();
+    if (!mounted || online == null) return;
+    final hidden = {
+      for (final look in online.where((look) => look.hidden))
+        '${look.category}:${look.option}',
+    };
+    final grouped = <String, List<PhotoBoothLook>>{};
+    for (final entry in photoBoothLooks.entries) {
+      grouped[entry.key] = entry.value
+          .where((look) => !hidden.contains('${look.category}:${look.option}'))
+          .toList();
+    }
+    for (final look in online.where((look) => !look.hidden)) {
+      final categoryLooks = grouped.putIfAbsent(look.category, () => []);
+      categoryLooks.removeWhere((item) => item.option == look.option);
+      categoryLooks.add(look);
+    }
+    setState(() => looksByCategory = grouped);
+  }
 
   Future<void> _openCapture() async {
     final look = selectedLook;
@@ -170,6 +173,7 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
         builder: (_) => PhotoBoothGenerationScreen(
           photoPath: path,
           look: look,
+          looksByCategory: looksByCategory,
           gateway: widget.gateway,
           consentAcceptedAt: widget.consentAcceptedAt,
         ),
@@ -185,7 +189,7 @@ class _PhotoBoothScreenState extends State<PhotoBoothScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final layout = KioskLayoutMetrics.fromConstraints(constraints);
-          final looks = photoBoothLooks[category]!;
+          final looks = looksByCategory[category] ?? const <PhotoBoothLook>[];
           final footerHeight = layout.scaled(58, small: 58, large: 66);
           final headerHeight = layout.scaled(48, small: 48, large: 54);
           final titleHeight = layout.scaled(42, small: 36, large: 48);
@@ -395,7 +399,6 @@ class _PhotoBoothChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asset = _thumbnailFor(look);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -421,14 +424,7 @@ class _PhotoBoothChoiceCard extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.asset(
-                        asset,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.image_not_supported_outlined,
-                          color: SelfxKioskTokens.textMuted,
-                        ),
-                      ),
+                      _photoBoothThumbnail(look),
                       if (selected)
                         Align(
                           alignment: Alignment.topRight,
@@ -476,6 +472,26 @@ class _PhotoBoothChoiceCard extends StatelessWidget {
   }
 }
 
+Widget _photoBoothThumbnail(PhotoBoothLook look) {
+  final path = look.thumbnailPath;
+  if (path != null) {
+    return Image.file(
+      File(path),
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => Image.asset(
+        _thumbnailFor(look),
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
+      ),
+    );
+  }
+  return Image.asset(
+    _thumbnailFor(look),
+    fit: BoxFit.contain,
+    errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
+  );
+}
+
 String _thumbnailFor(PhotoBoothLook look) {
   final folder = switch (look.category) {
     'FUNNY' => 'funny',
@@ -504,6 +520,12 @@ String _thumbnailFor(PhotoBoothLook look) {
     'DANCE_BATTLE' => 'dance-battle',
     'MAIN_CHARACTER' => 'main-character',
     'FESTIVAL_CHAOS' => 'festival-chaos',
+    'RETRO_REWIND' => 'retro-rewind',
+    'NOIR_POWER_COUPLE' => 'noir-power-couple',
+    'PREHISTORIC_ADVENTURE' => 'prehistoric-adventure',
+    'WIZARD_ACADEMY' => 'wizard-academy',
+    'HAUNTED_MANOR' => 'haunted-manor',
+    'VAMPIRE_MASQUERADE' => 'vampire-masquerade',
     'BEACH' => 'beach',
     'CITY_NIGHT' => 'city-night',
     'MOUNTAINS' => 'mountains',
@@ -554,11 +576,13 @@ class PhotoBoothGenerationScreen extends StatefulWidget {
     super.key,
     required this.photoPath,
     required this.look,
+    required this.looksByCategory,
     required this.gateway,
     required this.consentAcceptedAt,
   });
   final String photoPath;
   final PhotoBoothLook look;
+  final Map<String, List<PhotoBoothLook>> looksByCategory;
   final KioskPhotoBoothGateway gateway;
   final DateTime consentAcceptedAt;
 
@@ -664,6 +688,7 @@ class _PhotoBoothGenerationScreenState extends State<PhotoBoothGenerationScreen>
           layout: layout,
           image: result!.image,
           category: selectedCategory,
+          looksByCategory: widget.looksByCategory,
           selectedLook: selectedLook,
           busy: busy,
           onBack: () => Navigator.of(
@@ -943,6 +968,7 @@ class _PhotoBoothResultView extends StatelessWidget {
     required this.layout,
     required this.image,
     required this.category,
+    required this.looksByCategory,
     required this.selectedLook,
     required this.busy,
     required this.onBack,
@@ -955,6 +981,7 @@ class _PhotoBoothResultView extends StatelessWidget {
   final KioskLayoutMetrics layout;
   final Uint8List image;
   final String category;
+  final Map<String, List<PhotoBoothLook>> looksByCategory;
   final PhotoBoothLook selectedLook;
   final bool busy;
   final VoidCallback onBack;
@@ -965,7 +992,7 @@ class _PhotoBoothResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final looks = photoBoothLooks[category]!;
+    final looks = looksByCategory[category] ?? const <PhotoBoothLook>[];
     return Column(
       children: [
         _PhotoBoothHeader(layout: layout, onBack: busy ? null : onBack),
@@ -1094,11 +1121,7 @@ class _PhotoBoothResultOption extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Image.asset(
-                    _thumbnailFor(look),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const _PhotoBoothImageFallback(),
-                  ),
+                  child: _photoBoothThumbnail(look),
                 ),
               ),
               Padding(

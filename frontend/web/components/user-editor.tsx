@@ -12,6 +12,7 @@ import { ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
 import {
   AlertDialog,
   Button,
+  DataPagination,
   Checkbox,
   Collapsible,
   CollapsibleContent,
@@ -657,29 +658,7 @@ function MembershipEditor({
             ))
           )}
           {totalPages > 1 ? (
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={page === 1 || loading}
-                onClick={() => setPage((v) => v - 1)}
-              >
-                Previous roles
-              </Button>
-              <span className="text-xs">
-                {page} / {totalPages}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={page === totalPages || loading}
-                onClick={() => setPage((v) => v + 1)}
-              >
-                Next roles
-              </Button>
-            </div>
+            <DataPagination page={page} totalPages={totalPages} disabled={loading} onPageChange={setPage} previousLabel="Previous roles" nextLabel="Next roles" />
           ) : null}
         </>
       )}

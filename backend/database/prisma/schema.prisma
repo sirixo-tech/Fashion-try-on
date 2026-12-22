@@ -414,6 +414,18 @@ enum KioskCustomerUploadSessionStatus {
   CANCELLED
 }
 
+enum PhotoBoothPresetCategory {
+  FUNNY
+  BACKGROUND
+  FRAME
+}
+
+enum PhotoBoothPresetStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 enum KioskCustomerUploadPurpose {
   MODEL
   GARMENT
@@ -1683,6 +1695,30 @@ model KioskPhotoBoothResult {
   @@index([expiresAt])
   @@index([organizationId, createdAt])
   @@map("kiosk_photo_booth_results")
+}
+
+model PhotoBoothPreset {
+  id                   String                    @id @db.Uuid
+  category             PhotoBoothPresetCategory
+  code                 String                    @db.VarChar(100)
+  name                 String                    @db.VarChar(100)
+  description          String?                   @db.VarChar(240)
+  instructions         String?                   @db.Text
+  frameConfig          Json?                     @map("frame_config")
+  thumbnailStorageKey  String                    @map("thumbnail_storage_key") @db.VarChar(512)
+  status               PhotoBoothPresetStatus    @default(DRAFT)
+  isDefault            Boolean                   @default(false) @map("is_default")
+  sortOrder            Int                       @default(0) @map("sort_order")
+  version              Int                       @default(1)
+  createdByUserId      String?                   @map("created_by_user_id") @db.Uuid
+  updatedByUserId      String?                   @map("updated_by_user_id") @db.Uuid
+  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([category, code])
+  @@index([category, status, sortOrder])
+  @@index([isDefault, category])
+  @@map("photo_booth_presets")
 }
 
 model KioskLiveTryOnSession {

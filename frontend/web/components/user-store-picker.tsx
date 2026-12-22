@@ -4,6 +4,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  DataPagination,
   Input,
   Label,
   SelectMenu,
@@ -96,29 +97,7 @@ export function StorePicker({
         </p>
       ) : null}
       {result && result.pagination.totalPages > 1 ? (
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={page === 1 || loading}
-            onClick={() => setPage((v) => v - 1)}
-          >
-            Previous Stores
-          </Button>
-          <span className="text-xs">
-            {page} / {result.pagination.totalPages}
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={page === result.pagination.totalPages || loading}
-            onClick={() => setPage((v) => v + 1)}
-          >
-            Next Stores
-          </Button>
-        </div>
+        <DataPagination page={page} totalPages={result.pagination.totalPages} totalItems={result.pagination.total} pageSize={result.pagination.pageSize} itemLabel="Stores" disabled={loading} onPageChange={setPage} previousLabel="Previous Stores" nextLabel="Next Stores" />
       ) : null}
     </div>
   );

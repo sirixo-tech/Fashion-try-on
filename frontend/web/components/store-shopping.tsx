@@ -5,6 +5,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  DataPagination,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -253,28 +254,7 @@ function OrderHistory({
           </Button>
         }
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p>
-              {orders?.pagination.total ?? 0} orders · Page {page} of{" "}
-              {orders?.pagination.totalPages ?? 1}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                disabled={page === 1 || loading}
-                onClick={() => setPage((n) => n - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                disabled={!orders?.pagination.hasMore || loading}
-                onClick={() => setPage((n) => n + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <DataPagination page={page} totalPages={orders?.pagination.totalPages ?? 1} totalItems={orders?.pagination.total ?? 0} pageSize={25} itemLabel="orders" disabled={loading || !orders} onPageChange={setPage} />
         }
       >
         <div className="grid gap-3 p-4 sm:grid-cols-2">

@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
 import {
   AdminUiScope,
   Button,
+  DataPagination,
   ErrorState,
   Input,
   Label,
@@ -105,7 +106,7 @@ function ProductPicker({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<StoreProduct[]>([]);
-  const [more, setMore] = useState(false);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -124,7 +125,7 @@ function ProductPicker({
         .then((result) => {
           if (!active) return;
           setItems(result.data);
-          setMore(result.pagination.hasMore);
+          setPagination(result.pagination);
           setKnownNames((current) => ({
             ...current,
             ...Object.fromEntries(
@@ -242,25 +243,7 @@ function ProductPicker({
           )}
         </div>
       )}
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={page === 1 || loading}
-          onClick={() => setPage((value) => value - 1)}
-        >
-          Previous
-        </Button>
-        <span className="text-sm">Page {page}</span>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!more || loading}
-          onClick={() => setPage((value) => value + 1)}
-        >
-          Next
-        </Button>
-      </div>
+      <DataPagination page={page} totalPages={pagination.totalPages} totalItems={pagination.total} pageSize={20} itemLabel="products" disabled={loading} onPageChange={setPage} />
     </div>
   );
 }

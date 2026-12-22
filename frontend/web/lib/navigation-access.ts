@@ -50,6 +50,10 @@ const platformPermissionsByHref: Record<string, string[]> = {
     "CONTENT_REPORTS_VIEW",
     "CONTENT_REPORTS_MANAGE",
   ],
+  "/app/platform/photo-booth-library": [
+    "PHOTO_BOOTH_PRESETS_VIEW",
+    "PHOTO_BOOTH_PRESETS_MANAGE",
+  ],
   "/app/dashboard/mobile": ["USAGE_VIEW"],
   "/app/stores": ["STORES_VIEW"],
   "/app/locations": ["STORES_VIEW"],

@@ -49,6 +49,7 @@ import { KioskGarmentExtractionService } from "./kiosk-garment-extraction.servic
 import { KioskLiveTryOnController, PublicKioskLiveTryOnController } from "./kiosk-live-try-on.controller.js";
 import { KioskLiveTryOnService } from "./kiosk-live-try-on.service.js";
 import { GarmentPreviewSettingsService } from "../try-on/garment-preview-settings.service.js";
+import { RbacModule } from "../rbac/rbac.module.js";
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { GarmentPreviewSettingsService } from "../try-on/garment-preview-setting
     JwtModule.register({}),
     TryOnModule,
     UsageModule,
+    RbacModule,
   ],
   controllers: [
     KioskProvisioningController,

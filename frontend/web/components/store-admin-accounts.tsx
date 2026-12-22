@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { Button, Checkbox, Input, Label, SelectMenu } from "@selfx/ui";
+import { Button, Checkbox, DataPagination, Input, Label, SelectMenu } from "@selfx/ui";
 import {
   assignStoreAdmin,
   createStoreAdmin,
@@ -341,6 +341,8 @@ export function StoreAdminAccounts({
           <Pager
             page={adminPage}
             pages={admins.pagination.totalPages}
+            total={admins.pagination.total}
+            pageSize={admins.pagination.pageSize}
             disabled={locked || loading}
             onChange={setAdminPage}
             label="Store Admin accounts"
@@ -540,6 +542,8 @@ export function StoreAdminAccounts({
           <Pager
             page={page}
             pages={candidates?.pagination.totalPages ?? 1}
+            total={candidates?.pagination.total}
+            pageSize={candidates?.pagination.pageSize}
             disabled={locked || candidateLoading}
             onChange={(next) => {
               setPage(next);
@@ -583,42 +587,20 @@ export function StoreAdminAccounts({
 function Pager({
   page,
   pages,
+  total,
+  pageSize,
   disabled,
   onChange,
   label,
 }: {
   page: number;
   pages: number;
+  total?: number;
+  pageSize?: number;
   disabled: boolean;
   onChange: (page: number) => void;
   label: string;
 }) {
   if (pages <= 1) return null;
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        aria-label={`Previous ${label}`}
-        disabled={disabled || page <= 1}
-        onClick={() => onChange(page - 1)}
-      >
-        Previous
-      </Button>
-      <span>
-        {page} / {pages}
-      </span>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        aria-label={`Next ${label}`}
-        disabled={disabled || page >= pages}
-        onClick={() => onChange(page + 1)}
-      >
-        Next
-      </Button>
-    </div>
-  );
+  return <DataPagination page={page} totalPages={pages} totalItems={total} pageSize={pageSize} itemLabel={label} disabled={disabled} onPageChange={onChange} previousLabel={`Previous ${label}`} nextLabel={`Next ${label}`} />;
 }

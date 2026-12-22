@@ -21,6 +21,7 @@ import {
   GemIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  ImagesIcon,
   LockKeyholeIcon,
   LogOutIcon,
   MailIcon,
@@ -185,9 +186,20 @@ const navItems: SelfxNavItem[] = [
   },
   { href: "/app/analytics", label: "Analytics", icon: BarChart3Icon },
   {
-    href: "/app/platform/content-reports",
-    label: "Content Reports",
-    icon: FlagIcon,
+    label: "Content Management",
+    icon: ImagesIcon,
+    children: [
+      {
+        href: "/app/platform/photo-booth-library",
+        label: "Photo Booth Library",
+        icon: SparklesIcon,
+      },
+      {
+        href: "/app/platform/content-reports",
+        label: "Content Reports",
+        icon: FlagIcon,
+      },
+    ],
   },
   { href: "/app/activity", label: "Activity", icon: ActivityIcon },
   { href: "/app/developer", label: "Developer / API", icon: Code2Icon },

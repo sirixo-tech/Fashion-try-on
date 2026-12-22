@@ -3,6 +3,7 @@ import { RegionalDateTime } from "@/lib/regional-settings";
 import { useEffect, useState } from "react";
 import {
   Button,
+  DataPagination,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -154,27 +155,7 @@ export function UserDeletionHistory({
         </DialogPanel>
         <DialogFooter>
           {result && result.pagination.totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={loading || page <= 1}
-                onClick={() => setPage((v) => v - 1)}
-              >
-                Previous
-              </Button>
-              <span className="text-sm">
-                {page} / {result?.pagination.totalPages ?? 1}
-              </span>
-              <Button
-                variant="outline"
-                disabled={
-                  loading || !result || page >= result.pagination.totalPages
-                }
-                onClick={() => setPage((v) => v + 1)}
-              >
-                Next
-              </Button>
-            </div>
+            <DataPagination page={page} totalPages={result.pagination.totalPages} totalItems={result.pagination.total} pageSize={result.pagination.pageSize} itemLabel="events" disabled={loading} onPageChange={setPage} />
           ) : null}
           <Button variant="outline" onClick={() => setOpen(false)}>
             Close

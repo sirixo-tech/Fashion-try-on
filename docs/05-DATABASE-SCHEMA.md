@@ -3114,3 +3114,13 @@ private recording key. The QR capability is stored only as a digest. Recording
 expiry and deletion timestamps support 24-hour video cleanup while keeping
 minimal session and consent metadata. Provider credentials and frame data are
 never persisted in this table.
+### PHOTO-BOOTH-LIBRARY — Shared preset catalogue (2026-12-22)
+
+Migration `20261222000000_photo_booth_preset_library` adds
+`photo_booth_presets`, unique by category and stable preset code. It stores the
+shared customer label/description, private instructions, optional frame JSON,
+thumbnail object key, draft/published/archived status, default marker, display
+order, optimistic version and creator/updater IDs. Thumbnail bytes stay in
+object storage. No Store foreign key is added because these presets are shared
+Platform content; kiosk Store/module/plan authorization remains enforced by the
+API at read and generation time.

@@ -25,6 +25,7 @@ function createDependencies() {
   const db = {
     auditLog: {
       findMany: vi.fn().mockResolvedValue([row]),
+      count: vi.fn().mockResolvedValue(31),
       findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({}),
     },
@@ -71,10 +72,23 @@ describe("Activity authorization and queries", () => {
       "viewer",
       "store-1",
       false,
+      "session",
     );
     const query = db.auditLog.findMany.mock.calls[0]![0];
     expect(JSON.stringify(query.where)).toContain('"organizationId":"store-1"');
     expect(query.take).toBe(26);
+  });
+  it("counts and offsets numbered pages within the authorized Store", async () => {
+    const result = await service.list(user, { page: 2, pageSize: 25 });
+    expect(db.auditLog.count).toHaveBeenCalledOnce();
+    expect(db.auditLog.count.mock.calls[0]![0].where).toEqual(
+      db.auditLog.findMany.mock.calls[0]![0].where,
+    );
+    expect(JSON.stringify(db.auditLog.count.mock.calls[0]![0].where)).toContain(
+      '"organizationId":"store-1"',
+    );
+    expect(db.auditLog.findMany.mock.calls[0]![0].skip).toBe(25);
+    expect(result.pagination).toMatchObject({ page: 2, total: 31, totalPages: 2 });
   });
   it("denies view when only an unrelated permission or bypass is present", async () => {
     rbac.effectivePermissions.mockResolvedValue({

@@ -30,6 +30,7 @@ import {
   AdminUiScope,
   ControlTooltip,
   Button,
+  DataPagination,
   Card,
   CardAction,
   CardContent,
@@ -381,27 +382,7 @@ export default function StoresPage() {
               </div>
             )}
 
-            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-              <span>Page {page}</span>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page * 25 >= total}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+            <DataPagination className="mt-4" page={page} totalPages={Math.max(1, Math.ceil(total / 25))} totalItems={total} pageSize={25} itemLabel="Stores" onPageChange={setPage} />
           </div>
         </PageSection>
 

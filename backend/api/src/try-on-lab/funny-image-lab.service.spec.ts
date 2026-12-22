@@ -57,6 +57,27 @@ describe("FunnyImageLabService", () => {
     expect(result).toMatchObject({ funny: "CARTOON", background: "NONE", frame: "NONE" });
   });
 
+  it("uses a published custom preset's instructions in the Lab", async () => {
+    process.env.TRYON_LAB_ENABLED = "true";
+    process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY = "test-key";
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [
+        { inlineData: { mimeType: "image/png", data: "aW1hZ2U=" } },
+      ] } }] }),
+    });
+    global.fetch = fetch;
+
+    const result = await new FunnyImageLabService().generateFromPresets({
+      image: Buffer.from("photo"), mimeType: "image/png",
+      funny: { code: "HARRY_POTTER", instructions: "A magical school portrait.", frameConfig: null },
+      background: null, frame: null,
+    });
+    const request = JSON.parse(fetch.mock.calls[0]![1].body);
+    expect(request.contents[0].parts[1].text).toContain("A magical school portrait.");
+    expect(result).toMatchObject({ funny: "HARRY_POTTER", background: "NONE", frame: "NONE" });
+  });
+
   it("creates a fresh Surprise Me scene from a randomized genre", async () => {
     process.env.TRYON_LAB_ENABLED = "true";
     process.env.SELFX_FUNNY_IMAGE_GEMINI_API_KEY = "test-key";

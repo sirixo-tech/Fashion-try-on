@@ -33,6 +33,7 @@ export class ActivityQueryDto
   @IsOptional() @IsIn(["newest", "oldest"]) sort: "newest" | "oldest" =
     "newest";
   @IsOptional() @Type(() => Number) @IsIn([25, 50, 100]) pageSize = 25;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page?: number;
   @IsOptional() @IsString() @MaxLength(2048) cursor?: string;
 }
 export class ActivityStoresQueryDto {

@@ -477,7 +477,9 @@ package/versionCode/architecture rejects conflicting bytes. Serialize lifecycle
 changes with PostgreSQL advisory locks, optimistic revisions and a unique partial
 recommended-per-app-and-architecture index. Reject publication downgrades
 relative to currently published matching builds. Audit lifecycle mutations.
-Lists paginate by UUIDv7 id. The shared authenticated Apps & Downloads catalog
+Lists retain UUIDv7 cursor pagination for existing clients and also support
+bounded numbered pages with totals for the admin Apps & Downloads interface.
+The shared authenticated Apps & Downloads catalog
 exposes published installers to dashboard roles. Each published release
 receives an opaque, release-scoped SelfX download URL valid for at least 24
 hours. The public short-link route checks that the release is still published
@@ -3633,3 +3635,31 @@ processed view shows catalog categories and products during the session.
 Camera selection and WebView processing require acceptance on certified Android
 hardware. Windows retains its existing static
 Try-On path for this slice.
+### PHOTO-BOOTH-LIBRARY — Shared kiosk preset catalogue (2026-12-22)
+
+Photo Booth presets are shared Platform content, not Store-owned records. The
+SelfX API stores category, stable code, customer-facing name, optional short
+description, private generation instructions for Funny Images/Background Change,
+validated local frame settings for Photo Frames, thumbnail storage key, status,
+display order, version and actor IDs. Only published presets are returned to
+device-authenticated kiosks. The kiosk never receives generation instructions
+or provider credentials. Generation resolves the published category/code on the
+server and applies the stored instructions or frame settings there.
+The authenticated Funny Image Lab uses the same published catalogue for its
+category dropdowns and resolves selected codes server-side before generation.
+
+Platform permissions `PHOTO_BOOTH_PRESETS_VIEW` and
+`PHOTO_BOOTH_PRESETS_MANAGE` protect the shared library. Admin thumbnail uploads
+are validated, normalized and stored in SelfX object storage. Default presets
+are synchronized from the full current catalogue and its thumbnails. The
+Android APK bundles 12 or more presets per category for offline fallback; the
+remaining defaults and future additions are delivered by the published online
+catalogue. Kiosks download and cache published thumbnails locally. Store module
+and plan checks still gate Photo Booth use.
+The device catalogue also returns hidden bundled preset codes. Kiosks cache those
+codes and exclude matching APK defaults after a successful sync, including while
+offline. Deleting a custom preset removes its record and thumbnail; deleting a
+bundled default retains an archived record so a later default sync cannot restore
+it. A kiosk that has never synced still uses its bundled defaults.
+
+\n

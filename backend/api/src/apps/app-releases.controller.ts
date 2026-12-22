@@ -19,6 +19,7 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
+import { Type } from "class-transformer";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AuthService } from "../auth/auth.service.js";
 import { PlatformAuthorizationService } from "../platform/platform-authorization.service.js";
@@ -30,6 +31,12 @@ import { SelfxUuidParamPipe } from "../common/uuid-param.pipe.js";
 import { CursorPaginationQueryDto } from "../common/pagination.dto.js";
 import { AppReleasesService } from "./app-releases.service.js";
 export class ReleaseListQuery extends CursorPaginationQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  page?: number;
   @IsOptional()
   @IsIn(["ALL", "KIOSK", "CUSTOMER", "CUSTOM"])
   app?: "ALL" | "KIOSK" | "CUSTOMER" | "CUSTOM";
@@ -146,6 +153,7 @@ export class AppReleasesController {
       query.cursor,
       query.pageSize,
       query.app ?? "KIOSK",
+      query.page,
     );
   }
   @Post(":id/action")
@@ -196,6 +204,7 @@ export class SharedAppDownloadsController {
       query.cursor,
       query.pageSize,
       query.app === "ALL" ? undefined : query.app,
+      query.page,
     );
   }
 
@@ -262,10 +271,10 @@ export class StoreAppDownloadsController {
   async list(
     @Req() request: FastifyRequest,
     @Param("storeId", SelfxUuidParamPipe) storeId: string,
-    @Query() query: CursorPaginationQueryDto,
+    @Query() query: ReleaseListQuery,
   ) {
     await this.authorize(request, storeId);
-    return this.releases.list(true, query.cursor, query.pageSize);
+    return this.releases.list(true, query.cursor, query.pageSize, "KIOSK", query.page);
   }
   @Post(":id/download")
   async download(

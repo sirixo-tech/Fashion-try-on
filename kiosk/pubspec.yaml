@@ -80,10 +80,42 @@ flutter:
     - assets/config/production.json
     - assets/branding/
     - assets/illustrations/
-    - assets/photo_booth/
-    - assets/photo_booth/funny/
-    - assets/photo_booth/background/
-    - assets/photo_booth/frames/
+    - assets/photo_booth/funny/surprise.jpg
+    - assets/photo_booth/funny/space.jpg
+    - assets/photo_booth/funny/cartoon.jpg
+    - assets/photo_booth/funny/tiny-explorer.jpg
+    - assets/photo_booth/funny/underwater.jpg
+    - assets/photo_booth/funny/dinosaur.jpg
+    - assets/photo_booth/funny/pirate.jpg
+    - assets/photo_booth/funny/superhero.jpg
+    - assets/photo_booth/funny/giant-food.jpg
+    - assets/photo_booth/funny/circus.jpg
+    - assets/photo_booth/funny/robot.jpg
+    - assets/photo_booth/funny/fairy-tale.jpg
+    - assets/photo_booth/background/beach.jpg
+    - assets/photo_booth/background/city-night.jpg
+    - assets/photo_booth/background/mountains.jpg
+    - assets/photo_booth/background/garden.jpg
+    - assets/photo_booth/background/snow.jpg
+    - assets/photo_booth/background/forest.jpg
+    - assets/photo_booth/background/desert.jpg
+    - assets/photo_booth/background/sunset.jpg
+    - assets/photo_booth/background/library.jpg
+    - assets/photo_booth/background/castle.jpg
+    - assets/photo_booth/background/cafe.jpg
+    - assets/photo_booth/background/studio.jpg
+    - assets/photo_booth/frames/polaroid.jpg
+    - assets/photo_booth/frames/gallery.jpg
+    - assets/photo_booth/frames/gold.jpg
+    - assets/photo_booth/frames/silver.jpg
+    - assets/photo_booth/frames/black.jpg
+    - assets/photo_booth/frames/white.jpg
+    - assets/photo_booth/frames/wood.jpg
+    - assets/photo_booth/frames/rose.jpg
+    - assets/photo_booth/frames/neon.jpg
+    - assets/photo_booth/frames/pastel.jpg
+    - assets/photo_booth/frames/teal.jpg
+    - assets/photo_booth/frames/vintage.jpg
     - assets/wallpapers/
     - assets/videos/
     - assets/live_try_on/

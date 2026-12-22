@@ -52,6 +52,26 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+it("shows numbered release pages and requests the selected page", async () => {
+  vi.mocked(selfxApi).mockResolvedValue({
+    data: [release],
+    hasMore: true,
+    nextCursor: "release",
+    page: 1,
+    pageSize: 15,
+    total: 31,
+    totalPages: 3,
+  });
+  render(<AppReleasesPage platform />);
+  await screen.findByText("Showing 1 to 15 of 31 releases");
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() =>
+    expect(selfxApi).toHaveBeenCalledWith(
+      "/api/v1/platform/app-releases?pageSize=15&page=2&app=ALL",
+      expect.anything(),
+    ),
+  );
+});
 it("lets platform viewers download without exposing management controls", async () => {
   render(<AppReleasesPage platform />);
   await screen.findByText("SelfX Kiosk 1.0");

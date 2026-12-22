@@ -1,13 +1,13 @@
-import { Controller, Header, HttpStatus, Post, Req } from "@nestjs/common";
+import { Controller, Get, Header, HttpStatus, Post, Req } from "@nestjs/common";
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyRequest } from "fastify";
 
 import { AuthService } from "../auth/auth.service.js";
+import { PhotoBoothPresetsService } from "../kiosks/photo-booth-presets.service.js";
 import { ApiErrorException } from "../common/api-error.exception.js";
 import { TechnicalImageValidationError, validateTechnicalImageBuffer } from "../common/image-validation.js";
 import {
   FunnyImageLabService,
-  isFunnyImageOption,
 } from "./funny-image-lab.service.js";
 import { TRY_ON_LAB_MAX_IMAGE_BYTES } from "./try-on-lab.constants.js";
 
@@ -18,7 +18,16 @@ export class FunnyImageLabController {
   constructor(
     private readonly auth: AuthService,
     private readonly lab: FunnyImageLabService,
+    private readonly presets: PhotoBoothPresetsService,
   ) {}
+
+  @Get("presets")
+  @Header("Cache-Control", "private, no-store")
+  async listPresets(@Req() request: FastifyRequest) {
+    await this.auth.requireAccessUser(request.headers.authorization);
+    this.lab.assertEnabled();
+    return this.presets.listPublishedOptions();
+  }
 
   @Post()
   @Header("Cache-Control", "private, no-store")
@@ -67,20 +76,25 @@ export class FunnyImageLabController {
     const funny = fields.get("funny");
     const background = fields.get("background");
     const frame = fields.get("frame");
-    if (!image || !funny || !isFunnyImageOption("FUNNY", funny) ||
-      !background || !isFunnyImageOption("BACKGROUND", background) ||
-      !frame || !isFunnyImageOption("FRAME", frame)) {
+    if (!image || !funny || !background || !frame ||
+      ![funny, background, frame].every((value) => /^[A-Z0-9_]{1,64}$/.test(value))) {
       throw invalidInput("Upload a photo and choose supported image options.");
     }
     if (funny === "NONE" && background === "NONE" && frame === "NONE") {
       throw invalidInput("Choose at least one image option.");
     }
-    return this.lab.generate({
+    const [funnyPreset, backgroundPreset, framePreset] = await Promise.all([
+      funny === "NONE" ? null : this.presets.requirePublished("FUNNY", funny),
+      background === "NONE" ? null : this.presets.requirePublished("BACKGROUND", background),
+      frame === "NONE" ? null : this.presets.requirePublished("FRAME", frame),
+    ]);
+    return this.lab.generateFromPresets({
       image: image.buffer,
       mimeType: image.mimeType,
-      funny,
-      background,
-      frame,
+      funny: funnyPreset,
+      background: backgroundPreset,
+      frame: framePreset,
+      requestId: request.id,
     });
   }
 }

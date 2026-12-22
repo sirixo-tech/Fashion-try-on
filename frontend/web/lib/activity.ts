@@ -31,6 +31,7 @@ function params(query: ActivityQuery): string {
     "to",
     "sort",
     "pageSize",
+    "page",
     "cursor",
   ] as const) {
     const value = query[key];
@@ -86,6 +87,7 @@ export function exportActivity(
   const filters = { ...query };
   delete filters.cursor;
   delete filters.pageSize;
+  delete filters.page;
   return selfxApiBlob(`/api/v1/activity/export?${params(filters)}`, {
     accessToken: token,
     signal,

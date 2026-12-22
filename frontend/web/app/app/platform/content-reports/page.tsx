@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge,
   Button,
+  DataPagination,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -299,29 +300,7 @@ export default function ContentReportsPage() {
         />
         <TableContainer
           footer={
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">
-                {reports?.total ?? 0} reports · Page {page}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => setPage((v) => v - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={
-                    !reports || page * reports.pageSize >= reports.total
-                  }
-                  onClick={() => setPage((v) => v + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+            <DataPagination page={page} totalPages={Math.max(1, Math.ceil((reports?.total ?? 0) / (reports?.pageSize ?? 25)))} totalItems={reports?.total ?? 0} pageSize={reports?.pageSize ?? 25} itemLabel="reports" disabled={!reports} onPageChange={setPage} />
           }
         >
           {!reports?.data.length ? (

@@ -56,11 +56,18 @@ export type ActivityQuery = {
   to?: string;
   sort?: "newest" | "oldest";
   pageSize?: number;
+  page?: number;
   cursor?: string;
 };
 export type ActivityResult = {
   data: ActivityEvent[];
-  pagination: { nextCursor: string | null; pageSize: number };
+  pagination: {
+    nextCursor: string | null;
+    pageSize: number;
+    page?: number;
+    total?: number;
+    totalPages?: number;
+  };
 };
 export type ActivityStoreResult = {
   data: { id: string; name: string }[];

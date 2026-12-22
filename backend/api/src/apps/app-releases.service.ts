@@ -938,28 +938,34 @@ export class AppReleasesService implements OnModuleInit, OnModuleDestroy {
     cursor?: string,
     pageSize = 25,
     app: ReleaseApp | "CUSTOM" | "ALL" = "KIOSK",
+    page?: number,
   ) {
-    const rows = await this.prisma.appRelease.findMany({
-      where: {
-        ...(app === "ALL"
-          ? {
-              OR: [
-                {
-                  packageName: {
-                    in: [releasePackage("KIOSK"), releasePackage("CUSTOMER")],
-                  },
-                  customAppId: null,
+    const where = {
+      ...(app === "ALL"
+        ? {
+            OR: [
+              {
+                packageName: {
+                  in: [releasePackage("KIOSK"), releasePackage("CUSTOMER")],
                 },
-                { customAppId: { not: null } },
-              ],
-            }
-          : app === "CUSTOM"
-            ? { customAppId: { not: null } }
-            : { packageName: releasePackage(app), customAppId: null }),
-        ...(publishedOnly ? { status: "PUBLISHED" as const } : {}),
-        ...(cursor ? { id: { lt: cursor } } : {}),
-      },
+                customAppId: null,
+              },
+              { customAppId: { not: null } },
+            ],
+          }
+        : app === "CUSTOM"
+          ? { customAppId: { not: null } }
+          : { packageName: releasePackage(app), customAppId: null }),
+      ...(publishedOnly ? { status: "PUBLISHED" as const } : {}),
+      ...(!page && cursor ? { id: { lt: cursor } } : {}),
+    };
+    const total = page
+      ? await this.prisma.appRelease.count({ where })
+      : undefined;
+    const rows = await this.prisma.appRelease.findMany({
+      where,
       orderBy: { id: "desc" },
+      ...(page ? { skip: (page - 1) * pageSize } : {}),
       take: pageSize + 1,
       select: {
         ...publicFields,
@@ -989,34 +995,48 @@ export class AppReleasesService implements OnModuleInit, OnModuleDestroy {
       apps,
       hasMore,
       nextCursor: hasMore ? data.at(-1)!.id : null,
+      ...(page
+        ? {
+            page,
+            pageSize,
+            total: total!,
+            totalPages: Math.max(1, Math.ceil(total! / pageSize)),
+          }
+        : {}),
     };
   }
   async listPublishedDownloads(
     cursor?: string,
     pageSize = 25,
     app?: ReleaseApp | "CUSTOM",
+    page?: number,
   ) {
-    const rows = await this.prisma.appRelease.findMany({
-      where: {
-        status: "PUBLISHED",
-        ...(app === "CUSTOM"
-          ? { customAppId: { not: null } }
-          : app
-            ? { packageName: releasePackage(app), customAppId: null }
-            : {
-                OR: [
-                  {
-                    packageName: {
-                      in: [releasePackage("KIOSK"), releasePackage("CUSTOMER")],
-                    },
-                    customAppId: null,
+    const where = {
+      status: "PUBLISHED" as const,
+      ...(app === "CUSTOM"
+        ? { customAppId: { not: null } }
+        : app
+          ? { packageName: releasePackage(app), customAppId: null }
+          : {
+              OR: [
+                {
+                  packageName: {
+                    in: [releasePackage("KIOSK"), releasePackage("CUSTOMER")],
                   },
-                  { customAppId: { not: null } },
-                ],
-              }),
-        ...(cursor ? { id: { lt: cursor } } : {}),
-      },
+                  customAppId: null,
+                },
+                { customAppId: { not: null } },
+              ],
+            }),
+      ...(!page && cursor ? { id: { lt: cursor } } : {}),
+    };
+    const total = page
+      ? await this.prisma.appRelease.count({ where })
+      : undefined;
+    const rows = await this.prisma.appRelease.findMany({
+      where,
       orderBy: { id: "desc" },
+      ...(page ? { skip: (page - 1) * pageSize } : {}),
       take: pageSize + 1,
       select: publicFields,
     });
@@ -1029,7 +1049,19 @@ export class AppReleasesService implements OnModuleInit, OnModuleDestroy {
           ? ("CUSTOMER" as const)
           : ("KIOSK" as const),
     }));
-    return { data, hasMore, nextCursor: hasMore ? data.at(-1)!.id : null };
+    return {
+      data,
+      hasMore,
+      nextCursor: hasMore ? data.at(-1)!.id : null,
+      ...(page
+        ? {
+            page,
+            pageSize,
+            total: total!,
+            totalPages: Math.max(1, Math.ceil(total! / pageSize)),
+          }
+        : {}),
+    };
   }
   async change(
     userId: string,

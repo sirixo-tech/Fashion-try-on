@@ -4039,3 +4039,16 @@ the generated image, category tabs, and relevant option thumbnails; selecting
 another look regenerates from the same captured photo. Get My Photo and Back to
 Home actions appear at the bottom. The QR opens a private download page; the
 generated image and its link expire after 24 hours.
+
+Platform users with the matching permissions manage shared presets at
+Content Management > Photo Booth Library. Add/edit collects category, name,
+optional description, a customer-facing thumbnail, and either private generation
+instructions or frame settings. Presets save as drafts and require explicit
+publishing before kiosks display them. Authorized viewers can inspect the
+catalogue without edit controls. Provider names and prompt text remain absent
+from kiosk screens. The APK keeps at least 12 bundled presets per category for
+offline use; other existing defaults and additions load from the published
+catalogue and are cached on the kiosk.
+Library cards show a full thumbnail preview, edit and confirmed delete actions,
+and an Active/Inactive switch. New presets start inactive. Inactive presets are
+hidden from kiosks after their next sync, including cached offline use.

@@ -13,6 +13,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  DataPagination,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -71,7 +72,7 @@ function ActivityWorkspace({ token }: { token: string }) {
       initialActivityFilters,
     ),
     [filtersOpen, setFiltersOpen] = useState(false);
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const [pageNumber, setPageNumber] = useState(1);
   const [result, setResult] = useState<ActivityResult | null>(null),
     [loading, setLoading] = useState(true),
     [exporting, setExporting] = useState(false);
@@ -114,7 +115,7 @@ function ActivityWorkspace({ token }: { token: string }) {
     setAccessError("");
     setResult(null);
     setDetailsId(null);
-    setCursors([undefined]);
+    setPageNumber(1);
     getActivityAccess(token, controller.signal)
       .then((next) => {
         if (controller.signal.aborted) return;
@@ -155,7 +156,7 @@ function ActivityWorkspace({ token }: { token: string }) {
           ...activityDateRange(filters.fromDate, filters.throughDate),
           sort: filters.sort,
           pageSize: filters.pageSize,
-          cursor: cursors.at(-1),
+          page: pageNumber,
         } satisfies ActivityQuery,
         error: "",
       };
@@ -168,7 +169,7 @@ function ActivityWorkspace({ token }: { token: string }) {
             : "Choose a valid date range.",
       };
     }
-  }, [filters, access, cursors]);
+  }, [filters, access, pageNumber]);
   useEffect(() => {
     if (!access || !queryState.query) {
       setResult(null);
@@ -208,7 +209,7 @@ function ActivityWorkspace({ token }: { token: string }) {
   }, [token, access, queryState]);
   function updateFilters(change: Partial<ActivityFiltersValue>) {
     setFilters((previous) => ({ ...previous, ...change }));
-    setCursors([undefined]);
+    setPageNumber(1);
     setDetailsId(null);
   }
   async function download() {
@@ -326,7 +327,7 @@ function ActivityWorkspace({ token }: { token: string }) {
               variant="outline"
               onClick={() => {
                 setDetailsId(null);
-                setCursors([undefined]);
+                setPageNumber(1);
                 setRevision((previous) => previous + 1);
               }}
             >
@@ -439,14 +440,15 @@ function ActivityWorkspace({ token }: { token: string }) {
             <div className="selfx-activity-directory">
               <TableContainer
                 footer={
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground">
-                      Page {cursors.length}
-                      {result
-                        ? ` · ${result.data.length} events on this page`
-                        : ""}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
+                  <DataPagination
+                    page={pageNumber}
+                    totalPages={result?.pagination.totalPages ?? 1}
+                    totalItems={result?.pagination.total ?? 0}
+                    pageSize={filters.pageSize}
+                    itemLabel="events"
+                    disabled={loading || !result}
+                    onPageChange={setPageNumber}
+                    controls={
                       <SelectMenu
                         ariaLabel="Activity rows per page"
                         value={String(filters.pageSize)}
@@ -458,30 +460,8 @@ function ActivityWorkspace({ token }: { token: string }) {
                           updateFilters({ pageSize: Number(value) })
                         }
                       />
-                      <Button
-                        variant="outline"
-                        disabled={loading || cursors.length <= 1}
-                        onClick={() =>
-                          setCursors((previous) => previous.slice(0, -1))
-                        }
-                      >
-                        Previous
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={loading || !result?.pagination.nextCursor}
-                        onClick={() => {
-                          if (result?.pagination.nextCursor)
-                            setCursors((previous) => [
-                              ...previous,
-                              result.pagination.nextCursor!,
-                            ]);
-                        }}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  </div>
+                    }
+                  />
                 }
               >
                 <Table aria-label="Activity records" aria-busy={loading}>

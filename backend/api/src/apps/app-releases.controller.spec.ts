@@ -118,11 +118,12 @@ it("restricts Store listings and downloads to published releases", async () => {
   );
   await controller.list(request as never, "store", {});
   await controller.download(request as never, "store", "release");
-  expect(releases.list).toHaveBeenCalledWith(true, undefined, undefined);
+  expect(releases.list).toHaveBeenCalledWith(true, undefined, undefined, "KIOSK", undefined);
   expect(releases.download).toHaveBeenCalledWith("release", true);
   expect(rbac.requireStoreResourcePermission).toHaveBeenCalledWith(
     "user",
     "store",
     "kiosks.view",
+    undefined,
   );
 });

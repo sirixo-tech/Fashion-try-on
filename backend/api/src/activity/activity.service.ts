@@ -155,17 +155,23 @@ export class ActivityService {
       `${scope.kind}:${scope.filterStoreId ?? "all"}`,
       query,
     );
-    const cursor = query.cursor
+    const cursor = !query.page && query.cursor
       ? decodeActivityCursor(query.cursor, key, this.config.jwtAccessSecret)
       : undefined;
     const anchor = cursor?.anchor ?? new Date().toISOString();
     const where = activityWhere(query, scope.filterStoreId, cursor);
     const pageSize = query.pageSize ?? 25;
     const direction = query.sort === "oldest" ? "asc" : "desc";
+    const numberedPage = query.page;
+    const scopedWhere = { AND: [where, { createdAt: { lte: new Date(anchor) } }] };
+    const total = numberedPage
+      ? await this.db.auditLog.count({ where: scopedWhere })
+      : undefined;
     const rows = await this.db.auditLog.findMany({
-      where: { AND: [where, { createdAt: { lte: new Date(anchor) } }] },
+      where: scopedWhere,
       select: activitySelect,
       orderBy: [{ createdAt: direction }, { id: direction }],
+      ...(numberedPage ? { skip: (numberedPage - 1) * pageSize } : {}),
       take: pageSize + 1,
     });
     const visible = rows.slice(0, pageSize);
@@ -174,6 +180,13 @@ export class ActivityService {
       data: visible.map((row) => projectAuditEvent(row)),
       pagination: {
         pageSize,
+        ...(numberedPage
+          ? {
+              page: numberedPage,
+              total: total!,
+              totalPages: Math.max(1, Math.ceil(total! / pageSize)),
+            }
+          : {}),
         nextCursor:
           rows.length > pageSize && last
             ? encodeActivityCursor(
@@ -241,7 +254,7 @@ export class ActivityService {
     const scope = await this.scope(actor, query.storeId);
     if (!scope.canExport) denied();
     // Export all matching records, not only the current UI page/cursor.
-    const filters = { ...query, cursor: undefined, pageSize: 100 };
+    const filters = { ...query, cursor: undefined, page: undefined, pageSize: 100 };
     const base = activityWhere(filters, scope.filterStoreId);
     const direction = query.sort === "oldest" ? "asc" : "desc";
     const anchor = new Date();

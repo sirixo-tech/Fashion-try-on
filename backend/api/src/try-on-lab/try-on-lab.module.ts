@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { AuthModule } from "../auth/auth.module.js";
+import { RbacModule } from "../rbac/rbac.module.js";
 import { TryOnModule } from "../try-on/try-on.module.js";
 import { FunnyImageLabController } from "./funny-image-lab.controller.js";
 import { FunnyImageLabService } from "./funny-image-lab.service.js";
@@ -14,7 +15,7 @@ import { TryOnLabRunRegistryService } from "./try-on-lab-run-registry.service.js
 import { TryOnLabService } from "./try-on-lab.service.js";
 
 @Module({
-  imports: [AuthModule, TryOnModule],
+  imports: [AuthModule, RbacModule, TryOnModule],
   controllers: [
     TryOnLabController,
     JewelleryTryOnLabController,

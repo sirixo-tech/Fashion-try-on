@@ -10,7 +10,9 @@ export const FUNNY_IMAGE_OPTIONS = {
     "NONE", "SURPRISE", "CARTOON", "SPACE", "MINIATURE", "UNDERWATER", "DINOSAUR",
     "PIRATE", "SUPERHERO", "GIANT_FOOD", "CIRCUS", "ROBOT", "FAIRY_TALE", "PENGUIN_SKI",
     "Y2K_POP_STAR", "MEME_REACTION", "ALIEN_SELFIE", "BUBBLE_TEA", "ARCADE_CHAMPION",
-    "DANCE_BATTLE", "MAIN_CHARACTER", "FESTIVAL_CHAOS",
+    "DANCE_BATTLE", "MAIN_CHARACTER", "FESTIVAL_CHAOS", "RETRO_REWIND",
+    "NOIR_POWER_COUPLE", "PREHISTORIC_ADVENTURE", "WIZARD_ACADEMY",
+    "HAUNTED_MANOR", "VAMPIRE_MASQUERADE",
   ],
   BACKGROUND: [
     "NONE", "BEACH", "CITY_NIGHT", "GARDEN", "MOUNTAINS", "FOREST", "SNOW",
@@ -37,7 +39,7 @@ export function isFunnyImageOption<M extends FunnyImageMode>(
   return (FUNNY_IMAGE_OPTIONS[mode] as readonly string[]).includes(value);
 }
 
-const funnyPrompts = {
+export const funnyPrompts = {
   CARTOON: "Turn this person into a playful, polished cartoon portrait with an amusing expression and bright colors.",
   SPACE: "Place this person in a whimsical space-tourist portrait, riding a giant yellow rubber duck across the moon.",
   MINIATURE: "Make this person a tiny explorer in a giant, colorful garden with oversized flowers and friendly insects.",
@@ -58,6 +60,12 @@ const funnyPrompts = {
   DANCE_BATTLE: "Show this person in a lighthearted dance battle with a friendly robot under colorful stage lights.",
   MAIN_CHARACTER: "Give this person a playful main-character moment walking through a lively city scene with confetti and a dramatic breeze.",
   FESTIVAL_CHAOS: "Show this person at a cheerful music festival where a friendly inflatable dinosaur has wandered into the photo.",
+  RETRO_REWIND: "Create a joyful 1970s-inspired studio portrait with warm film grain, bold vintage colors, period styling, and playful retro props. Use an original design with no logos, famous people, or readable text.",
+  NOIR_POWER_COUPLE: "Transform the person into one half of a stylish fictional 1940s-inspired crime-drama power couple, with an elegant companion, tailored vintage formalwear, dramatic black-and-white lighting, and a playful cinematic pose. Keep it glamorous and nonviolent: no weapons, smoking, gang signs, logos, famous characters, or readable text.",
+  PREHISTORIC_ADVENTURE: "Place the person in an exciting but lighthearted prehistoric expedition with lush jungle foliage and a friendly original dinosaur companion. Use a cinematic adventure mood without copying any existing film, character, logo, or text; no peril or violence.",
+  WIZARD_ACADEMY: "Show the person as a student at an original whimsical school of magic, wearing distinctive academic robes in a candlelit old library with floating books and gentle magical sparkles. Avoid famous characters, franchise symbols, logos, and readable text.",
+  HAUNTED_MANOR: "Create a playful spooky portrait of the person exploring an original haunted manor with moonlit windows, theatrical shadows, cobwebs, and a harmless ghostly surprise. Keep it suitable for a public family audience, with no gore, graphic violence, famous characters, logos, or text.",
+  VAMPIRE_MASQUERADE: "Create an elegant, playful gothic masquerade portrait with the person in refined evening attire, a decorative mask, candlelit ballroom, and subtle fantasy vampire atmosphere. Keep it non-graphic and family-friendly; no blood, violence, famous characters, logos, or readable text.",
 } as const;
 
 const surpriseGenres = [
@@ -76,7 +84,7 @@ function surprisePrompt(): string {
   return `Invent a fresh, original photobooth scene in the ${genre} genre. Create a visually clear, imaginative scenario with an unexpected twist; do not reuse a named preset or add written text. The person's outfit or costume may change to fit the scene. Preserve the person's recognizable face and identity. Keep the result suitable for a public audience; spooky horror must stay playful and non-graphic, with no gore, graphic violence, or sexual content.`;
 }
 
-const backgroundPrompts = {
+export const backgroundPrompts = {
   BEACH: "Replace the background with a sunny beach and gentle ocean waves.",
   CITY_NIGHT: "Replace the background with a lively city skyline at night and colorful lights.",
   GARDEN: "Replace the background with a lush garden in warm afternoon light.",
@@ -99,7 +107,7 @@ const backgroundPrompts = {
   SKATE_PARK: "Replace the background with a sunlit skate park decorated with colorful abstract art.",
 } as const;
 type FrameStyle = Exclude<FrameChoice, "NONE">;
-const frameBorders: Record<Exclude<FrameStyle, "POLAROID">, {
+export const frameBorders: Record<Exclude<FrameStyle, "POLAROID">, {
   innerWidth: number; innerColor: string; outerWidth: number; outerColor: string;
 }> = {
   GALLERY: { innerWidth: 48, innerColor: "#f8f6f0", outerWidth: 20, outerColor: "#302c29" },
@@ -203,6 +211,93 @@ export class FunnyImageLabService {
       funny,
       background: input.background,
       frame: input.frame,
+    };
+  }
+
+  async generatePhotoBoothPreset(input: {
+    image: Buffer;
+    mimeType: string;
+    category: "FUNNY" | "BACKGROUND" | "FRAME";
+    code: string;
+    instructions: string | null;
+    frameConfig: unknown;
+    requestId?: string;
+  }): Promise<{ imageDataUri: string; model: string }> {
+    let image = input.image;
+    let mimeType = input.mimeType;
+    let modelLabel = "SelfX frame";
+
+    if (input.category === "FUNNY") {
+      const prompt = input.code === "SURPRISE" && !input.instructions
+        ? surprisePrompt()
+        : input.instructions;
+      if (!prompt) throw invalidPreset();
+      const generated = await this.generateWithGemini(
+        image,
+        mimeType,
+        `${prompt} Keep the person's face recognizable and identity intact. Clothing may change to fit the scene. Keep the result suitable for a public audience and do not add text.`,
+        input.requestId,
+      );
+      image = generated.image;
+      mimeType = generated.mimeType;
+      modelLabel = model;
+    } else if (input.category === "BACKGROUND") {
+      if (!input.instructions) throw invalidPreset();
+      const generated = await this.generateWithGemini(
+        image,
+        mimeType,
+        `${input.instructions} Preserve the person exactly, including their recognizable face, expression, hair, clothing, accessories, and pose. Edit only the background; do not alter any part of the person. Do not add text.`,
+        input.requestId,
+      );
+      image = generated.image;
+      mimeType = generated.mimeType;
+      modelLabel = model;
+    } else {
+      image = await this.applyFrameSettings(image, input.frameConfig);
+      mimeType = "image/png";
+    }
+
+    return {
+      imageDataUri: `data:${mimeType};base64,${image.toString("base64")}`,
+      model: modelLabel,
+    };
+  }
+
+  async generateFromPresets(input: {
+    image: Buffer;
+    mimeType: string;
+    funny: { code: string; instructions: string | null; frameConfig: unknown } | null;
+    background: { code: string; instructions: string | null; frameConfig: unknown } | null;
+    frame: { code: string; instructions: string | null; frameConfig: unknown } | null;
+    requestId?: string;
+  }) {
+    this.assertEnabled();
+    let image = input.image;
+    let mimeType = input.mimeType;
+    let modelLabel = "SelfX frame";
+    for (const [category, preset] of [
+      ["FUNNY", input.funny],
+      ["BACKGROUND", input.background],
+      ["FRAME", input.frame],
+    ] as const) {
+      if (!preset) continue;
+      const result = await this.generatePhotoBoothPreset({
+        image, mimeType, category, code: preset.code,
+        instructions: preset.instructions, frameConfig: preset.frameConfig,
+        requestId: input.requestId,
+      });
+      const [header, data] = result.imageDataUri.split(",", 2);
+      mimeType = header!.slice(5, -7);
+      image = Buffer.from(data!, "base64");
+      if (category !== "FRAME") modelLabel = result.model;
+    }
+    return {
+      imageDataUri: `data:${mimeType};base64,${image.toString("base64")}`,
+      model: input.frame && modelLabel !== "SelfX frame"
+        ? `${modelLabel} + SelfX frame` : modelLabel,
+      funny: input.funny?.code ?? "NONE",
+      background: input.background?.code ?? "NONE",
+      frame: input.frame?.code ?? "NONE",
     };
   }
 
@@ -347,6 +442,76 @@ export class FunnyImageLabService {
       );
     }
   }
+
+  private async applyFrameSettings(image: Buffer, value: unknown): Promise<Buffer> {
+    const config = parseFrameSettings(value);
+    if (!config) throw invalidPreset();
+    try {
+      const photo = await sharp(image)
+        .rotate()
+        .resize(1024, 1024, { fit: "inside", withoutEnlargement: true })
+        .png()
+        .toBuffer();
+      const inner = await sharp(photo).extend({
+        top: config.innerWidth,
+        right: config.innerWidth,
+        bottom: config.innerWidth + config.bottomExtra,
+        left: config.innerWidth,
+        background: config.innerColor,
+      }).png().toBuffer();
+      const framed = config.outerWidth > 0
+        ? await sharp(inner).extend({
+            top: config.outerWidth,
+            right: config.outerWidth,
+            bottom: config.outerWidth,
+            left: config.outerWidth,
+            background: config.outerColor,
+          }).png().toBuffer()
+        : inner;
+      return framed;
+    } catch {
+      throw invalidPreset();
+    }
+  }
+}
+
+export function parseFrameSettings(value: unknown): {
+  innerWidth: number;
+  innerColor: string;
+  outerWidth: number;
+  outerColor: string;
+  bottomExtra: number;
+} | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  const width = (key: string, fallback: number) =>
+    Number.isInteger(candidate[key]) && (candidate[key] as number) >= 0 &&
+      (candidate[key] as number) <= 80
+      ? candidate[key] as number
+      : fallback;
+  const color = (key: string, fallback: string) =>
+    typeof candidate[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(candidate[key] as string)
+      ? candidate[key] as string
+      : fallback;
+  if (!["innerWidth", "outerWidth", "bottomExtra"].every((key) =>
+    candidate[key] === undefined || (Number.isInteger(candidate[key]) && (candidate[key] as number) >= 0 && (candidate[key] as number) <= 80))) return null;
+  if (["innerColor", "outerColor"].some((key) =>
+    candidate[key] !== undefined && (typeof candidate[key] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(candidate[key] as string)))) return null;
+  return {
+    innerWidth: width("innerWidth", 24),
+    innerColor: color("innerColor", "#ffffff"),
+    outerWidth: width("outerWidth", 0),
+    outerColor: color("outerColor", "#111827"),
+    bottomExtra: width("bottomExtra", 0),
+  };
+}
+
+function invalidPreset(): ApiErrorException {
+  return new ApiErrorException(
+    HttpStatus.BAD_REQUEST,
+    "PHOTO_BOOTH_PRESET_INVALID",
+    "This Photo Booth preset is not configured correctly.",
+  );
 }
 
 function diagnosticCode(value: unknown): string | null {

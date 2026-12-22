@@ -45,6 +45,8 @@ export const PLATFORM_PERMISSIONS = {
   appReleasesManage: "APP_RELEASES_MANAGE",
   contentReportsView: "CONTENT_REPORTS_VIEW",
   contentReportsManage: "CONTENT_REPORTS_MANAGE",
+  photoBoothPresetsView: "PHOTO_BOOTH_PRESETS_VIEW",
+  photoBoothPresetsManage: "PHOTO_BOOTH_PRESETS_MANAGE",
 } as const;
 
 export type PlatformPermission =
@@ -93,6 +95,23 @@ export const PLATFORM_PERMISSION_REGISTRY: readonly PlatformPermissionDefinition
       label: "Manage Content Reports",
       description:
         "Review content reports, record internal notes and update status.",
+      applicability: "PLATFORM_ONLY",
+    },
+    {
+      code: PLATFORM_PERMISSIONS.photoBoothPresetsView,
+      module: "platform.photo_booth_presets",
+      action: "view",
+      label: "View Photo Booth Library",
+      description: "View shared kiosk Photo Booth presets and thumbnails.",
+      applicability: "PLATFORM_ONLY",
+    },
+    {
+      code: PLATFORM_PERMISSIONS.photoBoothPresetsManage,
+      module: "platform.photo_booth_presets",
+      action: "manage",
+      label: "Manage Photo Booth Library",
+      description:
+        "Create, edit, publish and archive shared kiosk Photo Booth presets.",
       applicability: "PLATFORM_ONLY",
     },
     {
@@ -352,6 +371,8 @@ const STAFF_ADMIN_PERMISSIONS: readonly PlatformPermission[] =
       permission !== PLATFORM_PERMISSIONS.appReleasesManage &&
       permission !== PLATFORM_PERMISSIONS.contentReportsView &&
       permission !== PLATFORM_PERMISSIONS.contentReportsManage &&
+      permission !== PLATFORM_PERMISSIONS.photoBoothPresetsView &&
+      permission !== PLATFORM_PERMISSIONS.photoBoothPresetsManage &&
       permission !== PLATFORM_PERMISSIONS.appReleasesView,
   );
 

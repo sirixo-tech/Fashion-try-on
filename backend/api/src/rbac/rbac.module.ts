@@ -11,6 +11,9 @@ import { UsersController } from "../platform/users.controller.js";
 import { UsersService } from "../platform/users.service.js";
 import { UserDeletionService } from "../platform/user-deletion.service.js";
 import { StoreUserDeletionController } from "../platform/store-user-deletion.controller.js";
+import { AdminPhotoBoothPresetsController } from "../kiosks/kiosk-photo-booth.controller.js";
+import { PhotoBoothPresetsService } from "../kiosks/photo-booth-presets.service.js";
+import { ObjectStorageService } from "../storage/object-storage.js";
 
 import { AuthModule } from "../auth/auth.module.js";
 import { DatabaseModule } from "../database/database.module.js";
@@ -45,6 +48,7 @@ import { StoreRbacService } from "./store-rbac.service.js";
     StoreRbacController,
     AccessControlController,
     PlatformSettingsController,
+    AdminPhotoBoothPresetsController,
   ],
   providers: [
     UserDeletionService,
@@ -55,7 +59,9 @@ import { StoreRbacService } from "./store-rbac.service.js";
     MediaUploadSettingsService,
     PlatformAuthorizationService,
     StoreImpersonationService,
+    PhotoBoothPresetsService,
+    ObjectStorageService,
   ],
-  exports: [StoreRbacService, UserDeletionService],
+  exports: [StoreRbacService, UserDeletionService, PhotoBoothPresetsService],
 })
 export class RbacModule {}

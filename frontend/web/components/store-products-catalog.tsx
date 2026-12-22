@@ -22,6 +22,7 @@ import {
 
 import {
   Button,
+  DataPagination,
   AdminUiScope,
   Dialog,
   DialogContent,
@@ -38,13 +39,6 @@ import {
   PageContainer,
   PageHeader,
   PageSection,
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
   StatusBadge,
   Table,
   TableBody,
@@ -536,59 +530,7 @@ export function StoreProductsCatalog({
         <PageSection>
           <TableContainer
             footer={
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm text-muted-foreground">
-                  {pagination.total} {verticalItemLabel}, page {pagination.page}{" "}
-                  of {pagination.totalPages}
-                </span>
-                <Pagination className="mx-0 w-auto justify-end">
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        href="#previous-page"
-                        aria-disabled={pagination.page <= 1}
-                        tabIndex={pagination.page <= 1 ? -1 : undefined}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          if (pagination.page > 1) setPage(pagination.page - 1);
-                        }}
-                      />
-                    </PaginationItem>
-                    {pageItems(pagination.page, pagination.totalPages).map(
-                      (item, index) => (
-                        <PaginationItem key={`${item}-${index}`}>
-                          {item === "ellipsis" ? (
-                            <PaginationEllipsis />
-                          ) : (
-                            <PaginationLink
-                              href={`#page-${item}`}
-                              isActive={item === pagination.page}
-                              aria-label={`Go to page ${item}`}
-                              onClick={(event) => {
-                                event.preventDefault();
-                                setPage(item);
-                              }}
-                            >
-                              {item}
-                            </PaginationLink>
-                          )}
-                        </PaginationItem>
-                      ),
-                    )}
-                    <PaginationItem>
-                      <PaginationNext
-                        href="#next-page"
-                        aria-disabled={!pagination.hasMore}
-                        tabIndex={!pagination.hasMore ? -1 : undefined}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          if (pagination.hasMore) setPage(pagination.page + 1);
-                        }}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </div>
+              <DataPagination page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.total} pageSize={pagination.pageSize} itemLabel={verticalItemLabel} onPageChange={setPage} />
             }
           >
             <Table aria-label={`${verticalLabel} catalog`}>
@@ -869,31 +811,6 @@ export function StoreProductsCatalog({
       </PageContainer>
     </AdminUiScope>
   );
-}
-
-function pageItems(
-  currentPage: number,
-  totalPages: number,
-): Array<number | "ellipsis"> {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
-  }
-  const pages = new Set([
-    1,
-    totalPages,
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-  ]);
-  const sorted = [...pages]
-    .filter((page) => page >= 1 && page <= totalPages)
-    .sort((left, right) => left - right);
-  return sorted.flatMap((page, index) => {
-    const previous = sorted[index - 1];
-    return previous !== undefined && page - previous > 1
-      ? ["ellipsis", page]
-      : [page];
-  });
 }
 
 function BulkImportedVtoDialog({
