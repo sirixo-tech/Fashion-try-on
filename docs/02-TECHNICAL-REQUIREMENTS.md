@@ -3630,8 +3630,15 @@ can retain camera selection and the processed preview. The configured Platform S
 counting down when the processed stream begins and ends the connection at zero.
 The camera itself may open only after the dedicated Live Try-On consent dialog.
 
-The Android kiosk does not record or offer the live session for download. The
-processed view shows catalog categories and products during the session.
+The Android WebView records only the processed remote stream locally for
+ended-session playback when recording and playback are supported. It also keeps
+the last valid processed frame in memory as a fallback and clears temporary
+recordings on a new session or exit. Embedded black padding may be removed
+only when stable frame measurements confirm it; the remaining picture retains
+its proportions. The kiosk does not offer a video download. The WebView logs
+stream dimensions and playback state for kiosk diagnostics. The
+live screen hides catalog controls until the session ends. A stalled or ended
+processed stream stops the session timer and offers a fresh-session retry.
 Camera selection and WebView processing require acceptance on certified Android
 hardware. Windows retains its existing static
 Try-On path for this slice.

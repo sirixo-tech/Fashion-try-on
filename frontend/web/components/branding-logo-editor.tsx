@@ -31,6 +31,7 @@ export const BrandingLogoEditor = forwardRef<BrandingLogoEditorHandle, {
     [pendingRemoval, setPendingRemoval] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     scope = useRef(0);
+  const readUrl = `/api/v1/admin/branding${storeId ? "?storeId=" + encodeURIComponent(storeId) : ""}`;
   const url = `/api/v1/admin/branding${kind === "favicon" ? "/favicon" : ""}${storeId ? "?storeId=" + encodeURIComponent(storeId) : ""}`;
   const isFavicon = kind === "favicon";
   const allowedTypes = isFavicon ? ["image/png", "image/x-icon", "image/vnd.microsoft.icon"] : ["image/png", "image/jpeg", "image/webp"];
@@ -52,7 +53,7 @@ export const BrandingLogoEditor = forwardRef<BrandingLogoEditorHandle, {
     setPendingFile(null);
     setPendingRemoval(false);
     onPendingChange?.(false);
-    void selfxApi<Branding>(url, { accessToken, cache: "no-store" })
+    void selfxApi<Branding>(readUrl, { accessToken, cache: "no-store" })
       .then((result) => {
         if (scope.current === token) setData(result);
       })
@@ -65,7 +66,7 @@ export const BrandingLogoEditor = forwardRef<BrandingLogoEditorHandle, {
     return () => {
       ++scope.current;
     };
-  }, [url, accessToken]);
+  }, [readUrl, accessToken]);
   async function save(file?: File) {
     if (busy || !canEdit) return;
     if (
@@ -104,6 +105,10 @@ export const BrandingLogoEditor = forwardRef<BrandingLogoEditorHandle, {
     } catch (e) {
       if (scope.current === token)
         setError(e instanceof Error ? e.message : `${isFavicon ? "Favicon" : "Logo"} could not be saved.`);
+      if (scope.current === token && !deferred) {
+        setSelectedPreview(null);
+        setSelectedName("");
+      }
       if (deferred) throw e;
     } finally {
       if (scope.current === token) {

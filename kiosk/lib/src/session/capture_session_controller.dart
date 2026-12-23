@@ -149,6 +149,16 @@ class CaptureSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<String?> releaseCameraForLiveTryOn() async {
+    preferredCameraId ??= await settingsStore.readPreferredCameraId();
+    final selectedId =
+        preferredCameraId ?? cameraService.state.value.selectedDevice?.id;
+    await _stopLiveReadiness();
+    await cameraService.releaseCamera();
+    notifyListeners();
+    return selectedId;
+  }
+
   bool get canFlipCamera {
     final state = cameraService.state.value;
     final selected = state.selectedDevice;

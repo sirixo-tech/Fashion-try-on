@@ -1654,6 +1654,9 @@ class FakeCameraService implements CameraService {
   Future<void> stopLiveFrames() async {}
 
   @override
+  Future<void> releaseCamera() async {}
+
+  @override
   Future<void> dispose() async {
     await _frames.close();
   }

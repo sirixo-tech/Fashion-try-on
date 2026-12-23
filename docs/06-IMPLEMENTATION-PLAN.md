@@ -3641,8 +3641,9 @@ consent and configured countdown. Apply migration
 `20261219000000_kiosk_live_try_on` before the matched API and kiosk build.
 Verify Store/device/product isolation, expired links, insufficient credits,
 camera selection, WebView camera permission, processed preview, result catalog
-and countdown on certified Android kiosk hardware. The kiosk does not record or
-download live sessions.
+and countdown on certified Android kiosk hardware. Verify local processed-video
+replay and still-frame fallback on the installed WebView. The kiosk does not
+offer live-session downloads.
 Windows retains the existing static flow. Provider credit/accounting policy
 beyond the provider's insufficient-credit response is a separate rollout gate.
 

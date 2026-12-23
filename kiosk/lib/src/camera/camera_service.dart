@@ -24,6 +24,8 @@ abstract class CameraService {
 
   Future<void> stopLiveFrames();
 
+  Future<void> releaseCamera();
+
   Widget buildPreview(BuildContext context);
 
   Future<void> dispose();

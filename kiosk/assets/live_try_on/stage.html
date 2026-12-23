@@ -6,18 +6,30 @@
   <style>
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #05070a; }
     #stage { position: relative; width: 100%; height: 100%; }
-    video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070a; }
+    video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070a; }
+    #result, #last-frame, #playback { transition: transform 180ms ease-out; }
     [hidden] { display: none !important; }
   </style>
+  <!-- WEBM_DURATION_FIX -->
 </head>
 <body>
   <div id="stage">
     <video id="camera" autoplay muted playsinline aria-label="Camera preview"></video>
     <video id="result" autoplay muted playsinline hidden aria-label="Live Try-On preview"></video>
+    <canvas id="last-frame" hidden aria-label="Last processed Try-On frame"></canvas>
+    <video id="playback" playsinline preload="auto" hidden aria-label="Recorded Live Try-On session"></video>
   </div>
   <script type="module">
     const cameraVideo = document.getElementById('camera');
     const resultVideo = document.getElementById('result');
+    const lastFrame = document.getElementById('last-frame');
+    const playbackVideo = document.getElementById('playback');
+    const stage = document.getElementById('stage');
+    const probe = document.createElement('canvas');
+    probe.width = 48;
+    probe.height = 48;
+    const probeContext = probe.getContext('2d', { willReadFrequently: true });
+    const lastFrameContext = lastFrame.getContext('2d');
     const pending = new Map();
     let camera = null;
     let sdk = null;
@@ -27,10 +39,398 @@
     let selectedCamera = '';
     let ending = false;
     let connecting = false;
-    let openingCamera = false;
+    let openingCamera = null;
+    let remoteTrack = null;
+    let monitorTimer = null;
+    let fallbackFrameTimer = null;
+    let frameCallbackId = null;
+    let streamStartedAt = 0;
+    let lastReceivedAt = 0;
+    let lastValidAt = 0;
+    let lastSampleAt = 0;
+    let hasProcessedFrame = false;
+    let liveNotified = false;
+    let marginSamples = 0;
+    let safeMargin = 1;
+    let lockedMargin = 0;
+    let pictureWidth = 0;
+    let pictureHeight = 0;
+    let recorder = null;
+    let recordingChunks = [];
+    let recordingFailed = false;
+    let playbackUrl = null;
+    let recordingStartedAt = 0;
+    let recordedDuration = 0;
 
     const post = (message) => SelfxLive.postMessage(JSON.stringify(message));
-    const fail = (message) => post({ type: 'error', message });
+    const fail = (message, source = 'session') => post({ type: 'error', message, source });
+    function postCameraFrameInset() {
+      const width = cameraVideo.videoWidth;
+      const height = cameraVideo.videoHeight;
+      if (!width || !height || !stage.clientWidth || !stage.clientHeight) return;
+      const fittedHeight = Math.min(stage.clientHeight, stage.clientWidth * height / width);
+      post({ type: 'cameraFrameInset', fraction: (stage.clientHeight - fittedHeight) / (2 * stage.clientHeight) });
+    }
+    cameraVideo.onloadedmetadata = postCameraFrameInset;
+    cameraVideo.onresize = postCameraFrameInset;
+    window.addEventListener('resize', postCameraFrameInset);
+    const diagnose = (stage, error) => post({
+      type: 'diagnostic', stage,
+      name: String(error?.name || 'UnknownError').slice(0, 64),
+      code: ['string', 'number'].includes(typeof error?.code)
+        ? String(error.code).slice(0, 64) : '',
+    });
+
+    function postStreamInfo(event, bounds) {
+      const settings = remoteTrack?.getSettings?.() || {};
+      post({
+        type: 'streamInfo', event,
+        trackWidth: settings.width || 0, trackHeight: settings.height || 0,
+        videoWidth: resultVideo.videoWidth || 0, videoHeight: resultVideo.videoHeight || 0,
+        stageWidth: document.getElementById('stage').clientWidth,
+        stageHeight: document.getElementById('stage').clientHeight,
+        trackState: remoteTrack?.readyState || 'none',
+        playbackState: resultVideo.readyState || 0,
+        frameAgeMs: lastReceivedAt ? Date.now() - lastReceivedAt : 0,
+        validFrameAgeMs: lastValidAt ? Date.now() - lastValidAt : 0,
+        ...bounds,
+      });
+    }
+
+    function applyPictureFit() {
+      if (!lockedMargin || !pictureWidth || !pictureHeight) return;
+      const fittedWidth = Math.min(stage.clientWidth, stage.clientHeight * pictureWidth / pictureHeight);
+      const fittedHeight = fittedWidth * pictureHeight / pictureWidth;
+      const usableWidth = fittedWidth * (1 - 2 * lockedMargin);
+      const zoom = Math.min(stage.clientWidth / usableWidth, stage.clientHeight / fittedHeight);
+      const clipSide = (stage.clientWidth - fittedWidth) / 2 + fittedWidth * lockedMargin;
+      for (const surface of [resultVideo, lastFrame, playbackVideo]) {
+        surface.style.clipPath = `inset(0 ${clipSide * 100 / stage.clientWidth}% 0 ${clipSide * 100 / stage.clientWidth}%)`;
+        surface.style.transform = `scale(${zoom})`;
+      }
+      postStreamInfo('padding-removed', { contentLeftPct: Math.round(lockedMargin * 100), zoom: Math.round(zoom * 100) / 100 });
+    }
+    window.addEventListener('resize', applyPictureFit);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(applyPictureFit).observe(stage);
+
+    function resetPictureFit() {
+      marginSamples = 0;
+      safeMargin = 1;
+      lockedMargin = 0;
+      pictureWidth = 0;
+      pictureHeight = 0;
+      for (const surface of [resultVideo, lastFrame, playbackVideo]) {
+        surface.style.clipPath = '';
+        surface.style.transform = '';
+      }
+    }
+
+    function clearReplay() {
+      playbackVideo.pause();
+      playbackVideo.removeAttribute('src');
+      playbackVideo.load();
+      playbackVideo.hidden = true;
+      if (playbackUrl) URL.revokeObjectURL(playbackUrl);
+      playbackUrl = null;
+      recordingChunks = [];
+      recordingFailed = false;
+      recordingStartedAt = 0;
+      recordedDuration = 0;
+      lastFrame.hidden = true;
+      lastFrame.width = 0;
+      lastFrame.height = 0;
+      hasProcessedFrame = false;
+      resetPictureFit();
+    }
+
+    function beginRecording(stream) {
+      if (recorder || recordingFailed) return;
+      const candidates = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
+      const mimeType = typeof MediaRecorder === 'undefined' ? null : candidates.find((type) =>
+        MediaRecorder.isTypeSupported?.(type) && playbackVideo.canPlayType(type));
+      if (!mimeType) {
+        recordingFailed = true;
+        postStreamInfo('recording-unavailable');
+        return;
+      }
+      try {
+        recordingChunks = [];
+        recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1500000 });
+        recorder.ondataavailable = (event) => {
+          if (event.data?.size) recordingChunks.push(event.data);
+        };
+        recorder.onerror = (error) => {
+          recordingFailed = true;
+          diagnose('recording', error);
+        };
+        recorder.start(1000);
+        recordingStartedAt = Date.now();
+        postStreamInfo('recording-started', { mimeType });
+      } catch (error) {
+        recorder = null;
+        recordingFailed = true;
+        diagnose('recording-start', error);
+      }
+    }
+
+    async function finishRecording(keep) {
+      const active = recorder;
+      recorder = null;
+      if (recordingStartedAt) recordedDuration = Math.max(0, (Date.now() - recordingStartedAt) / 1000);
+      if (active?.state === 'recording') {
+        let timeoutId;
+        await Promise.race([
+          new Promise((resolve) => {
+            active.addEventListener('stop', resolve, { once: true });
+            try { active.stop(); } catch (error) { recordingFailed = true; diagnose('recording-stop', error); resolve(); }
+          }),
+          new Promise((resolve) => { timeoutId = setTimeout(resolve, 5000); }),
+        ]);
+        clearTimeout(timeoutId);
+      }
+      if (!keep || recordingFailed || !recordingChunks.length) {
+        recordingChunks = [];
+        return false;
+      }
+      let blob = new Blob(recordingChunks, { type: active.mimeType || 'video/webm' });
+      recordingChunks = [];
+      if (!blob.size) return false;
+      if (typeof window.ysFixWebmDuration === 'function' && recordedDuration > 0) {
+        let timeoutId;
+        try {
+          blob = await Promise.race([
+            new Promise((resolve) => window.ysFixWebmDuration(blob, Math.round(recordedDuration * 1000), resolve, { logger: false })),
+            new Promise((resolve) => { timeoutId = setTimeout(() => resolve(blob), 3000); }),
+          ]);
+        } catch (error) {
+          diagnose('recording-duration', error);
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+      playbackUrl = URL.createObjectURL(blob);
+      playbackVideo.src = playbackUrl;
+      playbackVideo.hidden = false;
+      let timeoutId;
+      const playablePromise = Promise.race([
+        new Promise((resolve) => {
+          playbackVideo.onloadeddata = () => resolve(true);
+          playbackVideo.onerror = () => resolve(false);
+          if (playbackVideo.readyState >= 2) resolve(true);
+        }),
+        new Promise((resolve) => { timeoutId = setTimeout(() => resolve(false), 5000); }),
+      ]);
+      playbackVideo.load();
+      const playable = await playablePromise;
+      clearTimeout(timeoutId);
+      if (!playable) {
+        postStreamInfo('recording-unplayable');
+        playbackVideo.removeAttribute('src');
+        playbackVideo.load();
+        playbackVideo.hidden = true;
+        URL.revokeObjectURL(playbackUrl);
+        playbackUrl = null;
+        return false;
+      }
+      playbackVideo.onplay = () => { post({ type: 'playbackState', playing: true }); postPlaybackProgress(); };
+      playbackVideo.onpause = () => { post({ type: 'playbackState', playing: false }); postPlaybackProgress(); };
+      playbackVideo.onended = () => { post({ type: 'playbackState', playing: false }); postPlaybackProgress(); };
+      playbackVideo.ontimeupdate = postPlaybackProgress;
+      playbackVideo.onseeked = postPlaybackProgress;
+      playbackVideo.ondurationchange = postPlaybackProgress;
+      playbackVideo.onerror = () => {
+        playbackVideo.hidden = true;
+        lastFrame.hidden = !hasProcessedFrame;
+        post({ type: 'replayUnavailable', hasFrame: hasProcessedFrame });
+      };
+      playbackVideo.hidden = false;
+      postPlaybackProgress();
+      postStreamInfo('recording-ready', { mimeType: blob.type, bytes: blob.size });
+      return true;
+    }
+
+    function postPlaybackProgress() {
+      const duration = Number.isFinite(playbackVideo.duration) && playbackVideo.duration > 0
+        ? playbackVideo.duration : recordedDuration;
+      const position = Number.isFinite(playbackVideo.currentTime) ? playbackVideo.currentTime : 0;
+      post({ type: 'playbackProgress', position, duration });
+    }
+
+    function seekTo(seconds) {
+      if (!playbackUrl || !Number.isFinite(seconds)) return;
+      try {
+        const duration = Number.isFinite(playbackVideo.duration) && playbackVideo.duration > 0
+          ? playbackVideo.duration : recordedDuration;
+        playbackVideo.currentTime = Math.max(0, Math.min(seconds, duration));
+        postPlaybackProgress();
+      } catch (error) {
+        diagnose('replay-seek', error);
+        post({ type: 'playbackSeekUnavailable' });
+      }
+    }
+
+    async function togglePlayback() {
+      if (!playbackUrl) return;
+      if (playbackVideo.paused) {
+        try { await playbackVideo.play(); } catch (error) { diagnose('replay-play', error); playbackVideo.onerror?.(); }
+      } else playbackVideo.pause();
+    }
+
+    async function replay() {
+      if (!playbackUrl) return;
+      playbackVideo.currentTime = 0;
+      if (playbackVideo.paused) await togglePlayback();
+    }
+
+    function stopFrameMonitor() {
+      clearInterval(monitorTimer);
+      clearInterval(fallbackFrameTimer);
+      monitorTimer = null;
+      fallbackFrameTimer = null;
+      if (frameCallbackId !== null && resultVideo.cancelVideoFrameCallback) {
+        resultVideo.cancelVideoFrameCallback(frameCallbackId);
+      }
+      frameCallbackId = null;
+    }
+
+    function failStream(message, event) {
+      if (ending) return;
+      postStreamInfo(event);
+      fail(message);
+      const cameraId = selectedCamera;
+      stop(false).then(() => openCamera(cameraId));
+    }
+
+    function inspectProcessedFrame(now) {
+      if (!probeContext || !lastFrameContext || !resultVideo.videoWidth || !resultVideo.videoHeight) return;
+      try {
+        probeContext.drawImage(resultVideo, 0, 0, probe.width, probe.height);
+        const pixels = probeContext.getImageData(0, 0, probe.width, probe.height).data;
+        let visiblePixels = 0;
+        let left = probe.width;
+        let right = -1;
+        for (let y = 0; y < probe.height; y++) {
+          for (let x = 0; x < probe.width; x++) {
+            const index = (y * probe.width + x) * 4;
+            if (Math.max(pixels[index], pixels[index + 1], pixels[index + 2]) > 16) {
+              visiblePixels++;
+              left = Math.min(left, x);
+              right = Math.max(right, x);
+            }
+          }
+        }
+        if (visiblePixels < 4) return;
+        let edgeRows = 0;
+        for (let y = 0; y < probe.height; y++) {
+          const leftIndex = (y * probe.width + left) * 4;
+          const rightIndex = (y * probe.width + right) * 4;
+          if (Math.max(pixels[leftIndex], pixels[leftIndex + 1], pixels[leftIndex + 2]) > 16 &&
+              Math.max(pixels[rightIndex], pixels[rightIndex + 1], pixels[rightIndex + 2]) > 16) edgeRows++;
+        }
+        const scale = Math.min(1, 1280 / Math.max(resultVideo.videoWidth, resultVideo.videoHeight));
+        const width = Math.max(1, Math.round(resultVideo.videoWidth * scale));
+        const height = Math.max(1, Math.round(resultVideo.videoHeight * scale));
+        if (lastFrame.width !== width || lastFrame.height !== height) {
+          lastFrame.width = width;
+          lastFrame.height = height;
+        }
+        lastFrameContext.drawImage(resultVideo, 0, 0, width, height);
+        hasProcessedFrame = true;
+        pictureWidth = resultVideo.videoWidth;
+        pictureHeight = resultVideo.videoHeight;
+        lastValidAt = now;
+        if (!lockedMargin && marginSamples < 4) {
+          const leftMargin = left / probe.width;
+          const rightMargin = (probe.width - 1 - right) / probe.width;
+          if (leftMargin >= 0.12 && rightMargin >= 0.12 &&
+              Math.abs(leftMargin - rightMargin) <= 0.07 && right - left >= 8 &&
+              edgeRows >= probe.height * 0.6) {
+            safeMargin = Math.min(safeMargin, leftMargin, rightMargin);
+            marginSamples++;
+            if (marginSamples === 4) {
+              // Leave half a probe pixel inside the detected padding to protect the person.
+              lockedMargin = Math.max(0, safeMargin - 0.5 / probe.width);
+              applyPictureFit();
+            }
+          } else {
+            marginSamples = 4;
+            postStreamInfo('padding-not-confirmed');
+          }
+        }
+        beginRecording(resultVideo.srcObject);
+        if (!liveNotified) {
+          liveNotified = true;
+          postStreamInfo('first-processed-frame', {
+            contentLeftPct: Math.round(left * 100 / probe.width),
+            contentRightPct: Math.round((probe.width - 1 - right) * 100 / probe.width),
+          });
+          post({ type: 'live' });
+        }
+      } catch (error) {
+        diagnose('processed-frame-capture', error);
+        beginRecording(resultVideo.srcObject);
+        if (!liveNotified) {
+          liveNotified = true;
+          post({ type: 'live' });
+        }
+        lastValidAt = now;
+      }
+    }
+
+    function startFrameMonitor(stream) {
+      stopFrameMonitor();
+      remoteTrack = stream.getVideoTracks()[0] || null;
+      streamStartedAt = Date.now();
+      lastReceivedAt = streamStartedAt;
+      lastValidAt = liveNotified ? streamStartedAt : 0;
+      lastSampleAt = 0;
+      postStreamInfo('remote-stream');
+      resultVideo.onloadedmetadata = () => postStreamInfo('metadata');
+      resultVideo.onresize = () => postStreamInfo('video-resized');
+      resultVideo.onwaiting = () => postStreamInfo('playback-waiting');
+      resultVideo.onstalled = () => postStreamInfo('playback-stalled');
+      resultVideo.onerror = () => failStream('The live video stopped. Please retry.', 'playback-error');
+      remoteTrack?.addEventListener('ended', () => failStream('The live video ended. Please retry.', 'track-ended'));
+      remoteTrack?.addEventListener('mute', () => postStreamInfo('track-muted'));
+      remoteTrack?.addEventListener('unmute', () => postStreamInfo('track-unmuted'));
+      if (resultVideo.requestVideoFrameCallback) {
+        const onFrame = (now) => {
+          if (ending) return;
+          lastReceivedAt = Date.now();
+          if (now - lastSampleAt >= 400) {
+            lastSampleAt = now;
+            inspectProcessedFrame(lastReceivedAt);
+          }
+          frameCallbackId = resultVideo.requestVideoFrameCallback(onFrame);
+        };
+        frameCallbackId = resultVideo.requestVideoFrameCallback(onFrame);
+      } else {
+        let frameCount = 0;
+        let playbackTime = 0;
+        fallbackFrameTimer = setInterval(() => {
+          const qualityCount = resultVideo.getVideoPlaybackQuality?.().totalVideoFrames;
+          const nextCount = qualityCount ?? resultVideo.webkitDecodedFrameCount;
+          const nextTime = resultVideo.currentTime || 0;
+          if ((typeof nextCount === 'number' && nextCount > frameCount) ||
+              (typeof nextCount !== 'number' && nextTime > playbackTime)) {
+            if (typeof nextCount === 'number') frameCount = nextCount;
+            playbackTime = nextTime;
+            lastReceivedAt = Date.now();
+            inspectProcessedFrame(lastReceivedAt);
+          }
+        }, 400);
+        postStreamInfo('frame-callback-unavailable');
+      }
+      monitorTimer = setInterval(() => {
+        if (ending) return;
+        const now = Date.now();
+        if (remoteTrack?.readyState === 'ended' ||
+            now - lastReceivedAt > 5000 ||
+            now - (lastValidAt || streamStartedAt) > (liveNotified ? 5000 : 8000)) {
+          failStream('The live video stopped. Please retry.', 'stream-stalled');
+        }
+      }, 500);
+    }
 
     async function resolvePreferredCameraId(requested) {
       if (!requested) return '';
@@ -49,42 +449,63 @@
     }
 
     async function openCamera(preferredId = '') {
-      if (connecting || connection || openingCamera) return;
-      openingCamera = true;
-      if (camera) camera.getTracks().forEach((track) => track.stop());
-      camera = null;
-      cameraVideo.srcObject = null;
-      selectedCamera = preferredId;
-      try {
-        let deviceId = await resolvePreferredCameraId(preferredId);
-        if (preferredId && !deviceId) {
-          const permissionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          permissionStream.getTracks().forEach((track) => track.stop());
-          deviceId = await resolvePreferredCameraId(preferredId);
-        }
-        if (preferredId && !deviceId) throw new Error('selected-camera-unavailable');
-        camera = await navigator.mediaDevices.getUserMedia({
-          video: {
-            ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'user' } }),
-            width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 },
-          },
-          audio: false,
-        });
-        cameraVideo.srcObject = camera;
-        cameraVideo.hidden = false;
-        resultVideo.hidden = true;
-        await cameraVideo.play();
-        const actualDeviceId = camera.getVideoTracks()[0]?.getSettings().deviceId || '';
-        if (deviceId && actualDeviceId && deviceId !== actualDeviceId) throw new Error('selected-camera-mismatch');
-        post({ type: 'cameraReady' });
-      } catch (_) {
+      if (connecting || connection) return;
+      if (openingCamera) return openingCamera;
+      openingCamera = (async () => {
+        clearReplay();
         camera?.getTracks().forEach((track) => track.stop());
         camera = null;
         cameraVideo.srcObject = null;
-        fail('The camera selected in Operator Settings is unavailable for Live Try-On. Check the camera setting and try again.');
-      } finally {
-        openingCamera = false;
-      }
+        lastFrame.hidden = true;
+        selectedCamera = preferredId || '';
+        let fallbackStream = null;
+        try {
+          let deviceId = await resolvePreferredCameraId(preferredId);
+          if (preferredId && !deviceId) {
+            fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            deviceId = await resolvePreferredCameraId(preferredId);
+            if (deviceId) {
+              fallbackStream.getTracks().forEach((track) => track.stop());
+              fallbackStream = null;
+            } else {
+              diagnose('preferred-camera-fallback', { name: 'CameraIdNotMapped' });
+            }
+          }
+          try {
+            camera = fallbackStream || await navigator.mediaDevices.getUserMedia({
+              video: {
+                ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'user' } }),
+                width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 },
+              },
+              audio: false,
+            });
+          } catch (error) {
+            if (!deviceId || !['NotFoundError', 'OverconstrainedError'].includes(error?.name)) throw error;
+            diagnose('preferred-camera-fallback', error);
+            camera = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+          cameraVideo.srcObject = camera;
+          cameraVideo.hidden = false;
+          resultVideo.hidden = true;
+          await cameraVideo.play();
+          postCameraFrameInset();
+          post({ type: 'cameraReady' });
+        } catch (error) {
+          diagnose('camera-open', error);
+          fallbackStream?.getTracks().forEach((track) => track.stop());
+          camera?.getTracks().forEach((track) => track.stop());
+          camera = null;
+          cameraVideo.srcObject = null;
+          fail(error?.name === 'NotAllowedError'
+            ? 'Camera access was denied. Allow access and try again.'
+            : error?.name === 'NotFoundError'
+            ? 'No camera is available. Check its connection and try again.'
+            : error?.name === 'NotReadableError'
+            ? 'The camera is busy or disconnected. Check it and try again.'
+            : 'The camera could not be opened. Please try again.', 'camera');
+        }
+      })();
+      try { await openingCamera; } finally { openingCamera = null; }
     }
 
     function setReference(base64) {
@@ -111,18 +532,29 @@
 
     async function start() {
       if (!camera || !reference || connecting || connection) return;
+      clearReplay();
       ending = false;
       connecting = true;
+      hasProcessedFrame = false;
+      liveNotified = false;
+      lastFrame.hidden = true;
       controller = new AbortController();
       post({ type: 'connecting' });
+      let phase = 'sdk-import';
       try {
         sdk ||= await import('https://api.ikawn.com/sdk/mirror.js');
+        phase = 'sdk-prepare';
         await sdk.prepareMirrorRuntime();
         const client = sdk.createMirrorClient({
           sessionProvider,
           onQueue: ({ position }) => post({ type: 'queue', position }),
-          onError: () => fail('The live session encountered an error.'),
+          onError: (error) => {
+            if (ending) return;
+            diagnose('sdk-stream', error);
+            failStream('The live session stopped. Please retry.', 'sdk-stream-error');
+          },
         });
+        phase = 'sdk-connect';
         const active = await client.connect(camera, {
           capability: 'tryon', referenceImage: reference, signal: controller.signal,
           onRemoteStream: (stream) => {
@@ -130,49 +562,88 @@
             resultVideo.srcObject = stream;
             resultVideo.hidden = false;
             cameraVideo.hidden = true;
-            resultVideo.play().catch(() => fail('Live video could not be played.'));
-            post({ type: 'live' });
+            resultVideo.play().then(() => {
+              if (!ending) startFrameMonitor(stream);
+            }).catch((error) => {
+              if (ending) return;
+              diagnose('remote-playback', error);
+              failStream('Live video could not be played. Please retry.', 'remote-playback-error');
+            });
           },
         });
         connection = active;
-        if (ending) await active.disconnect();
+        if (ending) {
+          await active.disconnect();
+          connection = null;
+        }
       } catch (error) {
         if (!ending) {
+          ending = true;
+          diagnose(phase, error);
           fail(error?.message === 'Insufficient credits for Live Try-On.'
             ? error.message : 'Live Try-On could not start. Please try again.');
           connecting = false;
+          stopFrameMonitor();
+          await finishRecording(false);
+          resultVideo.srcObject = null;
+          resultVideo.hidden = true;
+          resultVideo.onloadedmetadata = null;
+          resultVideo.onresize = null;
+          resultVideo.onwaiting = null;
+          resultVideo.onstalled = null;
+          resultVideo.onerror = null;
+          cameraVideo.hidden = false;
+          post({ type: 'stopped', hasResult: false });
           if (!camera?.getVideoTracks().some((track) => track.readyState === 'live')) {
             await openCamera(selectedCamera);
           } else {
-            post({ type: 'cameraReady' });
+            try {
+              cameraVideo.srcObject = camera;
+              await cameraVideo.play();
+              post({ type: 'cameraReady' });
+            } catch (resumeError) {
+              diagnose('camera-resume', resumeError);
+              await openCamera(selectedCamera);
+            }
           }
         }
-        post({ type: 'stopped' });
       } finally {
         connecting = false;
       }
     }
 
-    async function stop() {
+    async function stop(showResult = true) {
       if (ending) return;
       ending = true;
+      stopFrameMonitor();
       controller?.abort();
+      const hasFrame = showResult && hasProcessedFrame;
+      cameraVideo.hidden = true;
+      resultVideo.hidden = true;
+      const hasVideo = await finishRecording(showResult && liveNotified);
+      const hasResult = hasFrame || hasVideo;
+      lastFrame.hidden = !hasFrame || hasVideo;
       try {
         await connection?.disconnect();
       } catch (_) {
         fail('Session closure could not be confirmed.');
       } finally {
         connection = null;
+        connecting = false;
         resultVideo.srcObject = null;
-        resultVideo.hidden = true;
+        resultVideo.onloadedmetadata = null;
+        resultVideo.onresize = null;
+        resultVideo.onwaiting = null;
+        resultVideo.onstalled = null;
+        resultVideo.onerror = null;
         if (camera) camera.getTracks().forEach((track) => track.stop());
         camera = null;
-        post({ type: 'stopped' });
+        post({ type: 'stopped', hasResult, hasVideo });
         selectedCamera = '';
       }
     }
 
-    window.selfxLive = { openCamera, setReference, resolveSession, start, stop };
+    window.selfxLive = { openCamera, setReference, resolveSession, start, stop, togglePlayback, replay, seekTo, clearReplay };
     post({ type: 'ready' });
   </script>
 </body>

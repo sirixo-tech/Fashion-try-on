@@ -1013,6 +1013,9 @@ class FakeCameraService implements CameraService {
 
   @override
   Future<void> stopLiveFrames() async {}
+
+  @override
+  Future<void> releaseCamera() async {}
 }
 
 class FakeQualityAnalyzer implements KioskImageQualityAnalyzer {

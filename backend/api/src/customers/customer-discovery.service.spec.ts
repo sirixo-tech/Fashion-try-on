@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { PrismaService } from "../database/prisma.service.js";
 import type { ObjectStorageService } from "../storage/object-storage.js";
 import { CustomerDiscoveryService } from "./customer-discovery.service.js";
@@ -51,10 +51,12 @@ it.each([
         ],
       } as unknown as PrismaService,
       {} as ObjectStorageService,
+      { read: vi.fn().mockResolvedValue({ faviconUrl: "https://assets.example.com/store-favicon.png" }) } as never,
     );
 
     const product = await service.product(productId);
     expect(product.productUrl).toBe(expected);
     expect(product.tryOnAvailable).toBe(true);
+    expect(product.store?.faviconUrl).toBe("https://assets.example.com/store-favicon.png");
   },
 );

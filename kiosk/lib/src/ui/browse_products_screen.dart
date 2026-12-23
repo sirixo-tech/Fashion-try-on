@@ -247,18 +247,33 @@ class _BrowseProductsScreenState extends State<BrowseProductsScreen> {
       final product = _selectedProduct;
       if (product == null) return;
       setState(() => _continuing = true);
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => LiveTryOnScreen(
-            product: product,
-            gateway: widget.liveTryOnGateway!,
-            catalogGateway: widget.catalogGateway,
-            productVertical: widget.productVertical,
-            preferredCameraId: widget.captureController.preferredCameraId,
+      try {
+        final cameraId = await widget.captureController
+            .releaseCameraForLiveTryOn();
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LiveTryOnScreen(
+              product: product,
+              gateway: widget.liveTryOnGateway!,
+              catalogGateway: widget.catalogGateway,
+              productVertical: widget.productVertical,
+              preferredCameraId: cameraId,
+            ),
           ),
-        ),
-      );
-      if (mounted) setState(() => _continuing = false);
+        );
+      } catch (error) {
+        debugPrint('Live Try-On camera handoff failed: ${error.runtimeType}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Camera could not be released. Please try again.'),
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _continuing = false);
+      }
       return;
     }
     final multiSelectEnabled =

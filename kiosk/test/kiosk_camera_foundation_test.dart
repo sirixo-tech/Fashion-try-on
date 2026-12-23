@@ -107,6 +107,35 @@ void main() {
     });
 
     test(
+      'Live Try-On releases the camera and uses the saved preference',
+      () async {
+        final camera = FakeCameraService(devices: [testCamera('usb')]);
+        final settings = InMemoryCameraSettingsStore()
+          ..preferredCameraId = 'usb';
+        final controller = testController(camera: camera, settings: settings);
+
+        await controller.startCamera();
+        final cameraId = await controller.releaseCameraForLiveTryOn();
+
+        expect(cameraId, 'usb');
+        expect(camera.releaseCount, 1);
+        expect(camera.state.value.status, CameraStatus.idle);
+        await controller.startCamera();
+        expect(camera.state.value.status, CameraStatus.ready);
+      },
+    );
+
+    test('Live Try-On needs no saved camera when none was chosen', () async {
+      final camera = FakeCameraService(devices: [testCamera('camera-a')]);
+      final controller = testController(camera: camera);
+
+      final cameraId = await controller.releaseCameraForLiveTryOn();
+
+      expect(cameraId, isNull);
+      expect(camera.releaseCount, 1);
+    });
+
+    test(
       'missing preferred camera falls back to first available camera',
       () async {
         final fallback = testCamera('integrated');
@@ -2624,6 +2653,7 @@ class FakeCameraService implements CameraService {
   final bool failCapture;
   final ValueNotifier<CameraState> _state;
   int captureCount = 0;
+  int releaseCount = 0;
   final StreamController<LiveCameraFrame> _liveFrames =
       StreamController<LiveCameraFrame>.broadcast();
   bool liveFramesStarted = false;
@@ -2767,6 +2797,13 @@ class FakeCameraService implements CameraService {
   @override
   Future<void> stopLiveFrames() async {
     liveFramesStarted = false;
+  }
+
+  @override
+  Future<void> releaseCamera() async {
+    releaseCount += 1;
+    liveFramesStarted = false;
+    _state.value = _state.value.copyWith(status: CameraStatus.idle);
   }
 
   void disconnect() {

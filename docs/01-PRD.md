@@ -3227,7 +3227,11 @@ active plan. Kiosk rental and management are separate plan features.
 An eligible Store may select Live Try-On as one of up to two kiosk modules.
 After dedicated live camera consent, a customer chooses a catalog
 garment, starts a live processed view, sees a configured session countdown and
-may end the session early. The live result shows catalog categories and products
-without recording or download. The kiosk reports insufficient provider credits clearly
+may end the session early. The live screen shows only the processed video,
+Back, countdown and End session controls. After the session, a retained local
+processed session recording appears above catalog categories and products when
+available, with Play, Pause and Replay controls. A retained local processed
+frame is the fallback if recording fails. The kiosk does not offer a video
+download. It reports insufficient provider credits clearly
 and does not expose provider details to customers. Windows Live Try-On remains
 a later hardware and integration decision.

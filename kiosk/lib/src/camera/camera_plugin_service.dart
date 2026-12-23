@@ -189,6 +189,15 @@ class CameraPluginService implements CameraService {
   }
 
   @override
+  Future<void> releaseCamera() async {
+    await _disposeController();
+    _state.value = _state.value.copyWith(
+      status: CameraStatus.idle,
+      clearFailure: true,
+    );
+  }
+
+  @override
   Widget buildPreview(BuildContext context) {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) {

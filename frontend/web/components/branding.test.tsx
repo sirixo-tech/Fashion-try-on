@@ -42,6 +42,7 @@ describe("Shared logo settings", () => {
     render(<BrandingLogoEditor accessToken="token" storeId="store-a" kind="favicon" />);
     const field = screen.getByLabelText("Upload favicon") as HTMLInputElement;
     await waitFor(() => expect(field.disabled).toBe(false));
+    expect(api.mock.calls[0]![0]).toBe("/api/v1/admin/branding?storeId=store-a");
     const file = new File(["png"], "icon.png", { type: "image/png" });
     fireEvent.change(field, { target: { files: [file] } });
     await screen.findByText("Favicon saved.");

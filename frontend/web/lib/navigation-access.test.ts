@@ -322,6 +322,15 @@ it("restricts platform gateway navigation to platform integration viewers", () =
   ).toBe(true);
 });
 
+it("shows Photo Booth Library only to permitted Platform users", () => {
+  const item = [{ href: "/app/platform/photo-booth-library", label: "Photo Booth Library" }];
+  expect(filterNavigationItems(item, baseAccess)).toEqual([]);
+  expect(filterNavigationItems(item, { ...baseAccess, hasActiveStore: true, storePermissions: ["stores.view"] })).toEqual([]);
+  expect(filterNavigationItems(item, { ...baseAccess, hasPlatformAccess: true, platformPermissions: ["PHOTO_BOOTH_PRESETS_VIEW"] })).toEqual(item);
+  expect(filterNavigationItems(item, { ...baseAccess, hasPlatformAccess: true, platformPermissions: ["PHOTO_BOOTH_PRESETS_MANAGE"] })).toEqual(item);
+  expect(filterNavigationItems(item, { ...baseAccess, isSuperadmin: true })).toEqual(item);
+});
+
 describe("permission-aware navigation", () => {
   it("requires audit permission for Activity instead of an unrelated Store bypass", () => {
     expect(

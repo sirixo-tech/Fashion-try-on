@@ -683,6 +683,9 @@ class _FakeCameraService implements CameraService {
   Future<void> stopLiveFrames() async {}
 
   @override
+  Future<void> releaseCamera() async {}
+
+  @override
   Future<void> updateOrientationMode(CameraOrientationMode mode) async {}
 }
 

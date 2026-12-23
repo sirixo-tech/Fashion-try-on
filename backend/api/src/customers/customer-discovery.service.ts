@@ -68,7 +68,7 @@ export interface DiscoveryProduct {
   description: string | null;
   audience: string;
   productVertical: string;
-  store: { id: string; name: string } | null;
+  store: { id: string; name: string; faviconUrl?: string | null } | null;
   image: { url: string | null; version?: string };
   productUrl: string | null;
   tryOnAvailable: boolean;
@@ -307,6 +307,10 @@ export class CustomerDiscoveryService {
     if (!row) throw unavailable();
     const product = this.project(row);
     if (!product.tryOnAvailable) throw unavailable();
+    if (product.store && this.branding) {
+      const brand = await this.branding.read(product.store.id);
+      product.store.faviconUrl = brand.faviconUrl;
+    }
     return product;
   }
 

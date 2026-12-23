@@ -71,6 +71,51 @@ void main() {
     auth.dispose();
   });
   testWidgets(
+    'product Store tile uses the resolved favicon and keeps the icon fallback',
+    (tester) async {
+      final screen = CustomerDiscoveryProductScreen(
+        experience: exp,
+        productId: 'shirt-a',
+        onTryOn: (_) async {},
+        onStore: (_) {},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => screen.information(context, {
+                'store': {
+                  'id': 'store-a',
+                  'name': 'Linen House',
+                  'faviconUrl': 'https://assets.example.com/store-favicon.png',
+                },
+              }),
+            ),
+          ),
+        ),
+      );
+      final favicon = tester.widget<Image>(
+        find.byKey(const ValueKey('store-favicon')),
+      );
+      expect(
+        (favicon.image as NetworkImage).url,
+        'https://assets.example.com/store-favicon.png',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => screen.information(context, {
+                'store': {'id': 'store-a', 'name': 'Linen House'},
+              }),
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.storefront_outlined), findsOneWidget);
+    },
+  );
+  testWidgets(
     'Store details retain sample models, upload and the original Try-On action',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);

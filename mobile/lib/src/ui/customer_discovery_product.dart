@@ -211,6 +211,7 @@ class CustomerDiscoveryProductScreen extends StatelessWidget {
 
   Widget information(BuildContext context, Json product) {
     final store = product['store'] as Json?;
+    final faviconUrl = store?['faviconUrl'] as String?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -241,12 +242,24 @@ class CustomerDiscoveryProductScreen extends StatelessWidget {
                           child: Row(
                             children: [
                               Container(
+                                width: 44,
+                                height: 44,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: CustomerColors.tint,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Icon(Icons.storefront_outlined),
+                                child:
+                                    faviconUrl != null && faviconUrl.isNotEmpty
+                                    ? Image.network(
+                                        faviconUrl,
+                                        key: const ValueKey('store-favicon'),
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, _, _) => const Icon(
+                                          Icons.storefront_outlined,
+                                        ),
+                                      )
+                                    : const Icon(Icons.storefront_outlined),
                               ),
                               const SizedBox(width: 8),
                               Expanded(

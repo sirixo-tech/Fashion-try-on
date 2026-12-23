@@ -4007,13 +4007,22 @@ On Android, Live Try-On follows the existing customer home and garment catalog
 pattern. Before opening the camera it shows a dedicated dialog: "Allow live
 camera processing for your try-on?" with Cancel and
 Allow & start. The full-screen live view has no logo or title, keeps the whole
-camera/provider frame visible without cropping or stretching, and uses the
+camera frame visible without cropping or stretching, removes confirmed black
+padding from the processed stream, and uses the
 camera preference saved in Kiosk Settings. Back and Start/End controls overlay
-the view; the session timer sits beside them and counts down only while the
-processed stream is live. The processed result view includes catalog category
-tabs and item thumbnails. Selecting an item and continuing starts a fresh
-session. After a session ends, the local camera returns for another selection.
-No kiosk recording or video download is offered. The kiosk shows Insufficient credits when the
+the view without a body outline or positioning text. The session timer sits
+beside them and counts down only while the processed stream is live. The live
+view hides catalog controls. The ended-session view uses a light page with
+"Your Try-On" and "Session ended" above a large rounded portrait video card.
+The card has a central Play action and a bottom playback bar with Play/Pause,
+elapsed and total time, a seekable timeline when supported, and Replay.
+"Try another garment" introduces category tabs and item thumbnails below the
+card; Back to Home remains the primary bottom action. If recording is unavailable,
+it shows the last valid processed frame; if no processed frame was received,
+it shows an unavailable message.
+Selecting an item and continuing starts a fresh session. A stopped or stalled
+stream ends the timer and offers Retry.
+No video download is offered. The kiosk shows Insufficient credits when the
 provider reports that condition. Provider details are absent from customer
 screens.
 
@@ -4041,7 +4050,7 @@ Home actions appear at the bottom. The QR opens a private download page; the
 generated image and its link expire after 24 hours.
 
 Platform users with the matching permissions manage shared presets at
-Content Management > Photo Booth Library. Add/edit collects category, name,
+Photo Booth Library in the Platform sidebar. Add/edit collects category, name,
 optional description, a customer-facing thumbnail, and either private generation
 instructions or frame settings. Presets save as drafts and require explicit
 publishing before kiosks display them. Authorized viewers can inspect the

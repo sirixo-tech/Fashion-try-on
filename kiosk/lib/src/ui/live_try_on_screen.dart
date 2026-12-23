@@ -60,11 +60,20 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   bool _live = false;
   bool _ending = false;
   bool _showResult = false;
+  bool _resultAvailable = false;
+  bool _videoReplayAvailable = false;
+  bool _playbackPlaying = false;
+  bool _playbackSeeking = false;
+  bool _playbackSeekAvailable = true;
+  double _playbackPosition = 0;
+  double _playbackDuration = 0;
+  bool _sessionFailed = false;
   bool _showResultAfterStop = false;
+  bool _reopenAfterStop = false;
   bool _pendingStartAfterCamera = false;
   bool _loadingCatalog = false;
   bool _loadingMore = false;
-  KioskCatalogProduct? _nextProduct;
+  double _cameraFrameInsetFraction = 0;
   KioskCatalogProduct? _selectedNextProduct;
 
   @override
@@ -88,7 +97,11 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     if (_web != null) {
-      unawaited(_web!.runJavaScript('window.selfxLive?.stop(false)'));
+      unawaited(
+        _web!.runJavaScript(
+          'window.selfxLive?.stop(false).then(() => window.selfxLive?.clearReplay())',
+        ),
+      );
     }
     super.dispose();
   }
@@ -101,13 +114,6 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       return;
     }
     try {
-      if (widget.preferredCameraId == null ||
-          widget.preferredCameraId!.isEmpty) {
-        throw const KioskDeviceException(
-          'CAMERA_NOT_SELECTED',
-          'Select a camera in Operator Settings before starting Live Try-On.',
-        );
-      }
       final allowed = await _permission.invokeMethod<bool>('request');
       if (allowed != true) {
         throw const KioskDeviceException(
@@ -119,6 +125,9 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       final bytes = await _loadProductImage(widget.product);
       final reference = await compute(_encodeReference, bytes);
       final html = await rootBundle.loadString('assets/live_try_on/stage.html');
+      final durationFix = await rootBundle.loadString(
+        'assets/live_try_on/fix-webm-duration-1.0.6.js',
+      );
       if (!mounted) return;
       final web = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -152,12 +161,17 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         _web = web;
       });
       await web.loadHtmlString(
-        html,
+        html.replaceFirst(
+          '<!-- WEBM_DURATION_FIX -->',
+          '<script>$durationFix</script>',
+        ),
         baseUrl: 'https://appassets.androidplatform.net/',
       );
     } on KioskDeviceException catch (caught) {
+      debugPrint('Live Try-On setup failed: ${caught.code}');
       if (mounted) setState(() => _error = caught.message);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Live Try-On setup failed: ${error.runtimeType}');
       if (mounted) {
         setState(
           () => _error = 'Live Try-On could not be opened. Please try again.',
@@ -203,24 +217,22 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       case 'ready':
         unawaited(
           _web?.runJavaScript(
-                'window.selfxLive.setReference(${jsonEncode(_reference)})',
-              ) ??
-              Future.value(),
-        );
-        unawaited(
-          _web?.runJavaScript(
-                'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId)})',
+                'window.selfxLive.setReference(${jsonEncode(_reference)}); window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
               ) ??
               Future.value(),
         );
       case 'cameraReady':
         setState(() {
           _cameraReady = true;
-          _error = null;
         });
         if (_pendingStartAfterCamera) {
           _pendingStartAfterCamera = false;
           _start();
+        }
+      case 'cameraFrameInset':
+        final fraction = data['fraction'];
+        if (fraction is num && fraction >= 0 && fraction < 0.5) {
+          setState(() => _cameraFrameInsetFraction = fraction.toDouble());
         }
       case 'connecting':
         setState(() {
@@ -239,7 +251,8 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
           _connecting = false;
           _secondsLeft = _duration;
           _error = null;
-          _showResult = true;
+          _showResult = false;
+          _sessionFailed = false;
         });
         unawaited(_loadResultCatalog());
         _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
@@ -255,13 +268,65 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
           }
         });
       case 'stopped':
-        unawaited(_handleStopped());
+        unawaited(_handleStopped(data));
+      case 'playbackState':
+        if (mounted) setState(() => _playbackPlaying = data['playing'] == true);
+      case 'playbackProgress':
+        final position = data['position'];
+        final duration = data['duration'];
+        if (mounted && position is num && duration is num) {
+          setState(() {
+            _playbackDuration = duration.toDouble().clamp(0, double.infinity);
+            if (!_playbackSeeking) {
+              _playbackPosition = position.toDouble().clamp(
+                0,
+                _playbackDuration,
+              );
+            }
+          });
+        }
+      case 'playbackSeekUnavailable':
+        if (mounted) setState(() => _playbackSeekAvailable = false);
+      case 'replayUnavailable':
+        if (mounted) {
+          setState(() {
+            _videoReplayAvailable = false;
+            _playbackPlaying = false;
+            _resultAvailable = data['hasFrame'] == true;
+          });
+        }
       case 'error':
         final text = data['message'];
+        if (data['source'] != 'camera') _timer?.cancel();
         setState(() {
           _error = text is String ? text : 'Live Try-On could not continue.';
           _connecting = false;
+          if (data['source'] == 'camera') _cameraReady = false;
+          if (data['source'] != 'camera') {
+            _sessionFailed = true;
+            _live = false;
+            _ending = true;
+          }
         });
+      case 'streamInfo':
+        debugPrint(
+          'LIVE_TRYON_STREAM event=${data['event']} '
+          'track=${data['trackWidth']}x${data['trackHeight']} '
+          'video=${data['videoWidth']}x${data['videoHeight']} '
+          'stage=${data['stageWidth']}x${data['stageHeight']} '
+          'trackState=${data['trackState']} playbackState=${data['playbackState']} '
+          'frameAgeMs=${data['frameAgeMs']} validFrameAgeMs=${data['validFrameAgeMs']} '
+          'contentMargins=${data['contentLeftPct'] ?? '-'}%/'
+          '${data['contentRightPct'] ?? '-'}% '
+          'zoom=${data['zoom'] ?? '-'} codec=${data['mimeType'] ?? '-'} '
+          'recordedBytes=${data['bytes'] ?? '-'}',
+        );
+      case 'diagnostic':
+        debugPrint(
+          'Live Try-On ${data['stage'] is String ? data['stage'] : 'unknown'}: '
+          '${data['name'] is String ? data['name'] : 'UnknownError'} '
+          '${data['code'] is String ? data['code'] : ''}',
+        );
     }
   }
 
@@ -281,13 +346,15 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         );
       }
     } on KioskDeviceException catch (caught) {
+      debugPrint('Live Try-On session failed: ${caught.code}');
       if (mounted) {
         setState(() => _error = caught.message);
         await _web!.runJavaScript(
           'window.selfxLive.resolveSession(${jsonEncode(requestId)}, null, ${jsonEncode(caught.message)})',
         );
       }
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Live Try-On session failed: ${error.runtimeType}');
       if (mounted) {
         setState(
           () => _error = 'Live Try-On could not start. Please try again.',
@@ -299,26 +366,27 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     }
   }
 
-  Future<void> _handleStopped() async {
+  Future<void> _handleStopped(Map<String, dynamic> data) async {
     _timer?.cancel();
     if (!mounted) return;
     final showResult = _showResultAfterStop;
+    final reopenCamera = _reopenAfterStop;
     setState(() {
       _live = false;
       _connecting = false;
       _ending = false;
       _showResult = showResult;
+      _resultAvailable = showResult && data['hasResult'] == true;
+      _videoReplayAvailable = showResult && data['hasVideo'] == true;
+      _playbackPlaying = false;
+      _playbackSeeking = false;
+      _cameraReady = false;
     });
     _showResultAfterStop = false;
-    final nextProduct = _nextProduct;
-    _nextProduct = null;
-    if (nextProduct != null) {
-      unawaited(_startAnotherProduct(nextProduct));
-      return;
-    }
-    if (showResult) {
+    _reopenAfterStop = false;
+    if (reopenCamera) {
       await _web?.runJavaScript(
-        'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId)})',
+        'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
       );
     }
   }
@@ -373,12 +441,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   }
 
   Future<void> _startAnotherProduct(KioskCatalogProduct product) async {
-    if (_connecting || _ending) return;
-    if (_live) {
-      _nextProduct = product;
-      await _stop();
-      return;
-    }
+    if (_connecting || _ending || _live) return;
     try {
       final bytes = await _loadProductImage(product);
       final reference = await compute(_encodeReference, bytes);
@@ -388,11 +451,18 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       setState(() {
         _selectedNextProduct = null;
         _showResult = false;
+        _resultAvailable = false;
+        _videoReplayAvailable = false;
+        _playbackPlaying = false;
+        _playbackSeekAvailable = true;
+        _playbackPosition = 0;
+        _playbackDuration = 0;
+        _sessionFailed = false;
         _cameraReady = false;
         _error = null;
       });
       await _web?.runJavaScript(
-        'window.selfxLive.setReference(${jsonEncode(reference)}); window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId)})',
+        'window.selfxLive.setReference(${jsonEncode(reference)}); window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
       );
     } catch (_) {
       if (mounted) {
@@ -416,19 +486,43 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     setState(() {
       _error = null;
       _showResult = false;
+      _resultAvailable = false;
+      _videoReplayAvailable = false;
+      _playbackPlaying = false;
+      _playbackSeekAvailable = true;
+      _playbackPosition = 0;
+      _playbackDuration = 0;
+      _sessionFailed = false;
       _connecting = true;
       _secondsLeft = _duration;
     });
     unawaited(_web!.runJavaScript('window.selfxLive.start()'));
   }
 
+  void _retryCamera() {
+    final web = _web;
+    if (web == null || _connecting || _live || _ending) return;
+    setState(() {
+      _error = null;
+      _cameraReady = false;
+    });
+    unawaited(
+      web.runJavaScript(
+        'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
+      ),
+    );
+  }
+
   Future<void> _stop({bool showResult = true}) async {
     if (_ending || _web == null || (!_connecting && !_live)) return;
     _timer?.cancel();
-    _showResultAfterStop = showResult;
+    _showResultAfterStop = showResult && _live;
+    _reopenAfterStop = showResult && !_live;
     if (mounted) setState(() => _ending = true);
     try {
-      await _web!.runJavaScript('window.selfxLive.stop()');
+      await _web!.runJavaScript(
+        'window.selfxLive.stop(${_showResultAfterStop ? 'true' : 'false'})',
+      );
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -442,20 +536,19 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   Future<void> _back() async {
     _showResultAfterStop = false;
     await _stop(showResult: false);
+    await _web?.runJavaScript('window.selfxLive?.clearReplay()');
     if (mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SelfxKioskTokens.surface,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final layout = KioskLayoutMetrics.fromConstraints(constraints);
-            return _buildLive(context, layout);
-          },
-        ),
+      backgroundColor: _showResult ? SelfxKioskTokens.surface : Colors.black,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final layout = KioskLayoutMetrics.fromConstraints(constraints);
+          return _buildLive(context, layout);
+        },
       ),
     );
   }
@@ -467,6 +560,19 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         !_connecting &&
         !_live &&
         !_ending;
+    final safePadding = MediaQuery.paddingOf(context);
+    final cameraInset = _cameraReady && !_connecting && !_live && !_showResult
+        ? _cameraFrameInsetFraction * layout.height
+        : 0.0;
+    final topInset = cameraInset > safePadding.top
+        ? cameraInset
+        : safePadding.top;
+    final bottomInset = cameraInset > safePadding.bottom
+        ? cameraInset
+        : safePadding.bottom;
+    final actionBottom = bottomInset + layout.scaled(24, small: 16, large: 34);
+    final resultHeaderHeight =
+        safePadding.top + layout.scaled(88, small: 72, large: 104);
     return Column(
       children: [
         Expanded(
@@ -474,49 +580,157 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
             fit: StackFit.expand,
             children: [
               ColoredBox(
-                color: Colors.black,
-                child: _web == null
-                    ? Center(
-                        child: _error == null
-                            ? const CircularProgressIndicator()
-                            : const Icon(
-                                Icons.videocam_off_outlined,
-                                color: Colors.white70,
-                                size: 64,
+                color: _showResult ? SelfxKioskTokens.surface : Colors.black,
+                child: Padding(
+                  padding: _showResult
+                      ? EdgeInsets.fromLTRB(
+                          layout.pagePadding,
+                          resultHeaderHeight,
+                          layout.pagePadding,
+                          0,
+                        )
+                      : EdgeInsets.zero,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      _showResult ? layout.scaled(22, small: 16, large: 28) : 0,
+                    ),
+                    child: _web == null
+                        ? Center(
+                            child: _error == null
+                                ? const CircularProgressIndicator()
+                                : const Icon(
+                                    Icons.videocam_off_outlined,
+                                    color: Colors.white70,
+                                    size: 64,
+                                  ),
+                          )
+                        : WebViewWidget(controller: _web!),
+                  ),
+                ),
+              ),
+              if (_showResult && !_resultAvailable)
+                Positioned.fill(
+                  top: resultHeaderHeight,
+                  child: const Center(
+                    child: Text(
+                      'Try-On preview unavailable',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              if (_showResult)
+                Positioned(
+                  top: safePadding.top + layout.scaled(12, small: 8, large: 18),
+                  left: layout.pagePadding,
+                  right: layout.pagePadding,
+                  child: SizedBox(
+                    height: layout.scaled(62, small: 56, large: 72),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Your Try-On',
+                              style: TextStyle(
+                                color: SelfxKioskTokens.textPrimary,
+                                fontFamily: SelfxKioskTokens.headingFontFamily,
+                                fontSize: layout.scaled(
+                                  26,
+                                  small: 23,
+                                  large: 34,
+                                ),
+                                fontWeight: FontWeight.w800,
                               ),
-                      )
-                    : WebViewWidget(controller: _web!),
-              ),
-              Positioned(
-                top: layout.scaled(20, small: 12, large: 28),
-                left: layout.scaled(20, small: 12, large: 28),
-                child: _LiveOverlayButton(
-                  key: const Key('live-try-on-back'),
-                  icon: Icons.arrow_back,
-                  label: 'Back',
-                  onPressed: _ending ? null : () => unawaited(_back()),
+                            ),
+                            Text(
+                              'Session ended',
+                              style: TextStyle(
+                                color: SelfxKioskTokens.textMuted,
+                                fontSize: layout.scaled(
+                                  16,
+                                  small: 14,
+                                  large: 20,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton.outlined(
+                            key: const Key('live-try-on-result-back'),
+                            tooltip: 'Back',
+                            onPressed: _ending
+                                ? null
+                                : () => unawaited(_back()),
+                            icon: const Icon(Icons.arrow_back),
+                            style: IconButton.styleFrom(
+                              backgroundColor: SelfxKioskTokens.surface,
+                              side: const BorderSide(
+                                color: SelfxKioskTokens.border,
+                              ),
+                              foregroundColor: SelfxKioskTokens.textPrimary,
+                              minimumSize: const Size(48, 48),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                top: layout.scaled(20, small: 12, large: 28),
-                right: layout.scaled(20, small: 12, large: 28),
-                child: _LiveOverlayBadge(
-                  label: _live
-                      ? 'Session ${_formatTime(_secondsLeft)}'
-                      : _connecting
-                      ? 'Connecting'
-                      : _showResult
-                      ? 'Session ended'
-                      : _cameraReady
-                      ? 'Ready'
-                      : 'Opening camera',
+              if (!_showResult)
+                Positioned(
+                  top: topInset + layout.scaled(20, small: 12, large: 28),
+                  left: layout.pagePadding,
+                  right: layout.pagePadding,
+                  child: Row(
+                    children: [
+                      _LiveOverlayButton(
+                        key: const Key('live-try-on-back'),
+                        icon: Icons.arrow_back,
+                        label: 'Back',
+                        onPressed: _ending ? null : () => unawaited(_back()),
+                      ),
+                      if (!_cameraReady ||
+                          _live ||
+                          _connecting ||
+                          _showResult ||
+                          _sessionFailed ||
+                          _error != null) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _LiveOverlayBadge(
+                              label: _live
+                                  ? 'Session ${_formatTime(_secondsLeft)}'
+                                  : _connecting
+                                  ? 'Connecting'
+                                  : _showResult
+                                  ? 'Session ended'
+                                  : _sessionFailed
+                                  ? 'Session interrupted'
+                                  : _error != null
+                                  ? 'Camera unavailable'
+                                  : 'Opening camera',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
               if (_error != null)
                 Positioned(
                   left: layout.pagePadding,
                   right: layout.pagePadding,
-                  bottom: layout.scaled(112, small: 100, large: 130),
+                  bottom:
+                      actionBottom + layout.scaled(88, small: 76, large: 100),
                   child: Text(
                     _error!,
                     textAlign: TextAlign.center,
@@ -527,55 +741,221 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                     ),
                   ),
                 ),
+              if (_showResult && _videoReplayAvailable && !_playbackPlaying)
+                Positioned.fill(
+                  top: resultHeaderHeight,
+                  bottom: layout.scaled(72, small: 64, large: 84),
+                  child: Center(
+                    child: Material(
+                      color: Colors.black.withValues(alpha: 0.58),
+                      shape: CircleBorder(
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          width: 2,
+                        ),
+                      ),
+                      child: IconButton(
+                        key: const Key('live-try-on-center-play'),
+                        tooltip: 'Play video',
+                        onPressed: _togglePlayback,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        color: Colors.white,
+                        iconSize: layout.scaled(52, small: 42, large: 62),
+                        padding: EdgeInsets.all(
+                          layout.scaled(16, small: 12, large: 20),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_showResult && _videoReplayAvailable)
+                Positioned(
+                  left: layout.pagePadding + 8,
+                  right: layout.pagePadding + 8,
+                  bottom: 8,
+                  child: _buildReplayControls(layout),
+                ),
               if (!_showResult || _live || _connecting)
                 Positioned(
-                  left: layout.pagePadding,
-                  right: layout.pagePadding,
-                  bottom: layout.scaled(18, small: 12, large: 28),
-                  child: SelfxKioskButton(
-                    key: const Key('live-try-on-start-stop'),
-                    label: _ending
-                        ? 'Ending session…'
-                        : _live || _connecting
-                        ? 'End session'
-                        : 'Start live try-on',
-                    icon: _live || _connecting
-                        ? Icons.stop_outlined
-                        : Icons.play_arrow,
-                    minHeight: layout.scaled(72, small: 62, large: 84),
-                    iconSize: layout.scaled(28, small: 24, large: 34),
-                    expanded: true,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    onPressed: _ending
-                        ? null
-                        : _live || _connecting
-                        ? () => unawaited(_stop())
-                        : canStart
-                        ? _start
-                        : null,
+                  left: 0,
+                  right: 0,
+                  bottom: actionBottom,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: layout.pagePadding,
+                    ),
+                    child: SelfxKioskButton(
+                      key: const Key('live-try-on-start-stop'),
+                      label: _ending
+                          ? 'Ending session…'
+                          : _live || _connecting
+                          ? 'End session'
+                          : _error != null && !_cameraReady && _web != null
+                          ? 'Retry camera'
+                          : _sessionFailed
+                          ? 'Retry live try-on'
+                          : 'Start live try-on',
+                      icon: _live || _connecting
+                          ? Icons.stop_outlined
+                          : _error != null && !_cameraReady && _web != null
+                          ? Icons.refresh
+                          : Icons.play_arrow,
+                      minHeight: layout.scaled(72, small: 62, large: 84),
+                      iconSize: layout.scaled(28, small: 24, large: 34),
+                      borderRadius: 999,
+                      backgroundColor: SelfxKioskTokens.primary,
+                      foregroundColor: Colors.white,
+                      expanded: true,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      onPressed: _ending
+                          ? null
+                          : _live || _connecting
+                          ? () => unawaited(_stop())
+                          : _error != null && !_cameraReady && _web != null
+                          ? _retryCamera
+                          : canStart
+                          ? _start
+                          : null,
+                    ),
                   ),
                 ),
             ],
           ),
         ),
-        if (_showResult) _buildCatalog(layout),
+        if (_showResult) SafeArea(top: false, child: _buildCatalog(layout)),
       ],
     );
   }
 
+  void _togglePlayback() {
+    final web = _web;
+    if (web != null) {
+      unawaited(web.runJavaScript('window.selfxLive.togglePlayback()'));
+    }
+  }
+
+  void _replay() {
+    final web = _web;
+    if (web != null) unawaited(web.runJavaScript('window.selfxLive.replay()'));
+  }
+
+  Widget _buildReplayControls(KioskLayoutMetrics layout) {
+    final duration = _playbackDuration;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Row(
+          children: [
+            IconButton(
+              key: const Key('live-try-on-play-pause'),
+              tooltip: _playbackPlaying ? 'Pause video' : 'Play video',
+              onPressed: _togglePlayback,
+              icon: Icon(_playbackPlaying ? Icons.pause : Icons.play_arrow),
+              color: Colors.white,
+              iconSize: layout.scaled(28, small: 24, large: 32),
+            ),
+            Text(
+              _formatPlaybackTime(_playbackPosition),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: Colors.white,
+                  inactiveTrackColor: Colors.white54,
+                  thumbColor: Colors.white,
+                  trackHeight: 3,
+                ),
+                child: Slider(
+                  key: const Key('live-try-on-timeline'),
+                  value: duration > 0
+                      ? _playbackPosition.clamp(0, duration).toDouble()
+                      : 0,
+                  min: 0,
+                  max: duration > 0 ? duration : 1,
+                  onChangeStart: duration > 0 && _playbackSeekAvailable
+                      ? (_) => setState(() => _playbackSeeking = true)
+                      : null,
+                  onChanged: duration > 0 && _playbackSeekAvailable
+                      ? (value) => setState(() => _playbackPosition = value)
+                      : null,
+                  onChangeEnd: duration > 0 && _playbackSeekAvailable
+                      ? (value) {
+                          setState(() => _playbackSeeking = false);
+                          unawaited(
+                            _web?.runJavaScript(
+                                  'window.selfxLive.seekTo($value)',
+                                ) ??
+                                Future.value(),
+                          );
+                        }
+                      : null,
+                ),
+              ),
+            ),
+            Text(
+              duration > 0 ? _formatPlaybackTime(duration) : '--:--',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Container(
+              height: 28,
+              width: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              color: Colors.white54,
+            ),
+            TextButton.icon(
+              key: const Key('live-try-on-replay'),
+              onPressed: _replay,
+              icon: const Icon(Icons.replay, size: 22),
+              label: const Text('Replay'),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: const Size(72, 48),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCatalog(KioskLayoutMetrics layout) {
-    final productHeight = layout.scaled(148, small: 112, large: 176);
+    final productHeight = layout.scaled(148, small: 126, large: 176);
     return Container(
       color: SelfxKioskTokens.surface,
       padding: EdgeInsets.fromLTRB(
-        layout.pagePadding / 2,
-        8,
-        layout.pagePadding / 2,
-        8,
+        layout.pagePadding,
+        layout.scaled(16, small: 12, large: 20),
+        layout.pagePadding,
+        layout.scaled(12, small: 8, large: 16),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Try another garment',
+              style: TextStyle(
+                color: SelfxKioskTokens.textPrimary,
+                fontFamily: SelfxKioskTokens.headingFontFamily,
+                fontSize: layout.scaled(23, small: 20, large: 28),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             height: layout.scaled(52, small: 44, large: 60),
             child: ListView(
@@ -604,7 +984,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           SizedBox(
             height: productHeight,
             child: _loadingCatalog
@@ -644,12 +1024,12 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                               ? null
                               : product;
                         }),
-                        width: layout.scaled(140, small: 112, large: 170),
+                        width: layout.scaled(140, small: 118, large: 170),
                       );
                     },
                   ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           SelfxKioskButton(
             key: const Key('live-try-on-home'),
             label: _selectedNextProduct == null ? 'Back to Home' : 'Continue',
@@ -659,6 +1039,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
             expanded: true,
             mainAxisAlignment: MainAxisAlignment.center,
             minHeight: layout.scaled(60, small: 52, large: 68),
+            borderRadius: layout.scaled(16, small: 14, large: 20),
             onPressed: _ending
                 ? null
                 : () {
@@ -677,6 +1058,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
 
   Future<void> _backHome() async {
     await _stop(showResult: false);
+    await _web?.runJavaScript('window.selfxLive?.clearReplay()');
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
@@ -697,8 +1079,10 @@ class _LiveOverlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.black.withValues(alpha: 0.45),
-    borderRadius: BorderRadius.circular(999),
+    color: Colors.black.withValues(alpha: 0.35),
+    shape: StadiumBorder(
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.95)),
+    ),
     child: InkWell(
       onTap: onPressed,
       borderRadius: BorderRadius.circular(999),
@@ -738,6 +1122,8 @@ class _LiveOverlayBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w800,
@@ -770,9 +1156,7 @@ class _LiveCategoryChip extends StatelessWidget {
           CatalogFilterIcon(
             type: categoryFilterIconType(slug),
             size: 22,
-            color: selected
-                ? SelfxKioskTokens.primary
-                : SelfxKioskTokens.textPrimary,
+            color: selected ? Colors.white : SelfxKioskTokens.textPrimary,
           ),
           const SizedBox(width: 6),
           Text(label),
@@ -780,11 +1164,9 @@ class _LiveCategoryChip extends StatelessWidget {
       ),
       selected: selected,
       onSelected: onTap == null ? null : (_) => onTap!(),
-      selectedColor: SelfxKioskTokens.primary.withValues(alpha: 0.14),
+      selectedColor: SelfxKioskTokens.primary,
       labelStyle: TextStyle(
-        color: selected
-            ? SelfxKioskTokens.primary
-            : SelfxKioskTokens.textPrimary,
+        color: selected ? Colors.white : SelfxKioskTokens.textPrimary,
         fontWeight: FontWeight.w800,
       ),
       side: BorderSide(
@@ -880,6 +1262,11 @@ class _LiveCatalogOption extends StatelessWidget {
 
 String _formatTime(int seconds) =>
     '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+String _formatPlaybackTime(double seconds) {
+  final total = seconds.floor().clamp(0, 359999);
+  return '${total ~/ 60}:${(total % 60).toString().padLeft(2, '0')}';
+}
 
 String _encodeReference(Uint8List bytes) {
   final decoded = image.decodeImage(bytes);
