@@ -7,8 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as image;
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 
 import '../catalog/kiosk_catalog_gateway.dart';
 import '../catalog/kiosk_catalog_models.dart';
@@ -41,9 +42,13 @@ class LiveTryOnScreen extends StatefulWidget {
 
 class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     with WidgetsBindingObserver {
-  static const _permission = MethodChannel('selfx/live_camera_permission');
+  static const _stageOrigin = 'https://selfx-live.example';
+  static const _stageUrl = '$_stageOrigin/stage.html';
   static const _catalogPageSize = 8;
-  WebViewController? _web;
+  WebviewController? _web;
+  StreamSubscription<dynamic>? _webMessages;
+  StreamSubscription<WebErrorStatus>? _webLoadErrors;
+  Directory? _stageDirectory;
   Timer? _timer;
   late KioskCatalogProduct _product;
   List<KioskCatalogCategory> _categories = const [];
@@ -96,29 +101,40 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    if (_web != null) {
-      unawaited(
-        _web!.runJavaScript(
-          'window.selfxLive?.stop(false).then(() => window.selfxLive?.clearReplay())',
-        ),
-      );
-    }
+    unawaited(_webMessages?.cancel() ?? Future.value());
+    unawaited(_webLoadErrors?.cancel() ?? Future.value());
+    final web = _web;
+    final stageDirectory = _stageDirectory;
+    unawaited(() async {
+      if (web != null) {
+        try {
+          await web.executeScript(
+            'window.selfxLive?.stop(false).then(() => window.selfxLive?.clearReplay())',
+          );
+        } catch (_) {
+          // The page may already have closed.
+        }
+        try {
+          await web.dispose();
+        } catch (_) {}
+      }
+      if (stageDirectory != null) {
+        try {
+          if (await stageDirectory.exists()) {
+            await stageDirectory.delete(recursive: true);
+          }
+        } catch (_) {}
+      }
+    }());
     super.dispose();
   }
 
   Future<void> _initialize() async {
-    if (!Platform.isAndroid) {
-      if (mounted) {
-        setState(() => _error = 'Live Try-On is available on Android kiosks.');
-      }
-      return;
-    }
     try {
-      final allowed = await _permission.invokeMethod<bool>('request');
-      if (allowed != true) {
+      if (await WebviewController.getWebViewVersion() == null) {
         throw const KioskDeviceException(
-          'CAMERA_DENIED',
-          'Allow camera access to use Live Try-On.',
+          'WEBVIEW2_MISSING',
+          'Install Microsoft Edge WebView2 Runtime to use Live Try-On.',
         );
       }
       final duration = await widget.gateway.sessionDurationSeconds();
@@ -129,54 +145,84 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         'assets/live_try_on/fix-webm-duration-1.0.6.js',
       );
       if (!mounted) return;
-      final web = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(Colors.black)
-        ..addJavaScriptChannel('SelfxLive', onMessageReceived: _onMessage)
-        ..setNavigationDelegate(
-          NavigationDelegate(
-            onNavigationRequest: (request) =>
-                (request.url == 'about:blank' ||
-                    request.url.startsWith(
-                      'https://appassets.androidplatform.net/',
-                    ))
-                ? NavigationDecision.navigate
-                : NavigationDecision.prevent,
-          ),
-        );
-      final android = web.platform as AndroidWebViewController;
-      await android.setMediaPlaybackRequiresUserGesture(false);
-      await android.setOnPlatformPermissionRequest((request) {
-        if (request.types.isNotEmpty &&
-            request.types.every((type) => type.name == 'camera')) {
-          unawaited(request.grant());
-        } else {
-          unawaited(request.deny());
+      final stageDirectory = await (await getTemporaryDirectory()).createTemp(
+        'selfx-live-',
+      );
+      _stageDirectory = stageDirectory;
+      await File(path.join(stageDirectory.path, 'stage.html')).writeAsString(
+        html.replaceFirst(
+          '<!-- WEBM_DURATION_FIX -->',
+          '<script>$durationFix</script>',
+        ),
+      );
+      final web = WebviewController();
+      _web = web;
+      await web.initialize();
+      await web.setBackgroundColor(Colors.black);
+      await web.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
+      await web.setDevToolsEnabled(false);
+      await web.setZoomControlEnabled(false);
+      await web.addVirtualHostNameMapping(
+        'selfx-live.example',
+        stageDirectory.path,
+        WebviewHostResourceAccessKind.deny,
+      );
+      await web.addScriptToExecuteOnDocumentCreated(
+        'if (location.origin === "$_stageOrigin") { window.SelfxLive = { postMessage: (message) => window.chrome.webview.postMessage(message) }; }',
+      );
+      _webMessages = web.webMessage.listen((message) {
+        if (message is String) _onMessage(message);
+      });
+      _webLoadErrors = web.onLoadError.listen((_) {
+        if (mounted) {
+          setState(
+            () => _error = 'Live Try-On could not be opened. Please try again.',
+          );
         }
       });
       setState(() {
         _duration = duration;
         _secondsLeft = duration;
         _reference = reference;
-        _web = web;
       });
-      await web.loadHtmlString(
-        html.replaceFirst(
-          '<!-- WEBM_DURATION_FIX -->',
-          '<script>$durationFix</script>',
-        ),
-        baseUrl: 'https://appassets.androidplatform.net/',
-      );
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await web.loadUrl(_stageUrl);
     } on KioskDeviceException catch (caught) {
+      await _closeFailedStage();
       debugPrint('Live Try-On setup failed: ${caught.code}');
       if (mounted) setState(() => _error = caught.message);
     } catch (error) {
+      await _closeFailedStage();
       debugPrint('Live Try-On setup failed: ${error.runtimeType}');
       if (mounted) {
         setState(
           () => _error = 'Live Try-On could not be opened. Please try again.',
         );
       }
+    }
+  }
+
+  Future<void> _closeFailedStage() async {
+    await _webMessages?.cancel();
+    await _webLoadErrors?.cancel();
+    _webMessages = null;
+    _webLoadErrors = null;
+    final web = _web;
+    _web = null;
+    if (web != null) {
+      try {
+        await web.dispose();
+      } catch (_) {}
+    }
+    final stageDirectory = _stageDirectory;
+    _stageDirectory = null;
+    if (stageDirectory != null) {
+      try {
+        if (await stageDirectory.exists()) {
+          await stageDirectory.delete(recursive: true);
+        }
+      } catch (_) {}
     }
   }
 
@@ -205,18 +251,18 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     return response.bodyBytes;
   }
 
-  void _onMessage(JavaScriptMessage message) {
+  void _onMessage(String message) {
     if (!mounted) return;
     Map<String, dynamic> data;
     try {
-      data = jsonDecode(message.message) as Map<String, dynamic>;
+      data = jsonDecode(message) as Map<String, dynamic>;
     } catch (_) {
       return;
     }
     switch (data['type']) {
       case 'ready':
         unawaited(
-          _web?.runJavaScript(
+          _web?.executeScript(
                 'window.selfxLive.setReference(${jsonEncode(_reference)}); window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
               ) ??
               Future.value(),
@@ -341,7 +387,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       );
       _duration = session.durationSeconds;
       if (mounted) {
-        await _web!.runJavaScript(
+        await _web!.executeScript(
           'window.selfxLive.resolveSession(${jsonEncode(requestId)}, ${jsonEncode(session.connection)}, null)',
         );
       }
@@ -349,7 +395,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       debugPrint('Live Try-On session failed: ${caught.code}');
       if (mounted) {
         setState(() => _error = caught.message);
-        await _web!.runJavaScript(
+        await _web!.executeScript(
           'window.selfxLive.resolveSession(${jsonEncode(requestId)}, null, ${jsonEncode(caught.message)})',
         );
       }
@@ -359,7 +405,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         setState(
           () => _error = 'Live Try-On could not start. Please try again.',
         );
-        await _web!.runJavaScript(
+        await _web!.executeScript(
           'window.selfxLive.resolveSession(${jsonEncode(requestId)}, null, "Live Try-On unavailable")',
         );
       }
@@ -385,7 +431,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     _showResultAfterStop = false;
     _reopenAfterStop = false;
     if (reopenCamera) {
-      await _web?.runJavaScript(
+      await _web?.executeScript(
         'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
       );
     }
@@ -461,7 +507,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         _cameraReady = false;
         _error = null;
       });
-      await _web?.runJavaScript(
+      await _web?.executeScript(
         'window.selfxLive.setReference(${jsonEncode(reference)}); window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
       );
     } catch (_) {
@@ -496,7 +542,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       _connecting = true;
       _secondsLeft = _duration;
     });
-    unawaited(_web!.runJavaScript('window.selfxLive.start()'));
+    unawaited(_web!.executeScript('window.selfxLive.start()'));
   }
 
   void _retryCamera() {
@@ -507,7 +553,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       _cameraReady = false;
     });
     unawaited(
-      web.runJavaScript(
+      web.executeScript(
         'window.selfxLive.openCamera(${jsonEncode(widget.preferredCameraId ?? '')})',
       ),
     );
@@ -520,7 +566,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     _reopenAfterStop = showResult && !_live;
     if (mounted) setState(() => _ending = true);
     try {
-      await _web!.runJavaScript(
+      await _web!.executeScript(
         'window.selfxLive.stop(${_showResultAfterStop ? 'true' : 'false'})',
       );
     } catch (_) {
@@ -536,7 +582,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   Future<void> _back() async {
     _showResultAfterStop = false;
     await _stop(showResult: false);
-    await _web?.runJavaScript('window.selfxLive?.clearReplay()');
+    await _web?.executeScript('window.selfxLive?.clearReplay()');
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -604,7 +650,14 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                                     size: 64,
                                   ),
                           )
-                        : WebViewWidget(controller: _web!),
+                        : Webview(
+                            _web!,
+                            permissionRequested: (url, kind, _) =>
+                                Uri.tryParse(url)?.origin == _stageOrigin &&
+                                    kind == WebviewPermissionKind.camera
+                                ? WebviewPermissionDecision.allow
+                                : WebviewPermissionDecision.deny,
+                          ),
                   ),
                 ),
               ),
@@ -830,13 +883,13 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
   void _togglePlayback() {
     final web = _web;
     if (web != null) {
-      unawaited(web.runJavaScript('window.selfxLive.togglePlayback()'));
+      unawaited(web.executeScript('window.selfxLive.togglePlayback()'));
     }
   }
 
   void _replay() {
     final web = _web;
-    if (web != null) unawaited(web.runJavaScript('window.selfxLive.replay()'));
+    if (web != null) unawaited(web.executeScript('window.selfxLive.replay()'));
   }
 
   Widget _buildReplayControls(KioskLayoutMetrics layout) {
@@ -890,7 +943,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                       ? (value) {
                           setState(() => _playbackSeeking = false);
                           unawaited(
-                            _web?.runJavaScript(
+                            _web?.executeScript(
                                   'window.selfxLive.seekTo($value)',
                                 ) ??
                                 Future.value(),
@@ -1058,7 +1111,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
 
   Future<void> _backHome() async {
     await _stop(showResult: false);
-    await _web?.runJavaScript('window.selfxLive?.clearReplay()');
+    await _web?.executeScript('window.selfxLive?.clearReplay()');
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }

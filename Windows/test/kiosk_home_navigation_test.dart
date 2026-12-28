@@ -20,6 +20,72 @@ import 'package:selfx_kiosk/src/ui/try_on_result_screen.dart';
 import 'kiosk_camera_foundation_test.dart' as fixtures;
 
 void main() {
+  testWidgets(
+    'Windows shows selected Live Try-On and asks for consent',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(630, 1365);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final capture = fixtures.testController();
+      final tryOn = KioskTryOnSessionController(
+        gateway: fixtures.FakeKioskTryOnGateway(),
+      );
+      final uploads = fixtures.testUploadController(capture.captureStore);
+      final device = KioskDeviceSessionController(
+        gateway: fixtures.FakeKioskDeviceGateway(),
+        store: fixtures.InMemoryKioskDeviceCredentialStore(),
+      );
+      final config =
+          KioskRuntimeConfigurationController(
+              gateway: fixtures.FakeKioskDeviceGateway(),
+              deviceController: device,
+              cache: fixtures.InMemoryKioskRuntimeConfigurationCache(),
+            )
+            ..configuration = KioskRuntimeConfiguration.fromJson({
+              'experience': {
+                'selectedModules': ['LIVE_TRY_ON'],
+              },
+            });
+      addTearDown(() {
+        uploads.dispose();
+        tryOn.dispose();
+        capture.dispose();
+        config.dispose();
+        device.dispose();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildSelfxKioskTheme(),
+          home: KioskHomeScreen(
+            controller: capture,
+            tryOnController: tryOn,
+            uploadController: uploads,
+            operatorAccessController: fixtures.testOperatorAccessController(),
+            configurationController: config,
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const Key('home-live-try-on-category')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('home-live-try-on-category')));
+      await fixtures.pumpKioskUi(tester);
+      expect(
+        find.text('Allow live camera processing for your try-on?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await fixtures.pumpKioskUi(tester);
+      expect(
+        find.text('Allow live camera processing for your try-on?'),
+        findsNothing,
+      );
+    },
+    skip: !Platform.isWindows,
+  );
+
   for (final replaceRoute in [false, true]) {
     testWidgets(
       'returning home clears picks ${replaceRoute ? 'after a screen replacement' : 'from the catalog'}',
@@ -558,6 +624,15 @@ void main() {
         });
       }
 
+      tester.view.physicalSize = const Size(1280, 720);
+      await fixtures.pumpKioskUi(tester);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('home-brand-logo'))).dx,
+        lessThan(100),
+      );
+      await save('landing-landscape');
+      tester.view.physicalSize = const Size(900, 1600);
+      await fixtures.pumpKioskUi(tester);
       await save('landing');
       await tester.tap(find.byKey(const Key('home-garments-category')));
       await fixtures.pumpKioskUi(tester);

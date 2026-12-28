@@ -141,7 +141,7 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
       false;
 
   bool get _liveTryOnEnabled =>
-      Platform.isAndroid &&
+      Platform.isWindows &&
       (widget.configurationController?.configuration.selectedModules.contains(
             RuntimeKioskModule.liveTryOn,
           ) ??
@@ -683,7 +683,7 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (layout.tightHeight)
+                        if (layout.tightHeight && layout.portrait)
                           const SizedBox(
                             height: 72,
                             child: FittedBox(
@@ -691,25 +691,50 @@ class _KioskHomeScreenState extends State<KioskHomeScreen> {
                             ),
                           )
                         else
-                          const _HomeBrand(),
+                          _HomeBrand(
+                            alignLeft:
+                                !layout.portrait && _selectedVertical == null,
+                          ),
                         Expanded(
                           child: LayoutBuilder(
                             builder: (context, bodyConstraints) {
+                              final landscapeHome =
+                                  !layout.portrait && _selectedVertical == null;
                               final maxContentWidth = layout.portrait
                                   ? 840.0
+                                  : landscapeHome
+                                  ? 1120.0
                                   : 780.0;
                               final titleSize = layout.tightHeight
                                   ? 32.0
-                                  : layout.scaled(
+                                  : !landscapeHome
+                                  ? layout.scaled(
                                       50,
                                       small: 36,
                                       large: 60,
                                       extraLarge: 70,
+                                    )
+                                  : layout.scaled(
+                                      60,
+                                      small: 44,
+                                      large: 72,
+                                      extraLarge: 80,
                                     );
                               final actionGroupWidth = bodyConstraints.maxWidth
-                                  .clamp(0.0, layout.portrait ? 840.0 : 520.0)
+                                  .clamp(
+                                    0.0,
+                                    layout.portrait
+                                        ? 840.0
+                                        : _selectedVertical == null
+                                        ? 1080.0
+                                        : 520.0,
+                                  )
                                   .toDouble();
-                              final bottomGap = layout.tightHeight
+                              final bottomGap = landscapeHome
+                                  ? layout.tightHeight
+                                        ? 0.0
+                                        : 4.0
+                                  : layout.tightHeight
                                   ? 8.0
                                   : layout.scaled(
                                       30,
@@ -1454,7 +1479,9 @@ class _WallpaperPainter extends CustomPainter {
 }
 
 class _HomeBrand extends StatelessWidget {
-  const _HomeBrand();
+  const _HomeBrand({this.alignLeft = false});
+
+  final bool alignLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -1463,62 +1490,74 @@ class _HomeBrand extends StatelessWidget {
         final layout = KioskLayoutMetrics.fromConstraints(constraints);
         final compact = layout.isSmall || constraints.maxWidth < 720;
         final logoWidth = (constraints.maxWidth * (compact ? 0.58 : 0.32))
-            .clamp(180.0, layout.portrait ? 400.0 : 320.0)
+            .clamp(
+              180.0,
+              alignLeft
+                  ? 320.0
+                  : layout.portrait
+                  ? 400.0
+                  : 320.0,
+            )
             .toDouble();
 
         return Padding(
           padding: EdgeInsets.only(
-            top: layout.scaled(22, small: 12, large: 30),
+            top: alignLeft ? 0 : layout.scaled(22, small: 12, large: 30),
           ),
           child: Align(
-            alignment: Alignment.topCenter,
-            child: Semantics(
-              label: 'SelfX. Make your business standout.',
-              image: true,
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ClipRect(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        heightFactor: 0.78,
-                        child: Image.asset(
-                          selfxLogoAssetPath,
-                          width: logoWidth,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                          errorBuilder: (_, _, _) => Text(
-                            'SELFX',
-                            style: Theme.of(context).textTheme.displaySmall
-                                ?.copyWith(
-                                  color: const Color(0xFFFF7119),
-                                  fontWeight: FontWeight.w900,
-                                  height: 0.9,
-                                ),
+            alignment: alignLeft ? Alignment.topLeft : Alignment.topCenter,
+            child: SizedBox(
+              width: logoWidth,
+              child: Semantics(
+                label: 'SelfX. Make your business standout.',
+                image: true,
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: 0.78,
+                          child: Image.asset(
+                            selfxLogoAssetPath,
+                            key: const Key('home-brand-logo'),
+                            width: logoWidth,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.high,
+                            errorBuilder: (_, _, _) => Text(
+                              'SELFX',
+                              style: Theme.of(context).textTheme.displaySmall
+                                  ?.copyWith(
+                                    color: const Color(0xFFFF7119),
+                                    fontWeight: FontWeight.w900,
+                                    height: 0.9,
+                                  ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: compact ? 4 : 6),
-                    Text(
-                      'MAKE YOUR BUSINESS STANDOUT',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontSize: logoWidth * 0.048,
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                        shadows: const [
-                          Shadow(
-                            color: Color(0x66000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
+                      SizedBox(height: compact ? 4 : 6),
+                      Text(
+                        'MAKE YOUR BUSINESS STANDOUT',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: Colors.white,
+                              fontSize: logoWidth * 0.048,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                              shadows: const [
+                                Shadow(
+                                  color: Color(0x66000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

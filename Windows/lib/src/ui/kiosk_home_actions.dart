@@ -104,16 +104,24 @@ class KioskHomeActions extends StatelessWidget {
           onPressed: busy ? null : onLiveTryOn,
         ),
     ];
-    return Column(
-      key: const ValueKey('home-categories'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var index = 0; index < cards.length; index++) ...[
-          if (index > 0) const SizedBox(height: 16),
-          cards[index],
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screen = MediaQuery.sizeOf(context);
+        final twoColumns =
+            screen.width > screen.height && constraints.maxWidth >= 700;
+        final cardWidth = twoColumns && cards.length > 1
+            ? (constraints.maxWidth - 18) / 2
+            : constraints.maxWidth.clamp(0.0, 520.0).toDouble();
+        return Wrap(
+          key: const ValueKey('home-categories'),
+          alignment: WrapAlignment.center,
+          spacing: 18,
+          runSpacing: 16,
+          children: [
+            for (final card in cards) SizedBox(width: cardWidth, child: card),
+          ],
+        );
+      },
     );
   }
 

@@ -81,8 +81,12 @@ List<KioskCatalogCategory> dedupeKioskCatalogCategories(
 ) {
   final byKey = <String, KioskCatalogCategory>{};
   final countsByKey = <String, int>{};
+  final groupKeyBySlug = <String, String>{};
   for (final category in categories) {
-    final key = _categoryDedupeKey(category);
+    final slug = category.slug.trim().toLowerCase();
+    final key = slug.isEmpty
+        ? _categoryDedupeKey(category)
+        : groupKeyBySlug.putIfAbsent(slug, () => _categoryDedupeKey(category));
     countsByKey[key] = (countsByKey[key] ?? 0) + category.productCount;
     byKey.putIfAbsent(key, () => category);
   }
@@ -99,11 +103,11 @@ List<KioskCatalogCategory> dedupeKioskCatalogCategories(
 }
 
 String _categoryDedupeKey(KioskCatalogCategory category) {
-  final slug = category.slug.trim().toLowerCase();
-  if (slug.isNotEmpty) {
-    return slug;
+  final name = category.name.trim().toLowerCase();
+  if (name.isNotEmpty) {
+    return name;
   }
-  return category.name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '-');
+  return category.slug.trim().toLowerCase();
 }
 
 class KioskCatalogProductCategory {

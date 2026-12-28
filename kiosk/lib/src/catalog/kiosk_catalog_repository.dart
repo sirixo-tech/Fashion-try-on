@@ -287,6 +287,17 @@ class KioskCatalogRepository extends ChangeNotifier
     String? categorySlug,
   }) {
     final products = snapshot?.products ?? const <KioskCatalogProduct>[];
+    final selectedSlug = categorySlug?.trim();
+    String? selectedName;
+    if (selectedSlug != null && selectedSlug.isNotEmpty) {
+      for (final category
+          in snapshot?.categories ?? const <KioskCatalogCategory>[]) {
+        if (category.slug == selectedSlug) {
+          selectedName = category.name.trim().toLowerCase();
+          break;
+        }
+      }
+    }
     return products
         .where((product) {
           if (!_matchesAudience(product.audience, audience)) {
@@ -295,9 +306,11 @@ class KioskCatalogRepository extends ChangeNotifier
           if (product.productVertical != productVertical) {
             return false;
           }
-          if (categorySlug != null &&
-              categorySlug.trim().isNotEmpty &&
-              product.category.slug != categorySlug.trim()) {
+          if (selectedSlug != null &&
+              selectedSlug.isNotEmpty &&
+              product.category.slug != selectedSlug &&
+              (selectedName == null ||
+                  product.category.name.trim().toLowerCase() != selectedName)) {
             return false;
           }
           return true;

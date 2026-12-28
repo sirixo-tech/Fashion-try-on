@@ -33,6 +33,7 @@ describe.skipIf(!url)("Store-only kiosk catalog — PostgreSQL", () => {
   async function createProduct(
     storeId: string | null,
     vertical: "GARMENT" | "JEWELLERY" = "GARMENT",
+    categoryName?: string,
   ) {
     const categoryId = createSelfxId(),
       id = createSelfxId();
@@ -45,7 +46,7 @@ describe.skipIf(!url)("Store-only kiosk catalog — PostgreSQL", () => {
         catalogKey: categoryId,
         scope,
         organizationId: storeId,
-        name: id,
+        name: categoryName ?? id,
         slug: id,
       },
     });
@@ -102,6 +103,30 @@ describe.skipIf(!url)("Store-only kiosk catalog — PostgreSQL", () => {
     expect(
       (await service.listKioskCategories(stores[0]!, {})).data,
     ).toHaveLength(1);
+  });
+  it("filters every same-named category in the assigned Store", async () => {
+    const first = await createProduct(stores[0]!, "GARMENT", "Tops");
+    const second = await createProduct(stores[0]!, "GARMENT", " tops ");
+    const otherStore = await createProduct(stores[1]!, "GARMENT", "Tops");
+    try {
+      const result = await service.listKioskProducts(stores[0]!, {
+        category: first,
+      });
+      expect(result.data.map((product) => product.id).sort()).toEqual(
+        [first, second].sort(),
+      );
+      expect(result.pagination.total).toBe(2);
+      expect(result.data.map((product) => product.id)).not.toContain(
+        otherStore,
+      );
+    } finally {
+      await db.product.deleteMany({
+        where: { id: { in: [first, second, otherStore] } },
+      });
+      await db.productCategory.deleteMany({
+        where: { slug: { in: [first, second, otherStore] } },
+      });
+    }
   });
   it.each(["GARMENT", "JEWELLERY"] as const)(
     "keeps an empty Store empty for %s despite platform products",

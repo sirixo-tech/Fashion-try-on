@@ -24,4 +24,7 @@ bundled and Store-configured idle videos. Supported codecs depend on the Windows
 installation. If playback fails, the app shows the bundled still wallpaper.
 
 Windows still uses scripted camera capture rather than Android live-frame
-readiness. The Android-only Live Try-On screen is not available in this copy.
+readiness. Live Try-On uses the existing browser stage in Edge WebView2, which
+captures the webcam separately after customer consent. The target PC needs the
+Microsoft Edge WebView2 Runtime, camera access for desktop apps, and a working
+webcam. Test the live processed preview and replay on the installed PC.

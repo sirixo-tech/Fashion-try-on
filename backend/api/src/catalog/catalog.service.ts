@@ -612,7 +612,14 @@ function productWhere(
     conditions.push(Prisma.sql`p.audience = ${query.audience}`);
   }
   if (query.category) {
-    conditions.push(Prisma.sql`c.slug = ${query.category}`);
+    conditions.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM product_categories selected_category
+      WHERE selected_category.slug = ${query.category}
+        AND selected_category.organization_id = p.organization_id
+        AND selected_category.scope = c.scope
+        AND selected_category.active = true
+        AND LOWER(BTRIM(selected_category.name)) = LOWER(BTRIM(c.name))
+    )`);
   }
   return Prisma.join(conditions, " AND ");
 }
