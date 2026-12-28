@@ -96,6 +96,7 @@ type PresentationAssetFormItem = {
   assetRef?: string | null;
   contentType?: string | null;
   sizeBytes?: number | null;
+  durationSeconds?: number | null;
 };
 
 export default function KioskEditPage() {
@@ -113,6 +114,7 @@ export default function KioskEditPage() {
   const [assetUploadLimits, setAssetUploadLimits] = useState({
     maxImageBytes: 12 * 1024 * 1024,
     maxVideoBytes: 80 * 1024 * 1024,
+    maxVideoDurationSeconds: 60,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -161,6 +163,8 @@ export default function KioskEditPage() {
       setAssetUploadLimits({
         maxImageBytes: configuration.assetUpload.maxImageBytes,
         maxVideoBytes: configuration.assetUpload.maxVideoBytes,
+        maxVideoDurationSeconds:
+          configuration.assetUpload.maxVideoDurationSeconds,
       });
       setDisplayName(nextDevice.displayName);
     } catch (caught) {
@@ -239,6 +243,8 @@ export default function KioskEditPage() {
       setAssetUploadLimits({
         maxImageBytes: configuration.assetUpload.maxImageBytes,
         maxVideoBytes: configuration.assetUpload.maxVideoBytes,
+        maxVideoDurationSeconds:
+          configuration.assetUpload.maxVideoDurationSeconds,
       });
       setDisplayName(nextDevice.displayName);
       setSuccessMessage("Kiosk configuration saved successfully.");
@@ -281,6 +287,24 @@ export default function KioskEditPage() {
     try {
       const uploadedAssets: PresentationAssetFormItem[] = [];
       for (const file of uploadableFiles) {
+        let durationSeconds: number | undefined;
+        if (presentationVideoTypes.includes(file.type)) {
+          try {
+            durationSeconds = await videoDurationSeconds(file);
+          } catch {
+            setError("Video duration could not be read.");
+            return;
+          }
+        }
+        if (
+          durationSeconds !== undefined &&
+          durationSeconds > assetUploadLimits.maxVideoDurationSeconds
+        ) {
+          setError(
+            `Presentation videos must be ${assetUploadLimits.maxVideoDurationSeconds} seconds or shorter.`,
+          );
+          return;
+        }
         const intent = await createStoreKioskConfigurationAssetUploadIntent(
           accessToken,
           storeId,
@@ -289,6 +313,7 @@ export default function KioskEditPage() {
             contentType: file.type,
             sizeBytes: file.size,
             fileName: file.name,
+            durationSeconds,
           },
         );
         const response = await fetch(intent.uploadUrl, {
@@ -307,6 +332,7 @@ export default function KioskEditPage() {
           assetRef: intent.assetRef,
           contentType: file.type,
           sizeBytes: file.size,
+          durationSeconds,
         });
       }
       setForm((current) => ({
@@ -866,6 +892,9 @@ function configurationAssets(form: KioskConfigurationForm) {
     ...(asset.assetRef ? { assetRef: asset.assetRef } : {}),
     ...(asset.contentType ? { contentType: asset.contentType } : {}),
     ...(asset.sizeBytes ? { sizeBytes: asset.sizeBytes } : {}),
+    ...(asset.durationSeconds
+      ? { durationSeconds: asset.durationSeconds }
+      : {}),
   }));
 }
 
@@ -916,6 +945,7 @@ function formFromConfiguration(
       assetRef: asset.assetRef,
       contentType: asset.contentType,
       sizeBytes: asset.sizeBytes,
+      durationSeconds: asset.durationSeconds,
     })),
   };
 }
@@ -944,6 +974,28 @@ function validateConfigurationForm(
     return "Slideshow mode requires at least two presentation media files.";
   }
   return null;
+}
+
+function videoDurationSeconds(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    const objectUrl = URL.createObjectURL(file);
+    video.preload = "metadata";
+    video.onloadedmetadata = () => {
+      URL.revokeObjectURL(objectUrl);
+      const duration = Math.ceil(video.duration);
+      if (!Number.isFinite(duration) || duration <= 0) {
+        reject(new Error("Video duration could not be read."));
+        return;
+      }
+      resolve(duration);
+    };
+    video.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Video duration could not be read."));
+    };
+    video.src = objectUrl;
+  });
 }
 
 function formatFileSize(sizeBytes?: number | null): string {

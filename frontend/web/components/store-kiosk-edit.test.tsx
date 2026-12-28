@@ -13,6 +13,7 @@ import {
   getStoreKioskConfiguration,
   updateStoreKiosk,
   updateStoreKioskConfiguration,
+  createStoreKioskConfigurationAssetUploadIntent,
 } from "@/lib/stores";
 import { type KioskConfiguration, type KioskDevice } from "@/lib/kiosks";
 import { SafeApiError } from "@/lib/api";
@@ -122,7 +123,91 @@ beforeEach(() => {
     version: 4,
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function mockVideoMetadata(durationSeconds: number) {
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static override createObjectURL = vi.fn(() => "blob:video");
+      static override revokeObjectURL = vi.fn();
+    },
+  );
+  vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(
+    durationSeconds,
+  );
+  vi.spyOn(HTMLMediaElement.prototype, "src", "set").mockImplementation(
+    function (this: HTMLMediaElement) {
+      queueMicrotask(() => this.dispatchEvent(new Event("loadedmetadata")));
+    },
+  );
+}
+
+it("uploads a short MP4 and saves its duration for this kiosk", async () => {
+  vi.mocked(createStoreKioskConfigurationAssetUploadIntent).mockResolvedValue({
+    assetRef: "kiosk-config/device-a/video.mp4",
+    type: "UPLOADED_IMAGE",
+    label: "video.mp4",
+    uploadUrl: "https://upload.example/video",
+    method: "PUT",
+    expiresAt: "2026-12-28T00:00:00Z",
+    headers: {},
+    maxImageBytes: 12000000,
+    maxVideoBytes: 80000000,
+    maxVideoDurationSeconds: 60,
+    supportedContentTypes: ["video/mp4"],
+  });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+  render(<KioskEditPage />);
+  const input = await screen.findByLabelText("Current start screen media");
+  mockVideoMetadata(9);
+  const file = new File(["video"], "video.mp4", { type: "video/mp4" });
+  fireEvent.change(input, { target: { files: [file] } });
+  await waitFor(() =>
+    expect(createStoreKioskConfigurationAssetUploadIntent).toHaveBeenCalledWith(
+      "identity",
+      "store-a",
+      "device-a",
+      expect.objectContaining({ durationSeconds: 9 }),
+    ),
+  );
+  await waitFor(() =>
+    expect(
+      (screen.getByRole("button", { name: "Save Changes" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+  await waitFor(() =>
+    expect(updateStoreKioskConfiguration).toHaveBeenCalledWith(
+      "identity",
+      "store-a",
+      "device-a",
+      expect.objectContaining({
+        display: expect.objectContaining({
+          assets: [expect.objectContaining({ durationSeconds: 9 })],
+        }),
+      }),
+    ),
+  );
+});
+
+it("rejects an over-limit video before requesting an upload", async () => {
+  render(<KioskEditPage />);
+  const input = await screen.findByLabelText("Current start screen media");
+  mockVideoMetadata(61);
+  fireEvent.change(input, {
+    target: { files: [new File(["video"], "long.mp4", { type: "video/mp4" })] },
+  });
+  expect(
+    await screen.findByText("Presentation videos must be 60 seconds or shorter."),
+  ).toBeTruthy();
+  expect(createStoreKioskConfigurationAssetUploadIntent).not.toHaveBeenCalled();
+});
 
 it("loads and saves only the current Store kiosk, with no assignment selector", async () => {
   render(<KioskEditPage />);

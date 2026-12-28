@@ -1,0 +1,168 @@
+name: selfx_kiosk
+description: SelfX Windows kiosk application.
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.1
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  camera: 0.12.0+2
+  camera_windows: 0.2.6+4
+  audioplayers: 6.8.1
+  opencv_dart: ^2.2.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.5
+  google_mlkit_pose_detection: 0.15.0
+  crypto: ^3.0.6
+  http: ^1.6.0
+  http_parser: ^4.1.2
+  image: ^4.8.0
+  flutter_secure_storage: ^9.2.4
+  qr_flutter: ^4.1.0
+  file_selector: ^1.0.3
+  video_player: ^2.10.0
+  video_player_win: 3.3.2
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+  video_player_platform_interface: ^6.9.0
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+  assets:
+    - assets/audio/capture/countdown_tick.wav
+    - assets/audio/capture/soft/
+    - assets/audio/capture/classic/
+    - assets/audio/capture/digital/
+    - assets/audio/capture/minimal/
+    - assets/config/production.json
+    - assets/branding/
+    - assets/illustrations/
+    - assets/photo_booth/funny/surprise.jpg
+    - assets/photo_booth/funny/space.jpg
+    - assets/photo_booth/funny/cartoon.jpg
+    - assets/photo_booth/funny/tiny-explorer.jpg
+    - assets/photo_booth/funny/underwater.jpg
+    - assets/photo_booth/funny/dinosaur.jpg
+    - assets/photo_booth/funny/pirate.jpg
+    - assets/photo_booth/funny/superhero.jpg
+    - assets/photo_booth/funny/giant-food.jpg
+    - assets/photo_booth/funny/circus.jpg
+    - assets/photo_booth/funny/robot.jpg
+    - assets/photo_booth/funny/fairy-tale.jpg
+    - assets/photo_booth/background/beach.jpg
+    - assets/photo_booth/background/city-night.jpg
+    - assets/photo_booth/background/mountains.jpg
+    - assets/photo_booth/background/garden.jpg
+    - assets/photo_booth/background/snow.jpg
+    - assets/photo_booth/background/forest.jpg
+    - assets/photo_booth/background/desert.jpg
+    - assets/photo_booth/background/sunset.jpg
+    - assets/photo_booth/background/library.jpg
+    - assets/photo_booth/background/castle.jpg
+    - assets/photo_booth/background/cafe.jpg
+    - assets/photo_booth/background/studio.jpg
+    - assets/photo_booth/frames/polaroid.jpg
+    - assets/photo_booth/frames/gallery.jpg
+    - assets/photo_booth/frames/gold.jpg
+    - assets/photo_booth/frames/silver.jpg
+    - assets/photo_booth/frames/black.jpg
+    - assets/photo_booth/frames/white.jpg
+    - assets/photo_booth/frames/wood.jpg
+    - assets/photo_booth/frames/rose.jpg
+    - assets/photo_booth/frames/neon.jpg
+    - assets/photo_booth/frames/pastel.jpg
+    - assets/photo_booth/frames/teal.jpg
+    - assets/photo_booth/frames/vintage.jpg
+    - assets/wallpapers/
+    - assets/videos/
+    - assets/live_try_on/
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope[wght].ttf
+          weight: 600
+        - asset: assets/fonts/Manrope[wght].ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 400
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 500
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 600
+
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package
