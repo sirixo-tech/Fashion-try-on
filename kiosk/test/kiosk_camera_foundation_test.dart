@@ -774,6 +774,69 @@ void main() {
   });
 
   group('Camera orientation calibration', () {
+    test('display dimensions determine capture orientation', () {
+      expect(
+        displayCaptureOrientationForSize(
+          const Size(1080, 1920),
+          DeviceOrientation.landscapeRight,
+        ),
+        DeviceOrientation.portraitUp,
+      );
+      expect(
+        displayCaptureOrientationForSize(
+          const Size(1920, 1080),
+          DeviceOrientation.portraitUp,
+        ),
+        DeviceOrientation.landscapeRight,
+      );
+      expect(
+        displayCaptureOrientationForSize(
+          const Size(1920, 1080),
+          DeviceOrientation.landscapeLeft,
+        ),
+        DeviceOrientation.landscapeLeft,
+      );
+    });
+
+    test('Auto corrects only captured photos that disagree with display', () {
+      expect(
+        captureRotationDegreesForDisplay(
+          mode: CameraOrientationMode.auto,
+          displayOrientation: DeviceOrientation.portraitUp,
+          width: 1920,
+          height: 1080,
+        ),
+        270,
+      );
+      expect(
+        captureRotationDegreesForDisplay(
+          mode: CameraOrientationMode.auto,
+          displayOrientation: DeviceOrientation.portraitUp,
+          width: 1080,
+          height: 1920,
+        ),
+        0,
+      );
+      expect(
+        captureRotationDegreesForDisplay(
+          mode: CameraOrientationMode.auto,
+          displayOrientation: DeviceOrientation.landscapeRight,
+          width: 1080,
+          height: 1920,
+        ),
+        90,
+      );
+      expect(
+        captureRotationDegreesForDisplay(
+          mode: CameraOrientationMode.deg0,
+          displayOrientation: DeviceOrientation.portraitUp,
+          width: 1920,
+          height: 1080,
+        ),
+        0,
+      );
+    });
+
     test('AUTO is the default local camera orientation mode', () async {
       final settings = InMemoryCameraSettingsStore();
 

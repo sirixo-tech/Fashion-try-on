@@ -133,6 +133,40 @@ int quarterTurnsForDegrees(int degrees) {
   return normalizeQuarterTurnDegrees(degrees) ~/ 90;
 }
 
+DeviceOrientation displayCaptureOrientationForSize(
+  Size size,
+  DeviceOrientation reportedOrientation,
+) {
+  final isPortrait = size.height >= size.width;
+  if (isPortrait) {
+    return reportedOrientation == DeviceOrientation.portraitDown
+        ? DeviceOrientation.portraitDown
+        : DeviceOrientation.portraitUp;
+  }
+  return reportedOrientation == DeviceOrientation.landscapeLeft
+      ? DeviceOrientation.landscapeLeft
+      : DeviceOrientation.landscapeRight;
+}
+
+int captureRotationDegreesForDisplay({
+  required CameraOrientationMode mode,
+  required DeviceOrientation displayOrientation,
+  required int width,
+  required int height,
+}) {
+  if (mode != CameraOrientationMode.auto) {
+    return mode.manualDegrees ?? 0;
+  }
+  final displayIsPortrait =
+      displayOrientation == DeviceOrientation.portraitUp ||
+      displayOrientation == DeviceOrientation.portraitDown;
+  final imageIsPortrait = height > width;
+  if (width == height || displayIsPortrait == imageIsPortrait) {
+    return 0;
+  }
+  return displayIsPortrait ? 270 : 90;
+}
+
 FrameDimensions rotatedFrameDimensions(
   FrameDimensions dimensions,
   int degrees,

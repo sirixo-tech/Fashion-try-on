@@ -116,6 +116,7 @@ class CameraPluginService implements CameraService {
     _state.value = _state.value.copyWith(status: CameraStatus.capturing);
     try {
       await stopLiveFrames();
+      await _lockDisplayCaptureOrientation(controller);
       final file = await controller.takePicture();
       final normalization = _currentOrientationResolution();
       final normalizedCapture = await _preserveCapture(
@@ -383,11 +384,26 @@ class CameraPluginService implements CameraService {
       return;
     }
     try {
-      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      final orientation = _displayCaptureOrientation(controller);
+      if (controller.value.lockedCaptureOrientation != orientation) {
+        await controller.lockCaptureOrientation(orientation);
+      }
     } catch (_) {
-      // Capture orientation locking is best-effort; manual normalization below
-      // still keeps SelfX's canonical output consistent when calibration is set.
+      // Some external cameras cannot lock orientation. Normalize the still below.
     }
+  }
+
+  DeviceOrientation _displayCaptureOrientation(
+    camera.CameraController controller,
+  ) {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) {
+      return controller.value.deviceOrientation;
+    }
+    return displayCaptureOrientationForSize(
+      views.first.physicalSize,
+      controller.value.deviceOrientation,
+    );
   }
 
   void _publishReadyState() {
@@ -428,10 +444,9 @@ class CameraPluginService implements CameraService {
     final controller = _controller;
     return _orientationResolver.resolve(
       mode: _orientationMode,
-      displayOrientation:
-          controller?.value.lockedCaptureOrientation ??
-          controller?.value.deviceOrientation ??
-          DeviceOrientation.portraitUp,
+      displayOrientation: controller == null
+          ? DeviceOrientation.portraitUp
+          : _displayCaptureOrientation(controller),
       lensFacingLabel: selected?.facing.name ?? CameraFacing.unknown.name,
       sensorOrientationDegrees: selected?.sensorOrientation,
     );
@@ -441,15 +456,6 @@ class CameraPluginService implements CameraService {
     File source,
     CameraOrientationResolution orientation,
   ) async {
-    final degrees = orientation.effectiveRotationDegrees;
-    if (!orientation.hasManualCorrection || degrees == 0) {
-      return _PreservedCapture(
-        path: await _captureStore.preserveOriginal(source),
-        rotationDegrees: 0,
-        normalized: false,
-      );
-    }
-
     final bytes = await source.readAsBytes();
     final decoded = image.decodeImage(bytes);
     if (decoded == null) {
@@ -458,8 +464,26 @@ class CameraPluginService implements CameraService {
         'Captured image could not be decoded for orientation normalization.',
       );
     }
-    final baked = image.bakeOrientation(decoded);
-    final rotated = image.copyRotate(baked, angle: degrees);
+    final hasExifRotation =
+        decoded.exif.imageIfd.hasOrientation &&
+        decoded.exif.imageIfd.orientation != 1;
+    final baked = hasExifRotation ? image.bakeOrientation(decoded) : decoded;
+    final degrees = captureRotationDegreesForDisplay(
+      mode: orientation.mode,
+      displayOrientation: orientation.displayOrientation,
+      width: baked.width,
+      height: baked.height,
+    );
+    if (!hasExifRotation && degrees == 0) {
+      return _PreservedCapture(
+        path: await _captureStore.preserveOriginal(source),
+        rotationDegrees: 0,
+        normalized: false,
+      );
+    }
+    final rotated = degrees == 0
+        ? baked
+        : image.copyRotate(baked, angle: degrees);
     final targetPath = await _captureStore.createTempCapturePath(
       prefix: 'capture-normalized',
       extension: '.jpg',
