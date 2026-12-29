@@ -381,17 +381,10 @@ export function StorePlanAction({
       </p>
     );
   if (workspace?.billingOwner === "SHOPIFY")
-    return workspace.canManage && workspace.manageUrl ? (
-      <a
-        className={`${buttonVariants({ variant: "outline" })} mt-4 w-full`}
-        href={workspace.manageUrl}
-      >
-        Choose in Shopify
-      </a>
-    ) : (
-      <Button className="mt-4 w-full" variant="outline" disabled>
-        Choose in Shopify
-      </Button>
+    return (
+      <p className="mt-4 text-sm text-muted-foreground">
+        To purchase credits or change your plan, open SelfX in Shopify → Plans.
+      </p>
     );
   const pending = workspace?.payments.some(
     (p) =>

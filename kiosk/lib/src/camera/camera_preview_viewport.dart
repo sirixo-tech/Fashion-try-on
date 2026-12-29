@@ -25,10 +25,9 @@ class CameraPreviewViewport extends StatelessWidget {
         final rawAspectRatio = width == null || height == null || height == 0
             ? fallbackAspectRatio
             : width / height;
-        final aspectRatio = _viewportAwareAspectRatio(
-          rawAspectRatio,
-          constraints,
-        );
+        final aspectRatio = rawAspectRatio <= 0
+            ? fallbackAspectRatio
+            : rawAspectRatio;
         final size = _previewSizeFor(
           constraints: constraints,
           aspectRatio: aspectRatio,
@@ -36,41 +35,19 @@ class CameraPreviewViewport extends StatelessWidget {
         );
 
         return ClipRect(
-          child: Center(
-            child: OverflowBox(
-              minWidth: size.width,
-              maxWidth: size.width,
-              minHeight: size.height,
-              maxHeight: size.height,
-              child: SizedBox(
-                width: size.width,
-                height: size.height,
-                child: preview,
-              ),
+          child: FittedBox(
+            fit: fit,
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox(
+              width: size.width,
+              height: size.height,
+              child: preview,
             ),
           ),
         );
       },
     );
   }
-}
-
-double _viewportAwareAspectRatio(
-  double rawAspectRatio,
-  BoxConstraints constraints,
-) {
-  final safeRaw = rawAspectRatio <= 0 ? 16 / 9 : rawAspectRatio;
-  if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
-    return safeRaw;
-  }
-  final viewportIsPortrait = constraints.maxHeight > constraints.maxWidth;
-  if (viewportIsPortrait && safeRaw > 1) {
-    return 1 / safeRaw;
-  }
-  if (!viewportIsPortrait && safeRaw < 1) {
-    return 1 / safeRaw;
-  }
-  return safeRaw;
 }
 
 Size _previewSizeFor({

@@ -62,22 +62,37 @@ afterEach(() => {
 });
 
 describe("Store plan selection controls", () => {
-  it("routes Shopify billing to Shopify without starting PhonePe checkout", async () => {
-    vi.mocked(selfxApi).mockResolvedValue({
-      ...fixture(),
-      billingOwner: "SHOPIFY",
-      manageUrl:
-        "https://shopify.selfx.test/app?shop=merchant.myshopify.com&panel=plans",
-    });
-    render(<Harness />);
-    const link = await screen.findByRole("link", { name: "Choose in Shopify" });
-    expect(link.getAttribute("href")).toContain("merchant.myshopify.com");
-    expect(
-      vi
-        .mocked(selfxApi)
-        .mock.calls.every(([, init]) => !init?.method || init.method === "GET"),
-    ).toBe(true);
-  });
+  it.each([
+    "https://shopify.selfx.test/app?shop=merchant.myshopify.com&panel=plans",
+    null,
+  ])(
+    "explains Shopify billing without a purchase control (manageUrl: %s)",
+    async (manageUrl) => {
+      vi.mocked(selfxApi).mockResolvedValue({
+        ...fixture(),
+        billingOwner: "SHOPIFY",
+        manageUrl,
+      });
+      render(<Harness />);
+      await screen.findByText(
+        "To purchase credits or change your plan, open SelfX in Shopify → Plans.",
+      );
+      expect(
+        screen.queryByRole("link", { name: "Choose in Shopify" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Choose in Shopify" }),
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Buy credits" })).toBeNull();
+      expect(
+        vi
+          .mocked(selfxApi)
+          .mock.calls.every(
+            ([, init]) => !init?.method || init.method === "GET",
+          ),
+      ).toBe(true);
+    },
+  );
   it("requires explicit terms acceptance and sends a stable, versioned purchase request", async () => {
     vi.mocked(selfxApi).mockResolvedValue(fixture());
     render(<Harness />);
