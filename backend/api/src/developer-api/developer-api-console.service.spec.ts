@@ -22,7 +22,9 @@ describe("DeveloperApiConsoleService", () => {
       },
     );
 
-    const query = queryRaw.mock.calls[0][0] as Prisma.Sql;
+    const query = queryRaw.mock.calls[0]?.[0] as Prisma.Sql | undefined;
+    expect(query).toBeDefined();
+    if (!query) return;
     expect(query.sql).toContain('"organization_id" = ?::uuid');
     expect(query.sql).toContain('"api_key_id" = ?::uuid');
   });
