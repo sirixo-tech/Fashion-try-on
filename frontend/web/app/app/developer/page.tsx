@@ -1,18 +1,33 @@
 "use client";
 import { RegionalDateTime } from "@/lib/regional-settings";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  ActivityIcon,
   BarChart3Icon,
   CheckCircleIcon,
   CopyIcon,
+  DownloadIcon,
+  EyeIcon,
+  LayersIcon,
   KeyRoundIcon,
   LinkIcon,
+  LoaderCircleIcon,
+  PlayIcon,
   PlusIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
+  ShieldCheckIcon,
+  StoreIcon,
   Trash2Icon,
   WebhookIcon,
+  XCircleIcon,
 } from "lucide-react";
 
 import {
@@ -32,6 +47,10 @@ import {
   PageSection,
   SelectMenu,
   StatusBadge,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Table,
   TableBody,
   TableCell,
@@ -161,6 +180,7 @@ export default function DeveloperPage() {
   const [storeOptions, setStoreOptions] = useState<StoreOption[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState("");
   const [platformOverviewMode, setPlatformOverviewMode] = useState(true);
+  const [activeTab, setActiveTab] = useState("usage");
   const [keys, setKeys] = useState<DeveloperApiKey[]>([]);
   const [usage, setUsage] = useState<DeveloperApiUsageSummary | null>(null);
   const [usageRange, setUsageRange] =
@@ -631,23 +651,49 @@ export default function DeveloperPage() {
               <RefreshCwIcon aria-hidden="true" />
               Refresh
             </Button>
-            {canManageSelectedDeveloperApi ? (
-              <Button
-                disabled={!canCreate}
-                onClick={() => setCreateOpen(true)}
-                title={
-                  selectedStoreId
-                    ? undefined
-                    : "Choose one Store before creating an API key."
-                }
-              >
-                <PlusIcon aria-hidden="true" />
-                Create API Key
-              </Button>
-            ) : null}
           </div>
         }
       />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <StoreIcon size={19} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Store context
+            </p>
+            {hasPlatformDeveloperAccess ? (
+              <SelectMenu
+                ariaLabel="Store context"
+                value={selectedStoreId}
+                options={[
+                  { value: "", label: "All Stores" },
+                  ...storeOptions.map((store) => ({
+                    value: store.id,
+                    label: store.name,
+                  })),
+                ]}
+                onChange={(storeId) => {
+                  setSelectedStoreId(storeId);
+                  setActiveTab("usage");
+                }}
+              />
+            ) : (
+              <p className="truncate font-semibold">
+                {selectedStoreName || "Your Store"}
+              </p>
+            )}
+          </div>
+        </div>
+        {!canManageSelectedDeveloperApi ? (
+          <Badge variant="outline" className="gap-1.5">
+            <EyeIcon size={14} aria-hidden="true" />
+            Read only
+          </Badge>
+        ) : null}
+      </div>
 
       {error ? (
         <PageSection>
@@ -658,338 +704,374 @@ export default function DeveloperPage() {
         </PageSection>
       ) : null}
 
-      <PageSection>
-        <div className="grid gap-4 lg:grid-cols-[minmax(17rem,0.35fr)_minmax(0,1fr)]">
-          <TableContainer
-            title="API Context"
-            description="Keys, usage and webhooks are owned by Store tenants."
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (typeof value === "string") setActiveTab(value);
+        }}
+      >
+        <TabsList aria-label="Developer API sections" className="w-full gap-2">
+          <TabsTrigger
+            value="usage"
+            className="min-w-32 gap-2 rounded-none border-b-2 border-transparent px-4 data-active:border-primary data-active:bg-transparent data-active:text-primary data-active:hover:bg-transparent"
           >
-            <div className="space-y-4">
-              {hasPlatformDeveloperAccess ? (
-                <label className="flex flex-col gap-2 text-sm">
-                  <span className="font-medium">Store</span>
-                  <SelectMenu
-                    ariaLabel="Store"
-                    value={selectedStoreId}
-                    options={[
-                      { value: "", label: "All Stores" },
-                      ...storeOptions.map((store) => ({
-                        value: store.id,
-                        label: store.name,
-                      })),
-                    ]}
-                    onChange={setSelectedStoreId}
-                  />
-                </label>
-              ) : (
-                <div className="flex flex-col gap-2 text-sm">
-                  <span className="font-medium">SelfX account</span>
-                  <div className="flex h-10 items-center rounded-md border bg-muted/25 px-3">
-                    {selectedStoreName || "Your Store"}
-                  </div>
-                </div>
-              )}
-              <label className="flex flex-col gap-2 text-sm">
-                <span className="font-medium">Usage range</span>
-                <SelectMenu
-                  ariaLabel="Usage range"
-                  value={usageRange}
-                  options={[
-                    { value: "today", label: "Today" },
-                    { value: "7d", label: "Last 7 days" },
-                    { value: "30d", label: "Last 30 days" },
-                    { value: "90d", label: "Last 90 days" },
-                  ]}
-                  onChange={setUsageRange}
+            <ActivityIcon size={17} aria-hidden="true" /> Usage
+          </TabsTrigger>
+          <TabsTrigger
+            value="keys"
+            className="min-w-32 gap-2 rounded-none border-b-2 border-transparent px-4 data-active:border-primary data-active:bg-transparent data-active:text-primary data-active:hover:bg-transparent"
+          >
+            <KeyRoundIcon size={17} aria-hidden="true" /> API Keys
+          </TabsTrigger>
+          <TabsTrigger
+            value="webhooks"
+            className="min-w-32 gap-2 rounded-none border-b-2 border-transparent px-4 data-active:border-primary data-active:bg-transparent data-active:text-primary data-active:hover:bg-transparent"
+          >
+            <WebhookIcon size={17} aria-hidden="true" /> Webhooks
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="usage" className="space-y-4">
+          <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-[minmax(12rem,0.8fr)_minmax(13rem,0.8fr)_minmax(16rem,1.2fr)]">
+            <label className="flex min-w-0 flex-col gap-2 text-sm">
+              <span className="font-medium">Usage range</span>
+              <SelectMenu
+                ariaLabel="Usage range"
+                value={usageRange}
+                options={[
+                  { value: "today", label: "Today" },
+                  { value: "7d", label: "Last 7 days" },
+                  { value: "30d", label: "Last 30 days" },
+                  { value: "90d", label: "Last 90 days" },
+                ]}
+                onChange={setUsageRange}
+              />
+            </label>
+            <label className="flex min-w-0 flex-col gap-2 text-sm">
+              <span className="font-medium">Catalog source</span>
+              <SelectMenu
+                ariaLabel="Catalog source"
+                value={usageCatalogSource}
+                options={[
+                  { value: "", label: "All sources" },
+                  ...catalogSources,
+                ]}
+                onChange={setUsageCatalogSource}
+              />
+            </label>
+            <label className="flex min-w-0 flex-col gap-2 text-sm md:col-span-2 xl:col-span-1">
+              <span className="font-medium">Product search</span>
+              <div className="relative">
+                <LayersIcon
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-3 text-muted-foreground"
+                  aria-hidden="true"
                 />
-              </label>
-              <label className="flex flex-col gap-2 text-sm">
-                <span className="font-medium">Catalog source</span>
-                <SelectMenu
-                  ariaLabel="Catalog source"
-                  value={usageCatalogSource}
-                  options={[
-                    { value: "", label: "All sources" },
-                    ...catalogSources,
-                  ]}
-                  onChange={setUsageCatalogSource}
-                />
-              </label>
-              <label className="flex flex-col gap-2 text-sm">
-                <span className="font-medium">Product search</span>
                 <Input
+                  className="pl-9"
                   value={usageProductQuery}
                   onChange={(event) => setUsageProductQuery(event.target.value)}
                   placeholder="Name, SKU or external ID"
                 />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <SummaryTile label="Total keys" value={keys.length} />
-                <SummaryTile label="Active" value={activeKeys} />
               </div>
-              <div className="rounded-lg border bg-muted/25 p-3 text-xs leading-5 text-muted-foreground">
-                Use separate keys per integration and revoke any key that is no
-                longer needed. Full secrets are shown only at creation.
-              </div>
-            </div>
-          </TableContainer>
+            </label>
+          </div>
 
+          {loadingConsole ? (
+            <div className="flex items-center gap-2 rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+              <LoaderCircleIcon
+                size={17}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+              Loading usage...
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+                <SummaryTile
+                  label="Runs"
+                  value={usage?.totals.runsCreated ?? 0}
+                  icon={<PlayIcon />}
+                />
+                <SummaryTile
+                  label="Completed"
+                  value={usage?.totals.completedRuns ?? 0}
+                  icon={<CheckCircleIcon />}
+                />
+                <SummaryTile
+                  label="Processing"
+                  value={usage?.totals.processingRuns ?? 0}
+                  icon={<LoaderCircleIcon />}
+                />
+                <SummaryTile
+                  label="Failed"
+                  value={usage?.totals.failedRuns ?? 0}
+                  icon={<XCircleIcon />}
+                />
+                <SummaryTile
+                  label="Generated"
+                  value={usage?.totals.generatedLooks ?? 0}
+                  icon={<ActivityIcon />}
+                />
+                <SummaryTile
+                  label="Downloads"
+                  value={usage?.totals.downloadsCompleted ?? 0}
+                  icon={<DownloadIcon />}
+                />
+              </div>
+              <DailyUsageChart rows={usage?.dailyUsage ?? []} />
+              <div className="grid gap-4 xl:grid-cols-2">
+                <TableContainer
+                  title="Catalog sources"
+                  description="Try-On activity grouped by catalog source."
+                >
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Source</TableHead>
+                        <TableHead>Runs</TableHead>
+                        <TableHead>Generated</TableHead>
+                        <TableHead>Downloads</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {usage?.catalogSourceUsage.length ? (
+                        usage.catalogSourceUsage.map((row) => (
+                          <TableRow key={row.catalogSource ?? "UNSPECIFIED"}>
+                            <TableCell className="font-medium">
+                              {formatCatalogSource(row.catalogSource)}
+                            </TableCell>
+                            <TableCell>{row.runsCreated}</TableCell>
+                            <TableCell>{row.generatedLooks}</TableCell>
+                            <TableCell>{row.downloadsCompleted}</TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={4}>
+                            <EmptyState
+                              icon={<LayersIcon />}
+                              title="No catalog source activity for this range."
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+                <TableContainer
+                  title="Product references"
+                  description="Products used in Public API Try-On runs."
+                >
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Source</TableHead>
+                        <TableHead>Runs</TableHead>
+                        <TableHead>Downloads</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {usage?.productUsage.length ? (
+                        usage.productUsage.map((row) => (
+                          <TableRow
+                            key={`${row.selfxProductId ?? ""}:${row.externalProductId ?? ""}:${row.externalVariantId ?? ""}:${row.sku ?? ""}:${row.productName ?? ""}`}
+                          >
+                            <TableCell>
+                              <div className="font-medium">
+                                {formatProductReference(row)}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {formatProductSubtext(row)}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {formatCatalogSource(row.catalogSource ?? null)}
+                            </TableCell>
+                            <TableCell>{row.runsCreated}</TableCell>
+                            <TableCell>{row.downloadsCompleted}</TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={4}>
+                            <EmptyState
+                              icon={<LinkIcon />}
+                              title="No product references for this range."
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </div>
+            </>
+          )}
+        </TabsContent>
+
+        <TabsContent value="keys" className="space-y-4">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(20rem,1.5fr)]">
+            <SummaryTile
+              label="Total keys"
+              value={keys.length}
+              icon={<KeyRoundIcon />}
+            />
+            <SummaryTile
+              label="Active"
+              value={activeKeys}
+              icon={<ShieldCheckIcon />}
+            />
+            <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ShieldAlertIcon size={21} aria-hidden="true" />
+              </span>
+              <span>
+                Use separate keys per integration and revoke unused keys. Full
+                secrets are shown only at creation.
+              </span>
+            </div>
+          </div>
           <TableContainer
-            title="Public API Usage"
+            title="API Keys"
             description={
-              usage ? (
-                <>
-                  {formatDateTime(usage.range.from)} to{" "}
-                  {formatDateTime(usage.range.to)}
-                </>
-              ) : (
-                "Track external Try-On activity and downloads."
-              )
+              selectedStoreName
+                ? `Keys for ${selectedStoreName}.`
+                : "Keys across all accessible Stores."
+            }
+            actions={
+              canManageSelectedDeveloperApi ? (
+                <Button
+                  disabled={!canCreate}
+                  onClick={() => setCreateOpen(true)}
+                  title={
+                    selectedStoreId
+                      ? undefined
+                      : "Choose one Store before creating an API key."
+                  }
+                >
+                  <PlusIcon aria-hidden="true" /> Create API Key
+                </Button>
+              ) : null
             }
           >
-            {loadingConsole ? (
-              <div className="text-sm text-muted-foreground">
-                Loading usage...
-              </div>
-            ) : (
-              <div className="space-y-5">
-                <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-                  <SummaryTile
-                    label="Runs"
-                    value={usage?.totals.runsCreated ?? 0}
-                  />
-                  <SummaryTile
-                    label="Completed"
-                    value={usage?.totals.completedRuns ?? 0}
-                  />
-                  <SummaryTile
-                    label="Processing"
-                    value={usage?.totals.processingRuns ?? 0}
-                  />
-                  <SummaryTile
-                    label="Failed"
-                    value={usage?.totals.failedRuns ?? 0}
-                  />
-                  <SummaryTile
-                    label="Generated"
-                    value={usage?.totals.generatedLooks ?? 0}
-                  />
-                  <SummaryTile
-                    label="Downloads"
-                    value={usage?.totals.downloadsCompleted ?? 0}
-                  />
-                </div>
-                <DailyUsageChart rows={usage?.dailyUsage ?? []} />
-                <div className="grid gap-4 xl:grid-cols-2">
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">Catalog Sources</h3>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Source</TableHead>
-                          <TableHead>Runs</TableHead>
-                          <TableHead>Generated</TableHead>
-                          <TableHead>Downloads</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {usage?.catalogSourceUsage.length ? (
-                          usage.catalogSourceUsage.map((row) => (
-                            <TableRow key={row.catalogSource ?? "UNSPECIFIED"}>
-                              <TableCell className="font-medium">
-                                {formatCatalogSource(row.catalogSource)}
-                              </TableCell>
-                              <TableCell>{row.runsCreated}</TableCell>
-                              <TableCell>{row.generatedLooks}</TableCell>
-                              <TableCell>{row.downloadsCompleted}</TableCell>
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={4}>
-                              No catalog source activity for this range.
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">
-                      Product References
-                    </h3>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Product</TableHead>
-                          <TableHead>Source</TableHead>
-                          <TableHead>Runs</TableHead>
-                          <TableHead>Downloads</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {usage?.productUsage.length ? (
-                          usage.productUsage.map((row) => (
-                            <TableRow
-                              key={`${row.selfxProductId ?? ""}:${
-                                row.externalProductId ?? ""
-                              }:${row.externalVariantId ?? ""}:${
-                                row.sku ?? ""
-                              }:${row.productName ?? ""}`}
-                            >
-                              <TableCell>
-                                <div className="font-medium">
-                                  {formatProductReference(row)}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                  {formatProductSubtext(row)}
-                                </div>
-                              </TableCell>
-                              <TableCell>
-                                {formatCatalogSource(row.catalogSource ?? null)}
-                              </TableCell>
-                              <TableCell>{row.runsCreated}</TableCell>
-                              <TableCell>{row.downloadsCompleted}</TableCell>
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={4}>
-                              No product references for this range.
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-              </div>
-            )}
-          </TableContainer>
-        </div>
-      </PageSection>
-
-      <PageSection>
-        <TableContainer
-          title="API Keys"
-          description={
-            selectedStoreName
-              ? `Keys for ${selectedStoreName}.`
-              : "Keys across all accessible Stores."
-          }
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Prefix</TableHead>
-                <TableHead>Environment</TableHead>
-                <TableHead>Scopes</TableHead>
-                <TableHead>Last Used</TableHead>
-                <TableHead>Status</TableHead>
-                {canManageSelectedDeveloperApi ? (
-                  <TableHead className="text-right">Actions</TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={canManageSelectedDeveloperApi ? 7 : 6}>
-                    Loading API keys...
-                  </TableCell>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Prefix</TableHead>
+                  <TableHead>Environment</TableHead>
+                  <TableHead>Scopes</TableHead>
+                  <TableHead>Last Used</TableHead>
+                  <TableHead>Status</TableHead>
+                  {canManageSelectedDeveloperApi ? (
+                    <TableHead className="text-right">Actions</TableHead>
+                  ) : null}
                 </TableRow>
-              ) : keys.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={canManageSelectedDeveloperApi ? 7 : 6}>
-                    No Developer API keys have been created yet.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                keys.map((key) => (
-                  <TableRow key={key.id}>
-                    <TableCell>
-                      <div className="font-medium">{key.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {key.storeName}
-                      </div>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={canManageSelectedDeveloperApi ? 7 : 6}>
+                      <EmptyState
+                        icon={<LoaderCircleIcon className="animate-spin" />}
+                        title="Loading API keys..."
+                      />
                     </TableCell>
-                    <TableCell>
-                      <code className="rounded-md border bg-muted/40 px-2 py-1 text-xs">
-                        {key.keyPrefix}...
-                      </code>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={
-                          key.environment === "LIVE"
-                            ? "border-orange-200 bg-orange-50 text-orange-700"
-                            : "border-blue-200 bg-blue-50 text-blue-700"
-                        }
-                      >
-                        {key.environment.toLowerCase()}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex max-w-72 flex-wrap gap-1.5">
-                        {key.scopes.map((scope) => (
-                          <Badge key={scope} variant="secondary">
-                            {scope}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {formatDateTime(key.lastUsedAt)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={key.status} />
-                    </TableCell>
-                    {canManageSelectedDeveloperApi ? (
-                      <TableCell className="text-right">
-                        {key.status === "ACTIVE" ? (
-                          <ConfirmDialog
-                            title="Revoke API key?"
-                            description={`Revoke ${key.name}? Existing integrations using this key will stop working.`}
-                            confirmLabel="Revoke"
-                            destructive
-                            onConfirm={() => void revokeKey(key.id)}
-                            trigger={
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={saving}
-                              >
-                                <Trash2Icon aria-hidden="true" />
-                                Revoke
-                              </Button>
-                            }
-                          />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            Revoked
-                          </span>
-                        )}
-                      </TableCell>
-                    ) : null}
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </PageSection>
+                ) : keys.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={canManageSelectedDeveloperApi ? 7 : 6}>
+                      <EmptyState
+                        icon={<KeyRoundIcon />}
+                        title="No Developer API keys have been created yet."
+                      />
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  keys.map((key) => (
+                    <TableRow key={key.id}>
+                      <TableCell>
+                        <div className="font-medium">{key.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {key.storeName}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <code className="rounded-md border bg-muted/40 px-2 py-1 text-xs">
+                          {key.keyPrefix}...
+                        </code>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={
+                            key.environment === "LIVE"
+                              ? "border-orange-200 bg-orange-50 text-orange-700"
+                              : "border-blue-200 bg-blue-50 text-blue-700"
+                          }
+                        >
+                          {key.environment.toLowerCase()}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex max-w-72 flex-wrap gap-1.5">
+                          {key.scopes.map((scope) => (
+                            <Badge key={scope} variant="secondary">
+                              {scope}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {formatDateTime(key.lastUsedAt)}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={key.status} />
+                      </TableCell>
+                      {canManageSelectedDeveloperApi ? (
+                        <TableCell className="text-right">
+                          {key.status === "ACTIVE" ? (
+                            <ConfirmDialog
+                              title="Revoke API key?"
+                              description={`Revoke ${key.name}? Existing integrations using this key will stop working.`}
+                              confirmLabel="Revoke"
+                              destructive
+                              onConfirm={() => void revokeKey(key.id)}
+                              trigger={
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={saving}
+                                >
+                                  <Trash2Icon aria-hidden="true" /> Revoke
+                                </Button>
+                              }
+                            />
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              Revoked
+                            </span>
+                          )}
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </TabsContent>
 
-      <PageSection>
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(24rem,0.9fr)]">
+        <TabsContent value="webhooks" className="space-y-4">
           <TableContainer
             title="Webhooks"
             description="Send signed events when Public API Try-On runs complete or fail."
             actions={
               canManageSelectedDeveloperApi ? (
                 <Button
-                  size="sm"
                   disabled={!canManageWebhookForSelection || saving}
                   onClick={() => openWebhookDialog()}
                   title={
@@ -998,8 +1080,7 @@ export default function DeveloperPage() {
                       : "Choose one Store before creating a webhook."
                   }
                 >
-                  <WebhookIcon aria-hidden="true" />
-                  Add Webhook
+                  <WebhookIcon aria-hidden="true" /> Add webhook
                 </Button>
               ) : null
             }
@@ -1009,7 +1090,7 @@ export default function DeveloperPage() {
                 <TableRow>
                   <TableHead>Endpoint</TableHead>
                   <TableHead>Events</TableHead>
-                  <TableHead>Latest Delivery</TableHead>
+                  <TableHead>Latest delivery</TableHead>
                   <TableHead>Status</TableHead>
                   {canManageSelectedDeveloperApi ? (
                     <TableHead className="text-right">Actions</TableHead>
@@ -1020,13 +1101,19 @@ export default function DeveloperPage() {
                 {loadingConsole ? (
                   <TableRow>
                     <TableCell colSpan={canManageSelectedDeveloperApi ? 5 : 4}>
-                      Loading webhooks...
+                      <EmptyState
+                        icon={<LoaderCircleIcon className="animate-spin" />}
+                        title="Loading webhooks..."
+                      />
                     </TableCell>
                   </TableRow>
                 ) : webhooks.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={canManageSelectedDeveloperApi ? 5 : 4}>
-                      No webhook endpoints have been configured yet.
+                      <EmptyState
+                        icon={<WebhookIcon />}
+                        title="No webhook endpoints have been configured yet."
+                      />
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -1099,8 +1186,8 @@ export default function DeveloperPage() {
           </TableContainer>
 
           <TableContainer
-            title="Recent Deliveries"
-            description="Latest webhook attempts for the selected context."
+            title="Recent deliveries"
+            description="Latest webhook attempts for the selected Store."
           >
             <Table>
               <TableHeader>
@@ -1113,11 +1200,21 @@ export default function DeveloperPage() {
               <TableBody>
                 {loadingConsole ? (
                   <TableRow>
-                    <TableCell colSpan={3}>Loading deliveries...</TableCell>
+                    <TableCell colSpan={3}>
+                      <EmptyState
+                        icon={<LoaderCircleIcon className="animate-spin" />}
+                        title="Loading deliveries..."
+                      />
+                    </TableCell>
                   </TableRow>
                 ) : deliveries.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3}>No deliveries yet.</TableCell>
+                    <TableCell colSpan={3}>
+                      <EmptyState
+                        icon={<ActivityIcon />}
+                        title="No deliveries yet."
+                      />
+                    </TableCell>
                   </TableRow>
                 ) : (
                   deliveries.map((delivery) => (
@@ -1145,8 +1242,8 @@ export default function DeveloperPage() {
               </TableBody>
             </Table>
           </TableContainer>
-        </div>
-      </PageSection>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
@@ -1404,14 +1501,41 @@ export default function DeveloperPage() {
   );
 }
 
-function SummaryTile({ label, value }: { label: string; value: number }) {
+function SummaryTile({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: number;
+  icon?: ReactNode;
+}) {
   return (
-    <div className="rounded-lg border bg-background p-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <BarChart3Icon size={14} aria-hidden="true" />
-        {label}
+    <div className="rounded-xl border bg-card p-4">
+      <div className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-[18px]"
+        >
+          {icon ?? <BarChart3Icon aria-hidden="true" />}
+        </span>
+        <span>{label}</span>
       </div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
+      <div className="mt-2 text-3xl font-semibold tracking-tight">{value}</div>
+    </div>
+  );
+}
+
+function EmptyState({ icon, title }: { icon: ReactNode; title: string }) {
+  return (
+    <div className="flex min-h-24 flex-col items-center justify-center gap-2 py-4 text-center text-sm text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:size-5"
+      >
+        {icon}
+      </span>
+      <span>{title}</span>
     </div>
   );
 }

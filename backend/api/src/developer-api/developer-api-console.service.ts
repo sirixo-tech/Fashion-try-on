@@ -415,10 +415,10 @@ export class DeveloperApiConsoleService {
       Prisma.sql`"created_at" <= ${range.to}`,
     ];
     if (query.storeId) {
-      filters.push(Prisma.sql`"organization_id" = ${query.storeId}`);
+      filters.push(Prisma.sql`"organization_id" = ${query.storeId}::uuid`);
     }
     if (query.apiKeyId) {
-      filters.push(Prisma.sql`"api_key_id" = ${query.apiKeyId}`);
+      filters.push(Prisma.sql`"api_key_id" = ${query.apiKeyId}::uuid`);
     }
     if (query.catalogSource) {
       filters.push(Prisma.sql`"catalog_source" = ${query.catalogSource}`);
