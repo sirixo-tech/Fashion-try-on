@@ -593,6 +593,7 @@ export class PaymentGatewayTestsService {
       where: {
         status: { not: "SUCCEEDED" },
         nextCheckAt: { lte: now },
+        expiresAt: { gt: now },
         OR: [{ leaseUntil: null }, { leaseUntil: { lte: now } }],
       },
       select: { id: true },
