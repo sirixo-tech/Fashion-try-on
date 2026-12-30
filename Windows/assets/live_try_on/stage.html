@@ -7,6 +7,7 @@
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #05070a; }
     #stage { position: relative; width: 100%; height: 100%; }
     video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070a; }
+    #camera, #result, #last-frame, #playback { transform: scaleX(-1); }
     #result, #last-frame, #playback { transition: transform 180ms ease-out; }
     [hidden] { display: none !important; }
   </style>
@@ -63,7 +64,6 @@
     let recordingChunks = [];
     let recordingFailed = false;
     let playbackUrl = null;
-    let playbackReady = false;
     let recordingStartedAt = 0;
     let recordedDuration = 0;
 
@@ -130,7 +130,7 @@
       const clipSide = (stage.clientWidth - fittedWidth) / 2 + fittedWidth * lockedMargin;
       for (const surface of [resultVideo, lastFrame, playbackVideo]) {
         surface.style.clipPath = `inset(0 ${clipSide * 100 / stage.clientWidth}% 0 ${clipSide * 100 / stage.clientWidth}%)`;
-        surface.style.transform = `scale(${zoom})`;
+        surface.style.transform = `scaleX(-1) scale(${zoom})`;
       }
       postStreamInfo('padding-removed', { contentLeftPct: Math.round(lockedMargin * 100), zoom: Math.round(zoom * 100) / 100 });
     }
@@ -156,7 +156,6 @@
       playbackVideo.hidden = true;
       if (playbackUrl) URL.revokeObjectURL(playbackUrl);
       playbackUrl = null;
-      playbackReady = false;
       recordingChunks = [];
       recordingFailed = false;
       recordingStartedAt = 0;
@@ -235,22 +234,17 @@
       }
       playbackUrl = URL.createObjectURL(blob);
       playbackVideo.src = playbackUrl;
-      playbackReady = false;
       playbackVideo.onloadeddata = () => {
-        playbackReady = true;
-        playbackVideo.hidden = false;
-        lastFrame.hidden = true;
         post({ type: 'replayReady' });
         postPlaybackProgress();
       };
       playbackVideo.onerror = () => {
-        playbackReady = false;
         playbackVideo.hidden = true;
         lastFrame.hidden = !hasProcessedFrame;
         post({ type: 'replayUnavailable', hasFrame: hasProcessedFrame });
       };
       playbackVideo.load();
-      playbackVideo.onplay = () => { post({ type: 'playbackState', playing: true }); postPlaybackProgress(); };
+      playbackVideo.onplay = () => { playbackVideo.hidden = false; lastFrame.hidden = true; post({ type: 'playbackState', playing: true }); postPlaybackProgress(); };
       playbackVideo.onpause = () => { post({ type: 'playbackState', playing: false }); postPlaybackProgress(); };
       playbackVideo.onended = () => { post({ type: 'playbackState', playing: false }); postPlaybackProgress(); };
       playbackVideo.ontimeupdate = postPlaybackProgress;
@@ -653,6 +647,7 @@
       const hasFrame = showResult && hasProcessedFrame;
       cameraVideo.hidden = true;
       resultVideo.hidden = true;
+      lastFrame.hidden = !hasFrame;
       const activeConnection = connection;
       connection = null;
       const disconnectPromise = (async () => {
@@ -667,7 +662,7 @@
       const recordingPromise = finishRecording(showResult && liveNotified);
       const [hasVideo] = await Promise.all([recordingPromise, disconnectPromise]);
       const hasResult = hasFrame || hasVideo;
-      lastFrame.hidden = !hasFrame || (hasVideo && playbackReady);
+      lastFrame.hidden = !hasFrame;
       connection = null;
       connecting = false;
       resultVideo.srcObject = null;

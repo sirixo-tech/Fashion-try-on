@@ -9,12 +9,14 @@ class CameraPreviewViewport extends StatelessWidget {
     required this.preview,
     this.fit = BoxFit.contain,
     this.fallbackAspectRatio = 16 / 9,
+    this.matchViewportOrientation = false,
   });
 
   final CameraState state;
   final Widget preview;
   final BoxFit fit;
   final double fallbackAspectRatio;
+  final bool matchViewportOrientation;
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +27,37 @@ class CameraPreviewViewport extends StatelessWidget {
         final rawAspectRatio = width == null || height == null || height == 0
             ? fallbackAspectRatio
             : width / height;
-        final aspectRatio = rawAspectRatio <= 0
+        var aspectRatio = rawAspectRatio <= 0
             ? fallbackAspectRatio
             : rawAspectRatio;
+        if (matchViewportOrientation &&
+            (constraints.maxHeight > constraints.maxWidth) ==
+                (aspectRatio > 1)) {
+          aspectRatio = 1 / aspectRatio;
+        }
         final size = _previewSizeFor(
           constraints: constraints,
           aspectRatio: aspectRatio,
           fit: fit,
         );
 
+        if (matchViewportOrientation) {
+          return ClipRect(
+            child: Center(
+              child: OverflowBox(
+                minWidth: size.width,
+                maxWidth: size.width,
+                minHeight: size.height,
+                maxHeight: size.height,
+                child: SizedBox(
+                  width: size.width,
+                  height: size.height,
+                  child: preview,
+                ),
+              ),
+            ),
+          );
+        }
         return ClipRect(
           child: FittedBox(
             fit: fit,

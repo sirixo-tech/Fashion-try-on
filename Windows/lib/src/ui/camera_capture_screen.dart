@@ -204,6 +204,11 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen> {
                 _PreviewPanel(
                   starting: _starting,
                   state: cameraState,
+                  matchViewportOrientation:
+                      (widget.purpose == PhotoAcquisitionPurpose.model ||
+                          widget.purpose == PhotoAcquisitionPurpose.garment) &&
+                      widget.onPhotoBoothPhotoReady == null &&
+                      jewelleryRequirements == null,
                   preview: widget.controller.cameraService.buildPreview(
                     context,
                   ),
@@ -450,12 +455,14 @@ class _PreviewPanel extends StatelessWidget {
   const _PreviewPanel({
     required this.starting,
     required this.state,
+    required this.matchViewportOrientation,
     required this.preview,
     required this.onRetry,
   });
 
   final bool starting;
   final CameraState state;
+  final bool matchViewportOrientation;
   final Widget preview;
   final VoidCallback onRetry;
 
@@ -470,7 +477,8 @@ class _PreviewPanel extends StatelessWidget {
           ? CameraPreviewViewport(
               state: state,
               preview: preview,
-              fit: BoxFit.contain,
+              fit: BoxFit.cover,
+              matchViewportOrientation: matchViewportOrientation,
             )
           : _CameraStateView(
               starting: starting,

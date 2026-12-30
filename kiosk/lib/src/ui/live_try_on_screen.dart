@@ -592,6 +592,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         !_ending &&
         !_showResult &&
         _error == null;
+    final transitioning = openingCamera || _connecting || _ending;
     return Column(
       children: [
         Expanded(
@@ -702,7 +703,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                     ),
                   ),
                 ),
-              if (!_showResult)
+              if (!_showResult && !transitioning)
                 Positioned(
                   top: topInset + layout.scaled(20, small: 12, large: 28),
                   left: layout.pagePadding,
@@ -744,7 +745,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                     ],
                   ),
                 ),
-              if (_error != null)
+              if (_error != null && !transitioning)
                 Positioned(
                   left: layout.pagePadding,
                   right: layout.pagePadding,
@@ -794,7 +795,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                   bottom: 8,
                   child: _buildReplayControls(layout),
                 ),
-              if (!_showResult || _live || _connecting)
+              if ((!_showResult || _live || _connecting) && !transitioning)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -838,7 +839,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                     ),
                   ),
                 ),
-              if (openingCamera || _connecting || _ending)
+              if (transitioning)
                 Positioned.fill(
                   child: _buildSessionTransition(
                     layout,
@@ -865,7 +866,7 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
       extraLarge: 250,
     );
     return ColoredBox(
-      color: const Color(0xff08090d),
+      color: openingCamera ? const Color(0xff08090d) : const Color(0xcc08090d),
       child: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: layout.pagePadding),
