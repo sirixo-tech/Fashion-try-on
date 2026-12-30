@@ -33,6 +33,10 @@
     const pending = new Map();
     let camera = null;
     let sdk = null;
+    let sdkRuntimePromise = null;
+    let startRequestedAt = 0;
+    let sessionRequestedAt = 0;
+    let firstOutputFrameReported = false;
     let connection = null;
     let controller = null;
     let reference = null;
@@ -59,6 +63,7 @@
     let recordingChunks = [];
     let recordingFailed = false;
     let playbackUrl = null;
+    let playbackReady = false;
     let recordingStartedAt = 0;
     let recordedDuration = 0;
 
@@ -80,6 +85,25 @@
       code: ['string', 'number'].includes(typeof error?.code)
         ? String(error.code).slice(0, 64) : '',
     });
+    const reportStartupTiming = (stage, elapsedMs) => post({
+      type: 'startupTiming', stage, elapsedMs: Math.max(0, Math.round(elapsedMs)),
+    });
+    function prepareSdkRuntime() {
+      if (!sdkRuntimePromise) {
+        const startedAt = performance.now();
+        sdkRuntimePromise = (async () => {
+          const loaded = await import('https://api.ikawn.com/sdk/mirror.js');
+          await loaded.prepareMirrorRuntime();
+          sdk = loaded;
+          reportStartupTiming('runtime-prepared', performance.now() - startedAt);
+          return loaded;
+        })().catch((error) => {
+          sdkRuntimePromise = null;
+          throw error;
+        });
+      }
+      return sdkRuntimePromise;
+    }
 
     function postStreamInfo(event, bounds) {
       const settings = remoteTrack?.getSettings?.() || {};
@@ -132,6 +156,7 @@
       playbackVideo.hidden = true;
       if (playbackUrl) URL.revokeObjectURL(playbackUrl);
       playbackUrl = null;
+      playbackReady = false;
       recordingChunks = [];
       recordingFailed = false;
       recordingStartedAt = 0;
@@ -210,40 +235,27 @@
       }
       playbackUrl = URL.createObjectURL(blob);
       playbackVideo.src = playbackUrl;
-      playbackVideo.hidden = false;
-      let timeoutId;
-      const playablePromise = Promise.race([
-        new Promise((resolve) => {
-          playbackVideo.onloadeddata = () => resolve(true);
-          playbackVideo.onerror = () => resolve(false);
-          if (playbackVideo.readyState >= 2) resolve(true);
-        }),
-        new Promise((resolve) => { timeoutId = setTimeout(() => resolve(false), 5000); }),
-      ]);
-      playbackVideo.load();
-      const playable = await playablePromise;
-      clearTimeout(timeoutId);
-      if (!playable) {
-        postStreamInfo('recording-unplayable');
-        playbackVideo.removeAttribute('src');
-        playbackVideo.load();
+      playbackReady = false;
+      playbackVideo.onloadeddata = () => {
+        playbackReady = true;
+        playbackVideo.hidden = false;
+        lastFrame.hidden = true;
+        post({ type: 'replayReady' });
+        postPlaybackProgress();
+      };
+      playbackVideo.onerror = () => {
+        playbackReady = false;
         playbackVideo.hidden = true;
-        URL.revokeObjectURL(playbackUrl);
-        playbackUrl = null;
-        return false;
-      }
+        lastFrame.hidden = !hasProcessedFrame;
+        post({ type: 'replayUnavailable', hasFrame: hasProcessedFrame });
+      };
+      playbackVideo.load();
       playbackVideo.onplay = () => { post({ type: 'playbackState', playing: true }); postPlaybackProgress(); };
       playbackVideo.onpause = () => { post({ type: 'playbackState', playing: false }); postPlaybackProgress(); };
       playbackVideo.onended = () => { post({ type: 'playbackState', playing: false }); postPlaybackProgress(); };
       playbackVideo.ontimeupdate = postPlaybackProgress;
       playbackVideo.onseeked = postPlaybackProgress;
       playbackVideo.ondurationchange = postPlaybackProgress;
-      playbackVideo.onerror = () => {
-        playbackVideo.hidden = true;
-        lastFrame.hidden = !hasProcessedFrame;
-        post({ type: 'replayUnavailable', hasFrame: hasProcessedFrame });
-      };
-      playbackVideo.hidden = false;
       postPlaybackProgress();
       postStreamInfo('recording-ready', { mimeType: blob.type, bytes: blob.size });
       return true;
@@ -320,13 +332,18 @@
           }
         }
         if (visiblePixels < 4) return;
-        let edgeRows = 0;
-        for (let y = 0; y < probe.height; y++) {
-          const leftIndex = (y * probe.width + left) * 4;
-          const rightIndex = (y * probe.width + right) * 4;
-          if (Math.max(pixels[leftIndex], pixels[leftIndex + 1], pixels[leftIndex + 2]) > 16 &&
-              Math.max(pixels[rightIndex], pixels[rightIndex + 1], pixels[rightIndex + 2]) > 16) edgeRows++;
-        }
+        const darkColumnRatio = (x) => {
+          let darkPixels = 0;
+          for (let y = 0; y < probe.height; y++) {
+            const index = (y * probe.width + x) * 4;
+            if (Math.max(pixels[index], pixels[index + 1], pixels[index + 2]) <= 24) darkPixels++;
+          }
+          return darkPixels / probe.height;
+        };
+        let leftPadding = 0;
+        let rightPadding = 0;
+        while (leftPadding < probe.width * 0.45 && darkColumnRatio(leftPadding) >= 0.9) leftPadding++;
+        while (rightPadding < probe.width * 0.45 && darkColumnRatio(probe.width - 1 - rightPadding) >= 0.9) rightPadding++;
         const scale = Math.min(1, 1280 / Math.max(resultVideo.videoWidth, resultVideo.videoHeight));
         const width = Math.max(1, Math.round(resultVideo.videoWidth * scale));
         const height = Math.max(1, Math.round(resultVideo.videoHeight * scale));
@@ -340,11 +357,11 @@
         pictureHeight = resultVideo.videoHeight;
         lastValidAt = now;
         if (!lockedMargin && marginSamples < 4) {
-          const leftMargin = left / probe.width;
-          const rightMargin = (probe.width - 1 - right) / probe.width;
+          const leftMargin = leftPadding / probe.width;
+          const rightMargin = rightPadding / probe.width;
           if (leftMargin >= 0.12 && rightMargin >= 0.12 &&
-              Math.abs(leftMargin - rightMargin) <= 0.07 && right - left >= 8 &&
-              edgeRows >= probe.height * 0.6) {
+              Math.abs(leftMargin - rightMargin) <= 0.08 &&
+              right - left >= 8) {
             safeMargin = Math.min(safeMargin, leftMargin, rightMargin);
             marginSamples++;
             if (marginSamples === 4) {
@@ -357,6 +374,7 @@
             postStreamInfo('padding-not-confirmed');
           }
         }
+        if (marginSamples < 4) return;
         beginRecording(resultVideo.srcObject);
         if (!liveNotified) {
           liveNotified = true;
@@ -396,6 +414,10 @@
       if (resultVideo.requestVideoFrameCallback) {
         const onFrame = (now) => {
           if (ending) return;
+          if (!firstOutputFrameReported) {
+            firstOutputFrameReported = true;
+            reportStartupTiming('first-output-frame', performance.now() - startRequestedAt);
+          }
           lastReceivedAt = Date.now();
           if (now - lastSampleAt >= 400) {
             lastSampleAt = now;
@@ -413,6 +435,10 @@
           const nextTime = resultVideo.currentTime || 0;
           if ((typeof nextCount === 'number' && nextCount > frameCount) ||
               (typeof nextCount !== 'number' && nextTime > playbackTime)) {
+            if (!firstOutputFrameReported) {
+              firstOutputFrameReported = true;
+              reportStartupTiming('first-output-frame', performance.now() - startRequestedAt);
+            }
             if (typeof nextCount === 'number') frameCount = nextCount;
             playbackTime = nextTime;
             lastReceivedAt = Date.now();
@@ -516,6 +542,7 @@
 
     function sessionProvider({ queue }) {
       const requestId = crypto.randomUUID();
+      sessionRequestedAt = performance.now();
       return new Promise((resolve, reject) => {
         pending.set(requestId, { resolve, reject });
         post({ type: 'sessionRequest', requestId, queue: queue !== false });
@@ -526,12 +553,18 @@
       const callbacks = pending.get(requestId);
       if (!callbacks) return;
       pending.delete(requestId);
+      if (sessionRequestedAt) {
+        reportStartupTiming('session-response', performance.now() - sessionRequestedAt);
+        sessionRequestedAt = 0;
+      }
       if (error) callbacks.reject(new Error(error));
       else callbacks.resolve(response);
     }
 
     async function start() {
       if (!camera || !reference || connecting || connection) return;
+      startRequestedAt = performance.now();
+      firstOutputFrameReported = false;
       clearReplay();
       ending = false;
       connecting = true;
@@ -540,11 +573,10 @@
       lastFrame.hidden = true;
       controller = new AbortController();
       post({ type: 'connecting' });
-      let phase = 'sdk-import';
+      let phase = 'sdk-runtime';
       try {
-        sdk ||= await import('https://api.ikawn.com/sdk/mirror.js');
-        phase = 'sdk-prepare';
-        await sdk.prepareMirrorRuntime();
+        await prepareSdkRuntime();
+        reportStartupTiming('runtime-ready-after-start', performance.now() - startRequestedAt);
         const client = sdk.createMirrorClient({
           sessionProvider,
           onQueue: ({ position }) => post({ type: 'queue', position }),
@@ -559,6 +591,7 @@
           capability: 'tryon', referenceImage: reference, signal: controller.signal,
           onRemoteStream: (stream) => {
             if (ending) return;
+            reportStartupTiming('remote-stream', performance.now() - startRequestedAt);
             resultVideo.srcObject = stream;
             resultVideo.hidden = false;
             cameraVideo.hidden = true;
@@ -620,30 +653,35 @@
       const hasFrame = showResult && hasProcessedFrame;
       cameraVideo.hidden = true;
       resultVideo.hidden = true;
-      const hasVideo = await finishRecording(showResult && liveNotified);
+      const activeConnection = connection;
+      connection = null;
+      const disconnectPromise = (async () => {
+        try {
+          await activeConnection?.disconnect();
+        } catch (_) {
+          fail('Session closure could not be confirmed.');
+        }
+      })();
+      if (camera) camera.getTracks().forEach((track) => track.stop());
+      camera = null;
+      const recordingPromise = finishRecording(showResult && liveNotified);
+      const [hasVideo] = await Promise.all([recordingPromise, disconnectPromise]);
       const hasResult = hasFrame || hasVideo;
-      lastFrame.hidden = !hasFrame || hasVideo;
-      try {
-        await connection?.disconnect();
-      } catch (_) {
-        fail('Session closure could not be confirmed.');
-      } finally {
-        connection = null;
-        connecting = false;
-        resultVideo.srcObject = null;
-        resultVideo.onloadedmetadata = null;
-        resultVideo.onresize = null;
-        resultVideo.onwaiting = null;
-        resultVideo.onstalled = null;
-        resultVideo.onerror = null;
-        if (camera) camera.getTracks().forEach((track) => track.stop());
-        camera = null;
-        post({ type: 'stopped', hasResult, hasVideo });
-        selectedCamera = '';
-      }
+      lastFrame.hidden = !hasFrame || (hasVideo && playbackReady);
+      connection = null;
+      connecting = false;
+      resultVideo.srcObject = null;
+      resultVideo.onloadedmetadata = null;
+      resultVideo.onresize = null;
+      resultVideo.onwaiting = null;
+      resultVideo.onstalled = null;
+      resultVideo.onerror = null;
+      post({ type: 'stopped', hasResult, hasVideo });
+      selectedCamera = '';
     }
 
     window.selfxLive = { openCamera, setReference, resolveSession, start, stop, togglePlayback, replay, seekTo, clearReplay };
+    void prepareSdkRuntime().catch((error) => diagnose('sdk-prewarm', error));
     post({ type: 'ready' });
   </script>
 </body>

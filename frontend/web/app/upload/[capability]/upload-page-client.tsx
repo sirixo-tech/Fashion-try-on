@@ -148,7 +148,7 @@ export function CustomerUploadPageClient({
       return;
     }
     if (nextFile.size > maxImageBytes) {
-      setMessage("File too large.");
+      setMessage(`File too large. Choose an image up to ${Math.round(maxImageBytes / (1024 * 1024))} MB.`);
       return;
     }
     if (!supportedTypes.includes(nextFile.type)) {

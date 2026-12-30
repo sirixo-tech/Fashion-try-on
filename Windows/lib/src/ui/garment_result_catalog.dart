@@ -183,7 +183,9 @@ class _GarmentResultCatalogState extends State<GarmentResultCatalog> {
       );
       final garmentHeight = cardWidth + 38;
       const categoriesHeight = 60.0;
-      const footerHeight = 72.0;
+      final showBuyAction =
+          !_hasSelection && widget.singleLook && widget.onBuy != null;
+      final footerHeight = showBuyAction ? 140.0 : 72.0;
       const gaps = 24.0;
       final imageHeight = math.max(
         260.0,
@@ -283,39 +285,42 @@ class _GarmentResultCatalogState extends State<GarmentResultCatalog> {
               height: footerHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
+                child: Column(
                   children: [
-                    if (_hasSelection)
-                      const Spacer()
-                    else
-                      Expanded(
-                        child: SelfxActionPulse(
-                          enabled: !disabled && widget.downloadEnabled,
-                          child: SelfxKioskButton(
-                            key: const Key('get-my-looks'),
-                            label: widget.singleLook
-                                ? 'Download My Looks'
-                                : 'Get My Looks',
-                            icon: Icons.download_outlined,
-                            minHeight: 56,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 10,
-                            ),
-                            backgroundColor: SelfxKioskTokens.primary,
-                            foregroundColor: Colors.white,
-                            onPressed: disabled || !widget.downloadEnabled
-                                ? null
-                                : () => unawaited(_run(widget.onGetMyLooks)),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(width: 12),
                     Expanded(
-                      child: !_hasSelection && widget.singleLook
-                          ? widget.onBuy == null
-                                ? const SizedBox.shrink()
-                                : SelfxKioskButton(
+                      child: Row(
+                        children: [
+                          if (_hasSelection)
+                            const Spacer()
+                          else
+                            Expanded(
+                              child: SelfxActionPulse(
+                                enabled: !disabled && widget.downloadEnabled,
+                                child: SelfxKioskButton(
+                                  key: const Key('get-my-looks'),
+                                  label: widget.singleLook
+                                      ? 'Download My Looks'
+                                      : 'Get My Looks',
+                                  icon: Icons.download_outlined,
+                                  minHeight: 56,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                  backgroundColor: SelfxKioskTokens.primary,
+                                  foregroundColor: Colors.white,
+                                  onPressed: disabled || !widget.downloadEnabled
+                                      ? null
+                                      : () => unawaited(
+                                          _run(widget.onGetMyLooks),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: showBuyAction
+                                ? SelfxKioskButton(
                                     key: Key('buy-this-look'),
                                     label: 'Buy This Look',
                                     icon: Icons.shopping_bag_outlined,
@@ -327,55 +332,84 @@ class _GarmentResultCatalogState extends State<GarmentResultCatalog> {
                                     ),
                                     onPressed: disabled ? null : widget.onBuy,
                                   )
-                          : SelfxActionPulse(
-                              enabled: _hasSelection && !disabled,
-                              child: SelfxKioskButton(
-                                key: Key(
-                                  _hasSelection
-                                      ? 'result-continue'
-                                      : 'finish-try-on',
-                                ),
-                                label: _hasSelection
-                                    ? 'Continue'
-                                    : 'Back to Home',
-                                variant: _hasSelection
-                                    ? SelfxKioskButtonVariant.primary
-                                    : SelfxKioskButtonVariant.ghost,
-                                borderColor: _hasSelection
-                                    ? SelfxKioskTokens.primary
-                                    : SelfxKioskTokens.borderStrong,
-                                icon: _hasSelection
-                                    ? Icons.arrow_forward
-                                    : Icons.home_outlined,
-                                backgroundColor: _hasSelection
-                                    ? SelfxKioskTokens.primary
-                                    : Colors.white,
-                                foregroundColor: _hasSelection
-                                    ? Colors.white
-                                    : SelfxKioskTokens.textPrimary,
-                                minHeight: 56,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 10,
-                                ),
-                                onPressed: _hasSelection
-                                    ? disabled
+                                : SelfxActionPulse(
+                                    enabled: _hasSelection && !disabled,
+                                    child: SelfxKioskButton(
+                                      key: Key(
+                                        _hasSelection
+                                            ? 'result-continue'
+                                            : 'finish-try-on',
+                                      ),
+                                      label: _hasSelection
+                                          ? 'Continue'
+                                          : 'Back to Home',
+                                      variant: _hasSelection
+                                          ? SelfxKioskButtonVariant.primary
+                                          : SelfxKioskButtonVariant.ghost,
+                                      borderColor: _hasSelection
+                                          ? SelfxKioskTokens.primary
+                                          : SelfxKioskTokens.borderStrong,
+                                      icon: _hasSelection
+                                          ? Icons.arrow_forward
+                                          : Icons.home_outlined,
+                                      backgroundColor: _hasSelection
+                                          ? SelfxKioskTokens.primary
+                                          : Colors.white,
+                                      foregroundColor: _hasSelection
+                                          ? Colors.white
+                                          : SelfxKioskTokens.textPrimary,
+                                      minHeight: 56,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 10,
+                                      ),
+                                      onPressed: _hasSelection
+                                          ? disabled
+                                                ? null
+                                                : () => unawaited(
+                                                    _run(
+                                                      _nextSelected
+                                                          ? widget
+                                                                .onContinueNextPick
+                                                          : () => widget
+                                                                .onContinue(
+                                                                  _selected!,
+                                                                ),
+                                                    ),
+                                                  )
+                                          : _finishing
                                           ? null
-                                          : () => unawaited(
-                                              _run(
-                                                _nextSelected
-                                                    ? widget.onContinueNextPick
-                                                    : () => widget.onContinue(
-                                                        _selected!,
-                                                      ),
-                                              ),
-                                            )
-                                    : _finishing
-                                    ? null
-                                    : () => unawaited(_finish()),
-                              ),
-                            ),
+                                          : () => unawaited(_finish()),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
+                    if (showBuyAction) const SizedBox(height: 4),
+                    if (showBuyAction)
+                      Expanded(
+                        child: SelfxActionPulse(
+                          enabled: !disabled,
+                          child: SelfxKioskButton(
+                            key: const Key('finish-try-on'),
+                            label: 'Back to Home',
+                            variant: SelfxKioskButtonVariant.ghost,
+                            borderColor: SelfxKioskTokens.borderStrong,
+                            icon: Icons.home_outlined,
+                            backgroundColor: Colors.white,
+                            foregroundColor: SelfxKioskTokens.textPrimary,
+                            minHeight: 56,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
+                            ),
+                            onPressed: _finishing
+                                ? null
+                                : () => unawaited(_finish()),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

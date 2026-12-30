@@ -271,6 +271,13 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
         unawaited(_handleStopped(data));
       case 'playbackState':
         if (mounted) setState(() => _playbackPlaying = data['playing'] == true);
+      case 'replayReady':
+        if (mounted) {
+          setState(() {
+            _videoReplayAvailable = true;
+            _resultAvailable = true;
+          });
+        }
       case 'playbackProgress':
         final position = data['position'];
         final duration = data['duration'];
@@ -320,6 +327,11 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
           '${data['contentRightPct'] ?? '-'}% '
           'zoom=${data['zoom'] ?? '-'} codec=${data['mimeType'] ?? '-'} '
           'recordedBytes=${data['bytes'] ?? '-'}',
+        );
+      case 'startupTiming':
+        debugPrint(
+          'LIVE_TRYON_STARTUP stage=${data['stage'] ?? 'unknown'} '
+          'elapsedMs=${data['elapsedMs'] ?? '-'}',
         );
       case 'diagnostic':
         debugPrint(
@@ -573,6 +585,13 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
     final actionBottom = bottomInset + layout.scaled(24, small: 16, large: 34);
     final resultHeaderHeight =
         safePadding.top + layout.scaled(88, small: 72, large: 104);
+    final openingCamera =
+        !_cameraReady &&
+        !_connecting &&
+        !_live &&
+        !_ending &&
+        !_showResult &&
+        _error == null;
     return Column(
       children: [
         Expanded(
@@ -819,11 +838,213 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                     ),
                   ),
                 ),
+              if (openingCamera || _connecting || _ending)
+                Positioned.fill(
+                  child: _buildSessionTransition(
+                    layout,
+                    openingCamera: openingCamera,
+                  ),
+                ),
             ],
           ),
         ),
         if (_showResult) SafeArea(top: false, child: _buildCatalog(layout)),
       ],
+    );
+  }
+
+  Widget _buildSessionTransition(
+    KioskLayoutMetrics layout, {
+    required bool openingCamera,
+  }) {
+    final ending = _ending;
+    final iconSize = layout.scaled(
+      190,
+      small: 132,
+      large: 220,
+      extraLarge: 250,
+    );
+    return ColoredBox(
+      color: const Color(0xff08090d),
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: layout.pagePadding),
+          child: Column(
+            children: [
+              SizedBox(
+                height: layout.scaled(76, small: 64, large: 88),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _LiveOverlayButton(
+                        icon: Icons.arrow_back,
+                        label: 'Back',
+                        onPressed: ending ? null : () => unawaited(_back()),
+                      ),
+                    ),
+                    Text(
+                      'Live Try-On',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: layout.scaled(24, small: 18, large: 28),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.access_time_rounded,
+                            color: SelfxKioskTokens.primary,
+                            size: layout.scaled(26, small: 20, large: 30),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            ending
+                                ? _formatTime(_secondsLeft)
+                                : openingCamera
+                                ? 'Opening'
+                                : 'Starting',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: layout.scaled(22, small: 16, large: 26),
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: iconSize,
+                        height: iconSize,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: SelfxKioskTokens.primary.withValues(
+                                      alpha: 0.18,
+                                    ),
+                                    blurRadius: iconSize * 0.35,
+                                    spreadRadius: iconSize * 0.04,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox.expand(
+                              child: CircularProgressIndicator(
+                                strokeWidth: layout.scaled(
+                                  9,
+                                  small: 7,
+                                  large: 11,
+                                ),
+                                color: SelfxKioskTokens.primary,
+                                backgroundColor: SelfxKioskTokens.primary
+                                    .withValues(alpha: 0.2),
+                              ),
+                            ),
+                            Icon(
+                              openingCamera
+                                  ? Icons.camera_alt_outlined
+                                  : Icons.videocam_outlined,
+                              color: Colors.white,
+                              size: iconSize * 0.4,
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: layout.scaled(54, small: 28, large: 62)),
+                      Text(
+                        ending
+                            ? 'Ending session…'
+                            : openingCamera
+                            ? 'Opening camera…'
+                            : 'Starting Live Try-On…',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: layout.scaled(42, small: 30, large: 48),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        ending
+                            ? 'Preparing your replay.'
+                            : openingCamera
+                            ? 'Please wait.'
+                            : 'Connecting to your camera and preparing your session.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: layout.scaled(24, small: 18, large: 28),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.only(
+                  bottom: layout.scaled(24, small: 12, large: 32),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Container(
+                    width: double.infinity,
+                    height: layout.scaled(86, small: 68, large: 96),
+                    decoration: BoxDecoration(
+                      color: const Color(0xff24252b),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: layout.scaled(28, small: 22, large: 32),
+                          height: layout.scaled(28, small: 22, large: 32),
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: Colors.white70,
+                          ),
+                        ),
+                        const SizedBox(width: 18),
+                        Text(
+                          'Please wait…',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: layout.scaled(28, small: 22, large: 32),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1001,17 +1222,13 @@ class _LiveTryOnScreenState extends State<LiveTryOnScreen>
                         SizedBox(width: layout.scaled(10, small: 8, large: 14)),
                     itemBuilder: (context, index) {
                       if (index == _products.length) {
-                        return SizedBox(
+                        return _PulsingLoadMoreCard(
+                          key: const Key('live-try-on-load-more'),
                           width: layout.scaled(140, small: 112, large: 170),
-                          child: SelfxKioskButton(
-                            key: const Key('live-try-on-load-more'),
-                            label: _loadingMore ? 'Loading…' : 'Load More',
-                            icon: _loadingMore ? null : Icons.expand_more,
-                            onPressed: _loadingMore
-                                ? null
-                                : () =>
-                                      unawaited(_loadResultCatalog(more: true)),
-                          ),
+                          height: productHeight,
+                          loading: _loadingMore,
+                          onTap: () =>
+                              unawaited(_loadResultCatalog(more: true)),
                         );
                       }
                       final product = _products[index];
@@ -1258,6 +1475,94 @@ class _LiveCatalogOption extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PulsingLoadMoreCard extends StatefulWidget {
+  const _PulsingLoadMoreCard({
+    super.key,
+    required this.width,
+    required this.height,
+    required this.loading,
+    required this.onTap,
+  });
+
+  final double width;
+  final double height;
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  State<_PulsingLoadMoreCard> createState() => _PulsingLoadMoreCardState();
+}
+
+class _PulsingLoadMoreCardState extends State<_PulsingLoadMoreCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 950),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _pulse,
+    builder: (context, child) => Transform.scale(
+      scale: widget.loading ? 1 : 0.98 + _pulse.value * 0.02,
+      child: child,
+    ),
+    child: SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: Material(
+        color: SelfxKioskTokens.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: widget.loading ? null : widget.onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: SelfxKioskTokens.primary, width: 1.5),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.loading)
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: SelfxKioskTokens.primary,
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.add_circle_outline,
+                    color: SelfxKioskTokens.primary,
+                    size: widget.height * 0.28,
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  widget.loading ? 'Loading…' : 'Load more',
+                  style: TextStyle(
+                    color: SelfxKioskTokens.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: widget.height * 0.12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 String _formatTime(int seconds) =>

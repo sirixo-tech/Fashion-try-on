@@ -472,7 +472,7 @@ class _PreviewPanel extends StatelessWidget {
           ? CameraPreviewViewport(
               state: state,
               preview: preview,
-              fit: BoxFit.cover,
+              fit: BoxFit.contain,
             )
           : _CameraStateView(
               starting: starting,
