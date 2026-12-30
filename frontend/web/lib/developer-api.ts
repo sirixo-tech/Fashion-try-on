@@ -241,6 +241,36 @@ export function revokeDeveloperApiKey(
   );
 }
 
+export function updateDeveloperApiKeyScopes(
+  accessToken: string,
+  keyId: string,
+  scopes: DeveloperApiKeyScope[],
+  storeScoped = false,
+): Promise<DeveloperApiKey> {
+  return selfxApi<DeveloperApiKey>(
+    `${storeScoped ? "/api/v1/store/developer/api-keys" : "/api/v1/admin/developer/api-keys"}/${keyId}/scopes`,
+    {
+      method: "PATCH",
+      accessToken,
+      body: JSON.stringify({ scopes }),
+    },
+  );
+}
+
+export function deleteDeveloperApiKey(
+  accessToken: string,
+  keyId: string,
+  storeScoped = false,
+): Promise<void> {
+  return selfxApi<void>(
+    `${storeScoped ? "/api/v1/store/developer/api-keys" : "/api/v1/admin/developer/api-keys"}/${keyId}`,
+    {
+      method: "DELETE",
+      accessToken,
+    },
+  );
+}
+
 export function getDeveloperApiUsageSummary(
   accessToken: string,
   input: {

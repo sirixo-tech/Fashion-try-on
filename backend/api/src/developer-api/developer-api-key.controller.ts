@@ -1,7 +1,20 @@
-import { Body, Controller, Get, Param, Post, Query, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
@@ -24,6 +37,7 @@ import {
   DeveloperApiKeyDto,
   DeveloperApiKeyListQueryDto,
   DeveloperApiKeyListResponseDto,
+  UpdateDeveloperApiKeyScopesDto,
 } from "./dto/developer-api-key.dto.js";
 
 @ApiTags("Developer API")
@@ -84,6 +98,34 @@ export class DeveloperApiKeyController {
     return this.apiKeys.revokeKey(user.id, keyId);
   }
 
+  @Patch(":keyId/scopes")
+  @ApiOperation({ summary: "Update scopes for a Developer API key" })
+  @ApiOkResponse({ type: DeveloperApiKeyDto })
+  async updateScopes(
+    @Req() request: FastifyRequest,
+    @Param("keyId", SelfxUuidParamPipe) keyId: string,
+    @Body() dto: UpdateDeveloperApiKeyScopesDto,
+  ): Promise<DeveloperApiKeyDto> {
+    const user = await this.requireDeveloperPermission(request, [
+      PLATFORM_PERMISSIONS.developerApiManage,
+    ]);
+    return this.apiKeys.updateScopes(user.id, keyId, dto.scopes);
+  }
+
+  @Delete(":keyId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Delete a revoked Developer API key" })
+  @ApiNoContentResponse()
+  async delete(
+    @Req() request: FastifyRequest,
+    @Param("keyId", SelfxUuidParamPipe) keyId: string,
+  ): Promise<void> {
+    const user = await this.requireDeveloperPermission(request, [
+      PLATFORM_PERMISSIONS.developerApiManage,
+    ]);
+    await this.apiKeys.deleteRevokedKey(user.id, keyId);
+  }
+
   private async requireDeveloperPermission(
     request: FastifyRequest,
     platformPermissions: readonly PlatformPermission[],
@@ -92,7 +134,13 @@ export class DeveloperApiKeyController {
       request.headers.authorization,
     );
     for (const permission of platformPermissions) {
-      if (await this.platformAuthorization.hasPermission(user.id, permission, user.authSessionId)) {
+      if (
+        await this.platformAuthorization.hasPermission(
+          user.id,
+          permission,
+          user.authSessionId,
+        )
+      ) {
         return user;
       }
     }

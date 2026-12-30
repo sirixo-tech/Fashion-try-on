@@ -70,6 +70,14 @@ export class CreateDeveloperApiKeyDto {
   expiresAt?: string | null;
 }
 
+export class UpdateDeveloperApiKeyScopesDto {
+  @ApiProperty({ enum: apiKeyScopeOptions, isArray: true })
+  @IsArray()
+  @ArrayMaxSize(apiKeyScopeOptions.length)
+  @IsIn(apiKeyScopeOptions, { each: true })
+  scopes!: ApiKeyScope[];
+}
+
 export class DeveloperApiKeyDto {
   @ApiProperty()
   id!: string;

@@ -53,7 +53,9 @@ describe("StoreDeveloperApiController", () => {
     const listKeys = vi.fn().mockResolvedValue({ data: [], pagination: {} });
     const controller = new StoreDeveloperApiController(
       {
-        requireAccessUser: vi.fn().mockResolvedValue({ id: "user-1" }),
+        requireAccessUser: vi
+          .fn()
+          .mockResolvedValue({ id: "user-1", authSessionId: "session-1" }),
       } as never,
       {
         getCurrentStore: vi
@@ -74,9 +76,48 @@ describe("StoreDeveloperApiController", () => {
       "user-1",
       "store-1",
       "developer_api.view",
+      "session-1",
     );
     expect(listKeys).toHaveBeenCalledWith(
       expect.objectContaining({ storeId: "store-1" }),
     );
+  });
+
+  it("keeps scope updates and key deletion scoped to the current Store", async () => {
+    const updateScopes = vi.fn().mockResolvedValue({ id: "key-1" });
+    const deleteRevokedKey = vi.fn().mockResolvedValue(undefined);
+    const controller = new StoreDeveloperApiController(
+      {
+        requireAccessUser: vi
+          .fn()
+          .mockResolvedValue({ id: "user-1", authSessionId: "session-1" }),
+      } as never,
+      {
+        getCurrentStore: vi
+          .fn()
+          .mockResolvedValue({ store: { id: "store-1" } }),
+      } as never,
+      {
+        requireStoreResourcePermission: vi.fn().mockResolvedValue(undefined),
+      } as never,
+      { assertStoreHasFeature: vi.fn().mockResolvedValue(undefined) } as never,
+      {
+        storeIdForKey: vi.fn().mockResolvedValue("store-1"),
+        updateScopes,
+        deleteRevokedKey,
+      } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await controller.updateKeyScopes(request, "key-1", {
+      scopes: ["tryon:read"],
+    });
+    await controller.deleteKey(request, "key-1");
+
+    expect(updateScopes).toHaveBeenCalledWith("user-1", "key-1", [
+      "tryon:read",
+    ]);
+    expect(deleteRevokedKey).toHaveBeenCalledWith("user-1", "key-1");
   });
 });

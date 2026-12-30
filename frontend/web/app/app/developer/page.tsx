@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   ActivityIcon,
+  BanIcon,
   BarChart3Icon,
   CheckCircleIcon,
   CopyIcon,
@@ -19,12 +20,12 @@ import {
   KeyRoundIcon,
   LinkIcon,
   LoaderCircleIcon,
+  PencilIcon,
   PlayIcon,
   PlusIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  StoreIcon,
   Trash2Icon,
   WebhookIcon,
   XCircleIcon,
@@ -68,12 +69,14 @@ import { SafeApiError } from "@/lib/api";
 import {
   createDeveloperApiKey,
   createDeveloperApiWebhook,
+  deleteDeveloperApiKey,
   disableDeveloperApiWebhook,
   getDeveloperApiUsageSummary,
   listDeveloperApiKeys,
   listDeveloperApiWebhookDeliveries,
   listDeveloperApiWebhooks,
   revokeDeveloperApiKey,
+  updateDeveloperApiKeyScopes,
   updateDeveloperApiWebhook,
   type DeveloperApiCatalogSource,
   type DeveloperApiDailyUsage,
@@ -205,6 +208,10 @@ export default function DeveloperPage() {
     name: string;
     secret: string;
   } | null>(null);
+  const [scopeEditKey, setScopeEditKey] = useState<DeveloperApiKey | null>(
+    null,
+  );
+  const [scopeDraft, setScopeDraft] = useState<DeveloperApiKeyScope[]>([]);
   const [webhookSecret, setWebhookSecret] = useState<{
     url: string;
     secret: string;
@@ -470,6 +477,64 @@ export default function DeveloperPage() {
     }
   }
 
+  function openScopeEditor(key: DeveloperApiKey) {
+    setScopeEditKey(key);
+    setScopeDraft([...key.scopes]);
+  }
+
+  function toggleScopeEdit(scope: DeveloperApiKeyScope) {
+    setScopeDraft((current) =>
+      current.includes(scope)
+        ? current.filter((entry) => entry !== scope)
+        : [...current, scope],
+    );
+  }
+
+  async function saveKeyScopes() {
+    if (
+      !accessToken ||
+      !scopeEditKey ||
+      !canManageSelectedDeveloperApi ||
+      scopeDraft.length === 0
+    ) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await updateDeveloperApiKeyScopes(
+        accessToken,
+        scopeEditKey.id,
+        scopeDraft,
+        storeScoped,
+      );
+      setKeys((current) =>
+        current.map((key) => (key.id === updated.id ? updated : key)),
+      );
+      setScopeEditKey(null);
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteKey(keyId: string) {
+    if (!accessToken || !canManageSelectedDeveloperApi) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await deleteDeveloperApiKey(accessToken, keyId, storeScoped);
+      setKeys((current) => current.filter((key) => key.id !== keyId));
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveWebhook() {
     if (!accessToken || !canManageWebhookForSelection) {
       return;
@@ -634,66 +699,20 @@ export default function DeveloperPage() {
         title="Developer / API"
         description={
           hasPlatformDeveloperAccess
-            ? `Detailed API keys, usage and webhooks for ${selectedStoreName || "the selected Store"}.`
-            : "Manage API keys, track Public API usage and configure webhooks for your Store."
+            ? `Detailed API keys, usage and webhooks for ${selectedStoreName || "all accessible Stores"}.`
+            : `Manage API keys, track Public API usage and configure webhooks for ${selectedStoreName || "your Store"}.`
         }
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {hasPlatformDeveloperAccess ? (
-              <Button
-                variant="outline"
-                onClick={() => setPlatformOverviewMode(true)}
-              >
-                Platform overview
-              </Button>
-            ) : null}
-            <Button variant="outline" onClick={() => void refreshAll()}>
-              <RefreshCwIcon aria-hidden="true" />
-              Refresh
+          hasPlatformDeveloperAccess ? (
+            <Button
+              variant="outline"
+              onClick={() => setPlatformOverviewMode(true)}
+            >
+              Platform overview
             </Button>
-          </div>
+          ) : null
         }
       />
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <StoreIcon size={19} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Store context
-            </p>
-            {hasPlatformDeveloperAccess ? (
-              <SelectMenu
-                ariaLabel="Store context"
-                value={selectedStoreId}
-                options={[
-                  { value: "", label: "All Stores" },
-                  ...storeOptions.map((store) => ({
-                    value: store.id,
-                    label: store.name,
-                  })),
-                ]}
-                onChange={(storeId) => {
-                  setSelectedStoreId(storeId);
-                  setActiveTab("usage");
-                }}
-              />
-            ) : (
-              <p className="truncate font-semibold">
-                {selectedStoreName || "Your Store"}
-              </p>
-            )}
-          </div>
-        </div>
-        {!canManageSelectedDeveloperApi ? (
-          <Badge variant="outline" className="gap-1.5">
-            <EyeIcon size={14} aria-hidden="true" />
-            Read only
-          </Badge>
-        ) : null}
-      </div>
 
       {error ? (
         <PageSection>
@@ -710,26 +729,57 @@ export default function DeveloperPage() {
           if (typeof value === "string") setActiveTab(value);
         }}
       >
-        <TabsList aria-label="Developer API sections" className="w-full gap-2">
-          <TabsTrigger
-            value="usage"
-            className="min-w-32 gap-2 rounded-none border-b-2 border-transparent px-4 data-active:border-primary data-active:bg-transparent data-active:text-primary data-active:hover:bg-transparent"
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b">
+          <TabsList
+            aria-label="Developer API sections"
+            className="gap-1 border-0 p-0"
           >
-            <ActivityIcon size={17} aria-hidden="true" /> Usage
-          </TabsTrigger>
-          <TabsTrigger
-            value="keys"
-            className="min-w-32 gap-2 rounded-none border-b-2 border-transparent px-4 data-active:border-primary data-active:bg-transparent data-active:text-primary data-active:hover:bg-transparent"
-          >
-            <KeyRoundIcon size={17} aria-hidden="true" /> API Keys
-          </TabsTrigger>
-          <TabsTrigger
-            value="webhooks"
-            className="min-w-32 gap-2 rounded-none border-b-2 border-transparent px-4 data-active:border-primary data-active:bg-transparent data-active:text-primary data-active:hover:bg-transparent"
-          >
-            <WebhookIcon size={17} aria-hidden="true" /> Webhooks
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger
+              value="usage"
+              className="min-h-12 gap-2 rounded-none border-b-[3px] border-transparent px-4 text-base data-active:border-primary data-active:bg-transparent data-active:text-foreground data-active:hover:bg-transparent"
+            >
+              <ActivityIcon size={17} aria-hidden="true" /> Usage
+            </TabsTrigger>
+            <TabsTrigger
+              value="keys"
+              className="min-h-12 gap-2 rounded-none border-b-[3px] border-transparent px-4 text-base data-active:border-primary data-active:bg-transparent data-active:text-foreground data-active:hover:bg-transparent"
+            >
+              <KeyRoundIcon size={17} aria-hidden="true" /> API Keys
+            </TabsTrigger>
+            <TabsTrigger
+              value="webhooks"
+              className="min-h-12 gap-2 rounded-none border-b-[3px] border-transparent px-4 text-base data-active:border-primary data-active:bg-transparent data-active:text-foreground data-active:hover:bg-transparent"
+            >
+              <WebhookIcon size={17} aria-hidden="true" /> Webhooks
+            </TabsTrigger>
+          </TabsList>
+          <div className="flex flex-wrap items-center gap-3 pb-2">
+            {hasPlatformDeveloperAccess ? (
+              <SelectMenu
+                ariaLabel="Store"
+                value={selectedStoreId}
+                options={[
+                  { value: "", label: "All Stores" },
+                  ...storeOptions.map((store) => ({
+                    value: store.id,
+                    label: store.name,
+                  })),
+                ]}
+                onChange={(storeId) => {
+                  setSelectedStoreId(storeId);
+                  setActiveTab("usage");
+                }}
+              />
+            ) : !canManageSelectedDeveloperApi ? (
+              <Badge variant="outline" className="gap-1.5">
+                <EyeIcon size={14} aria-hidden="true" /> Read only
+              </Badge>
+            ) : null}
+            <Button variant="outline" onClick={() => void refreshAll()}>
+              <RefreshCwIcon aria-hidden="true" /> Refresh
+            </Button>
+          </div>
+        </div>
 
         <TabsContent value="usage" className="space-y-4">
           <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-[minmax(12rem,0.8fr)_minmax(13rem,0.8fr)_minmax(16rem,1.2fr)]">
@@ -1034,26 +1084,51 @@ export default function DeveloperPage() {
                       {canManageSelectedDeveloperApi ? (
                         <TableCell className="text-right">
                           {key.status === "ACTIVE" ? (
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={saving}
+                                onClick={() => openScopeEditor(key)}
+                              >
+                                <PencilIcon aria-hidden="true" /> Edit scopes
+                              </Button>
+                              <ConfirmDialog
+                                title="Revoke API key?"
+                                description={`Revoke ${key.name}? Existing integrations using this key will stop working.`}
+                                confirmLabel="Revoke"
+                                destructive
+                                onConfirm={() => void revokeKey(key.id)}
+                                trigger={
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={saving}
+                                  >
+                                    <BanIcon aria-hidden="true" /> Revoke
+                                  </Button>
+                                }
+                              />
+                            </div>
+                          ) : (
                             <ConfirmDialog
-                              title="Revoke API key?"
-                              description={`Revoke ${key.name}? Existing integrations using this key will stop working.`}
-                              confirmLabel="Revoke"
+                              title="Delete revoked API key?"
+                              description={`Delete ${key.name} from the API key list? Its credential will be permanently unusable, while usage and audit history remain.`}
+                              confirmLabel="Delete key"
                               destructive
-                              onConfirm={() => void revokeKey(key.id)}
+                              onConfirm={() => void deleteKey(key.id)}
                               trigger={
                                 <Button
                                   variant="outline"
-                                  size="sm"
+                                  size="icon"
                                   disabled={saving}
+                                  aria-label={`Delete revoked API key ${key.name}`}
+                                  title="Delete revoked key"
                                 >
-                                  <Trash2Icon aria-hidden="true" /> Revoke
+                                  <Trash2Icon aria-hidden="true" />
                                 </Button>
                               }
                             />
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              Revoked
-                            </span>
                           )}
                         </TableCell>
                       ) : null}
@@ -1244,6 +1319,55 @@ export default function DeveloperPage() {
           </TableContainer>
         </TabsContent>
       </Tabs>
+
+      <Dialog
+        open={Boolean(scopeEditKey)}
+        onOpenChange={(open) => {
+          if (!open) setScopeEditKey(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit API key scopes</DialogTitle>
+            <DialogDescription>
+              Update permissions for {scopeEditKey?.name}. The same key stays in
+              place; removed permissions stop working immediately.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {apiKeyScopes.map((scope) => (
+              <label
+                key={scope.value}
+                className="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+              >
+                <input
+                  type="checkbox"
+                  checked={scopeDraft.includes(scope.value)}
+                  onChange={() => toggleScopeEdit(scope.value)}
+                  className="mt-1 size-4"
+                />
+                <span>
+                  <span className="block font-medium">{scope.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {scope.description}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setScopeEditKey(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={saving || scopeDraft.length === 0}
+              onClick={() => void saveKeyScopes()}
+            >
+              Save scopes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>

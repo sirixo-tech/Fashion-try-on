@@ -27,11 +27,15 @@ export const DEVELOPER_API_ERROR_CODES = {
   keyScopeInvalid: "DEVELOPER_API_KEY_SCOPE_INVALID",
   keyEnvironmentInvalid: "DEVELOPER_API_KEY_ENVIRONMENT_INVALID",
   keyAlreadyRevoked: "DEVELOPER_API_KEY_ALREADY_REVOKED",
+  keyNotActive: "DEVELOPER_API_KEY_NOT_ACTIVE",
+  keyMustBeRevoked: "DEVELOPER_API_KEY_MUST_BE_REVOKED",
 } as const;
 
 const DEVELOPER_API_AUDIT_ACTIONS = {
   keyCreated: "DEVELOPER_API_KEY_CREATED",
   keyRevoked: "DEVELOPER_API_KEY_REVOKED",
+  keyScopesUpdated: "DEVELOPER_API_KEY_SCOPES_UPDATED",
+  keyDeleted: "DEVELOPER_API_KEY_DELETED",
 } as const;
 
 export const DEVELOPER_API_KEY_PREFIX_LENGTH = 24;
@@ -57,9 +61,10 @@ export class DeveloperApiKeyService {
       boundedPositiveInt(query.pageSize, defaultPageSize),
       maxPageSize,
     );
-    const where: Prisma.ApiKeyWhereInput = query.storeId
-      ? { organizationId: query.storeId }
-      : {};
+    const where: Prisma.ApiKeyWhereInput = {
+      status: { not: "DELETED" },
+      ...(query.storeId ? { organizationId: query.storeId } : {}),
+    };
     const [total, keys] = await Promise.all([
       this.prisma.apiKey.count({ where }),
       this.prisma.apiKey.findMany({
@@ -168,6 +173,13 @@ export class DeveloperApiKeyService {
         "Developer API key is already revoked.",
       );
     }
+    if (current.status !== "ACTIVE") {
+      throw new ApiErrorException(
+        HttpStatus.CONFLICT,
+        DEVELOPER_API_ERROR_CODES.keyNotActive,
+        "Only an active Developer API key can be revoked.",
+      );
+    }
 
     const revoked = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.apiKey.update({
@@ -189,6 +201,131 @@ export class DeveloperApiKeyService {
     });
 
     return mapApiKey(revoked);
+  }
+
+  async updateScopes(
+    actorUserId: string,
+    keyId: string,
+    scopes: readonly string[],
+  ): Promise<DeveloperApiKeyDto> {
+    const nextScopes = cleanScopes(scopes);
+    const current = await this.prisma.apiKey.findUnique({
+      where: { id: keyId },
+      select: {
+        id: true,
+        organizationId: true,
+        status: true,
+        scopes: true,
+        keyPrefix: true,
+        environment: true,
+      },
+    });
+    if (!current) {
+      throw new ApiErrorException(
+        HttpStatus.NOT_FOUND,
+        DEVELOPER_API_ERROR_CODES.keyNotFound,
+        "Developer API key was not found.",
+      );
+    }
+    if (current.status !== "ACTIVE") {
+      throw new ApiErrorException(
+        HttpStatus.CONFLICT,
+        DEVELOPER_API_ERROR_CODES.keyNotActive,
+        "Only an active Developer API key can have its scopes changed.",
+      );
+    }
+    const previousScopes = Array.isArray(current.scopes)
+      ? current.scopes.filter(
+          (scope): scope is string => typeof scope === "string",
+        )
+      : [];
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.apiKey.updateMany({
+        where: { id: keyId, status: "ACTIVE" },
+        data: { scopes: nextScopes satisfies Prisma.InputJsonArray },
+      });
+      if (!result.count) {
+        throw new ApiErrorException(
+          HttpStatus.CONFLICT,
+          DEVELOPER_API_ERROR_CODES.keyNotActive,
+          "Only an active Developer API key can have its scopes changed.",
+        );
+      }
+      const key = await tx.apiKey.findUniqueOrThrow({
+        where: { id: keyId },
+        include: apiKeyInclude(),
+      });
+      await createAudit(tx, {
+        action: DEVELOPER_API_AUDIT_ACTIONS.keyScopesUpdated,
+        actorUserId,
+        storeId: current.organizationId,
+        resourceId: keyId,
+        metadata: {
+          key_prefix: current.keyPrefix,
+          environment: current.environment,
+          previous_scopes: previousScopes,
+          scopes: nextScopes,
+        },
+      });
+      return key;
+    });
+
+    return mapApiKey(updated);
+  }
+
+  async deleteRevokedKey(actorUserId: string, keyId: string): Promise<void> {
+    const current = await this.prisma.apiKey.findUnique({
+      where: { id: keyId },
+      select: {
+        id: true,
+        organizationId: true,
+        status: true,
+        keyPrefix: true,
+        environment: true,
+      },
+    });
+    if (!current) {
+      throw new ApiErrorException(
+        HttpStatus.NOT_FOUND,
+        DEVELOPER_API_ERROR_CODES.keyNotFound,
+        "Developer API key was not found.",
+      );
+    }
+    if (current.status !== "REVOKED") {
+      throw new ApiErrorException(
+        HttpStatus.CONFLICT,
+        DEVELOPER_API_ERROR_CODES.keyMustBeRevoked,
+        "Revoke the Developer API key before deleting it.",
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.apiKey.updateMany({
+        where: { id: keyId, status: "REVOKED" },
+        data: {
+          status: "DELETED",
+          secretHash: hashApiKeySecret(createRawApiKey("TEST")),
+        },
+      });
+      if (!result.count) {
+        throw new ApiErrorException(
+          HttpStatus.CONFLICT,
+          DEVELOPER_API_ERROR_CODES.keyMustBeRevoked,
+          "Revoke the Developer API key before deleting it.",
+        );
+      }
+      await createAudit(tx, {
+        action: DEVELOPER_API_AUDIT_ACTIONS.keyDeleted,
+        actorUserId,
+        storeId: current.organizationId,
+        resourceId: keyId,
+        metadata: {
+          key_prefix: current.keyPrefix,
+          environment: current.environment,
+        },
+      });
+    });
   }
 
   private async assertActiveStore(storeId: string): Promise<void> {

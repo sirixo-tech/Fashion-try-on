@@ -7,6 +7,8 @@ function setup(permissions: string[] = []) {
     listKeys: vi.fn().mockResolvedValue({ data: [] }),
     createKey: vi.fn().mockResolvedValue({ secret: "fixture" }),
     revokeKey: vi.fn().mockResolvedValue({ status: "REVOKED" }),
+    updateScopes: vi.fn().mockResolvedValue({ status: "ACTIVE" }),
+    deleteRevokedKey: vi.fn().mockResolvedValue(undefined),
   };
   const platform = {
     hasPermission: vi.fn(async (_: string, code: string) =>
@@ -87,5 +89,18 @@ describe("Platform-only Developer API keys", () => {
     await c.controller.revoke(request, "key");
     expect(c.keys.createKey).toHaveBeenCalledWith("actor", dto);
     expect(c.keys.revokeKey).toHaveBeenCalledWith("actor", "key");
+  });
+
+  it("lets only Platform managers update scopes and delete revoked keys", async () => {
+    const c = setup(["DEVELOPER_API_MANAGE"]);
+    await c.controller.updateScopes(request, "key", {
+      scopes: ["tryon:read"],
+    });
+    await c.controller.delete(request, "key");
+
+    expect(c.keys.updateScopes).toHaveBeenCalledWith("actor", "key", [
+      "tryon:read",
+    ]);
+    expect(c.keys.deleteRevokedKey).toHaveBeenCalledWith("actor", "key");
   });
 });

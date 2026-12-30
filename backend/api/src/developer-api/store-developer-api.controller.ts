@@ -47,6 +47,7 @@ import {
   DeveloperApiKeyDto,
   DeveloperApiKeyListQueryDto,
   DeveloperApiKeyListResponseDto,
+  UpdateDeveloperApiKeyScopesDto,
 } from "./dto/developer-api-key.dto.js";
 import { PublicApiWebhookService } from "./public-api-webhook.service.js";
 
@@ -99,6 +100,42 @@ export class StoreDeveloperApiController {
       storeId,
     );
     return this.apiKeys.revokeKey(user.id, keyId);
+  }
+
+  @Patch("api-keys/:keyId/scopes")
+  @ApiOperation({
+    summary: "Update scopes for an API key owned by the current Store",
+  })
+  @ApiOkResponse({ type: DeveloperApiKeyDto })
+  async updateKeyScopes(
+    @Req() req: FastifyRequest,
+    @Param("keyId", SelfxUuidParamPipe) keyId: string,
+    @Body() dto: UpdateDeveloperApiKeyScopesDto,
+  ) {
+    const { user, storeId } = await this.authorize(req, "developer_api.manage");
+    await this.assertResourceStore(
+      await this.apiKeys.storeIdForKey(keyId),
+      storeId,
+    );
+    return this.apiKeys.updateScopes(user.id, keyId, dto.scopes);
+  }
+
+  @Delete("api-keys/:keyId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Delete a revoked API key owned by the current Store",
+  })
+  @ApiNoContentResponse()
+  async deleteKey(
+    @Req() req: FastifyRequest,
+    @Param("keyId", SelfxUuidParamPipe) keyId: string,
+  ): Promise<void> {
+    const { user, storeId } = await this.authorize(req, "developer_api.manage");
+    await this.assertResourceStore(
+      await this.apiKeys.storeIdForKey(keyId),
+      storeId,
+    );
+    await this.apiKeys.deleteRevokedKey(user.id, keyId);
   }
 
   @Get("usage")

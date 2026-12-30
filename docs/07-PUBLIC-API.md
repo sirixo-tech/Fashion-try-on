@@ -7,7 +7,8 @@ Platform role manager enables the `PUBLIC_API` feature on a plan in Platform
 Plans; assigning or changing that plan updates access through the same
 entitlement system used by other Store modules. Store users open Developer / API
 from the Store dashboard. Store Admins with
-`developer_api.manage` can create/revoke Store API keys and manage webhooks;
+`developer_api.manage` can create, update scopes on, revoke and delete revoked
+Store API keys, and manage webhooks;
 roles with only `developer_api.view` can inspect keys, usage and webhook state
 without mutation controls. Platform roles continue to use the cross-Store
 administration console. The existing shared Store Admin and Store Staff roles

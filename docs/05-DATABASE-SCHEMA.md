@@ -2618,7 +2618,11 @@ Indexes:
 Rule:
 
 - raw secret is shown only once;
-- only hashed secret is persisted.
+- only hashed secret is persisted;
+- active key scopes may be updated in place and each change is audited;
+- keys can be revoked, then deleted using a `DELETED` tombstone so usage and
+  audit references remain intact; deletion replaces the credential verifier
+  with an unusable random hash and hides the key from normal lists.
 
 ---
 

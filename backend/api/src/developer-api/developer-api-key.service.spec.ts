@@ -104,6 +104,67 @@ describe("DeveloperApiKeyService", () => {
       service.revokeKey("user-1", created.apiKey.id),
     ).rejects.toBeInstanceOf(ApiErrorException);
   });
+
+  it("updates scopes on active keys and audits old and new scopes", async () => {
+    const prisma = new FakePrisma();
+    const service = new DeveloperApiKeyService(prisma as never);
+    const created = await service.createKey("user-1", {
+      storeId: "store-1",
+      name: "Partner",
+      environment: "TEST",
+      scopes: ["tryon:create"],
+    });
+
+    const updated = await service.updateScopes("user-1", created.apiKey.id, [
+      "tryon:read",
+      "usage:read",
+    ]);
+
+    expect(updated.scopes).toEqual(["tryon:read", "usage:read"]);
+    expect(updated.status).toBe("ACTIVE");
+    expect(prisma.auditLogs.at(-1)).toMatchObject({
+      action: "DEVELOPER_API_KEY_SCOPES_UPDATED",
+      resourceId: created.apiKey.id,
+      metadata: {
+        previous_scopes: ["tryon:create"],
+        scopes: ["tryon:read", "usage:read"],
+      },
+    });
+  });
+
+  it("deletes only revoked keys and retains a non-authenticating history row", async () => {
+    const prisma = new FakePrisma();
+    const service = new DeveloperApiKeyService(prisma as never);
+    const created = await service.createKey("user-1", {
+      storeId: "store-1",
+      name: "Partner",
+      environment: "TEST",
+      scopes: ["tryon:create"],
+    });
+    const stored = prisma.apiKeys[0]!;
+
+    await expect(
+      service.deleteRevokedKey("user-1", created.apiKey.id),
+    ).rejects.toMatchObject({
+      response: {
+        error: { code: DEVELOPER_API_ERROR_CODES.keyMustBeRevoked },
+      },
+    });
+    await service.revokeKey("user-1", created.apiKey.id);
+    const revokedHash = stored.secretHash;
+
+    await service.deleteRevokedKey("user-1", created.apiKey.id);
+
+    expect(stored.status).toBe("DELETED");
+    expect(stored.secretHash).not.toBe(revokedHash);
+    expect((await service.listKeys({ storeId: "store-1" })).data).toHaveLength(
+      0,
+    );
+    expect(prisma.auditLogs.at(-1)).toMatchObject({
+      action: "DEVELOPER_API_KEY_DELETED",
+      resourceId: created.apiKey.id,
+    });
+  });
 });
 
 type StoredApiKey = {
@@ -137,11 +198,18 @@ class FakePrisma {
 
   readonly apiKey = {
     count: vi.fn(
-      async ({ where }: { where: { organizationId?: string } }) =>
-        this.filterKeys(where).length,
+      async ({
+        where,
+      }: {
+        where: { organizationId?: string; status?: { not?: string } };
+      }) => this.filterKeys(where).length,
     ),
-    findMany: vi.fn(async ({ where }: { where: { organizationId?: string } }) =>
-      this.filterKeys(where).map((key) => this.withRelations(key)),
+    findMany: vi.fn(
+      async ({
+        where,
+      }: {
+        where: { organizationId?: string; status?: { not?: string } };
+      }) => this.filterKeys(where).map((key) => this.withRelations(key)),
     ),
     findUnique: vi.fn(
       async ({
@@ -149,7 +217,14 @@ class FakePrisma {
         select,
       }: {
         where: { id: string };
-        select?: { organizationId?: boolean; id?: boolean; status?: boolean };
+        select?: {
+          organizationId?: boolean;
+          id?: boolean;
+          status?: boolean;
+          scopes?: boolean;
+          keyPrefix?: boolean;
+          environment?: boolean;
+        };
       }) => {
         const key = this.apiKeys.find((item) => item.id === where.id);
         if (!key) {
@@ -204,6 +279,29 @@ class FakePrisma {
         return this.withRelations(key);
       },
     ),
+    updateMany: vi.fn(
+      async ({
+        where,
+        data,
+      }: {
+        where: { id: string; status?: string };
+        data: Partial<StoredApiKey>;
+      }) => {
+        const key = this.apiKeys.find(
+          (item) =>
+            item.id === where.id &&
+            (!where.status || item.status === where.status),
+        );
+        if (!key) return { count: 0 };
+        Object.assign(key, data);
+        return { count: 1 };
+      },
+    ),
+    findUniqueOrThrow: vi.fn(async ({ where }: { where: { id: string } }) => {
+      const key = this.apiKeys.find((item) => item.id === where.id);
+      if (!key) throw new Error("missing key");
+      return this.withRelations(key);
+    }),
   };
 
   readonly auditLog = {
@@ -225,10 +323,15 @@ class FakePrisma {
     return callback(this);
   }
 
-  private filterKeys(where: { organizationId?: string }) {
+  private filterKeys(where: {
+    organizationId?: string;
+    status?: { not?: string };
+  }) {
     return this.apiKeys.filter(
       (key) =>
-        !where.organizationId || key.organizationId === where.organizationId,
+        (!where.organizationId ||
+          key.organizationId === where.organizationId) &&
+        (!where.status?.not || key.status !== where.status.not),
     );
   }
 
